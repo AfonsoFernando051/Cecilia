@@ -26,7 +26,7 @@ import type {
 } from '../application/ports';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
-  moments, seasons, themes, celebrations, youtube_url AS youtube, spotify_url AS spotify,
+  moments, seasons, themes, genres, celebrations, youtube_url AS youtube, spotify_url AS spotify,
   COALESCE((SELECT json_agg(json_build_object('id', artist.id, 'name', artist.name)
                             ORDER BY credit.position)
             FROM song_artists credit JOIN artists artist ON artist.id = credit.artist_id
@@ -36,11 +36,15 @@ const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
     'main', (SELECT json_build_object('id', main.id, 'title', main.title, 'artist', main.artist)
              FROM songs main WHERE main.id = songs.main_song_id AND main.status = 'published')
   ) END AS "versionOf"`;
-/** As marcações propostas vêm juntas ou nenhuma (ver a migração). */
+/**
+ * As marcações propostas vêm juntas ou nenhuma (ver a migração); só os gêneros faltam nas propostas
+ * anteriores a eles, e então saem do objeto.
+ */
 const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
-  ELSE json_build_object('moments', version.proposed_moments,
+  ELSE json_strip_nulls(json_build_object('moments', version.proposed_moments,
                          'seasons', version.proposed_seasons,
-                         'themes', version.proposed_themes) END AS "proposedTags"`;
+                         'themes', version.proposed_themes,
+                         'genres', version.proposed_genres)) END AS "proposedTags"`;
 /** As duas notas vêm juntas ou nenhuma (ver a migração). */
 export const MELODY = `CASE WHEN version.melody_lowest IS NULL THEN NULL
   ELSE json_build_object('lowest', version.melody_lowest,
@@ -98,6 +102,7 @@ function toSong(row: SongRow): CatalogSong {
     moments,
     seasons,
     themes,
+    genres,
     celebrations,
     youtube,
     spotify,
@@ -107,7 +112,7 @@ function toSong(row: SongRow): CatalogSong {
   return {
     ...song,
     ...(submittedBy ? { submittedBy } : {}),
-    tags: { moments, seasons, themes, celebrations },
+    tags: { moments, seasons, themes, genres, celebrations },
     links: { youtube, spotify },
     ...(versionOf ? { versionOf } : {}),
   };
@@ -303,8 +308,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     const { rows } = await this.db.query<{ id: string }>(
       `INSERT INTO songs
          (title, artist, moments, seasons, themes, submitted_by, search_text, youtube_url,
-          spotify_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          spotify_url, genres)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
       [
         song.title,
@@ -316,6 +321,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         normalizeSearchText(`${song.title} ${song.artist}`),
         song.links.youtube,
         song.links.spotify,
+        song.genres,
       ],
     );
     if (!rows[0]) throw new Error('Created song could not be loaded');
@@ -327,8 +333,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `INSERT INTO song_versions AS version (song_id, revision, chordpro, original_key,
          created_by, proposed_youtube_url, proposed_spotify_url, proposed_moments,
          proposed_seasons, proposed_themes, proposed_artists, melody_lowest,
-         melody_highest)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         melody_highest, proposed_genres)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING ${VERSION_COLUMNS}`,
       [
         version.songId,
@@ -344,6 +350,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         version.artists ?? null,
         version.melody?.lowest ?? null,
         version.melody?.highest ?? null,
+        version.tags?.genres ?? null,
       ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');
@@ -358,13 +365,15 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       AND ($3::text IS NULL OR $3 = ANY (seasons))
       AND ($4::text IS NULL OR $4 = ANY (themes))
       AND ($5::uuid IS NULL OR EXISTS (
-        SELECT 1 FROM song_artists credit WHERE credit.song_id = songs.id AND credit.artist_id = $5))`;
+        SELECT 1 FROM song_artists credit WHERE credit.song_id = songs.id AND credit.artist_id = $5))
+      AND ($6::text IS NULL OR $6 = ANY (genres))`;
     const filters = [
       term,
       search.moment ?? null,
       search.season ?? null,
       search.theme ?? null,
       search.artistId ?? null,
+      search.genre ?? null,
     ];
     const counted = await this.db.query<{ total: number }>(
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
@@ -377,12 +386,12 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     const edge = '[^[:alnum:]]';
     const { rows } = await this.db.query<ListingRow>(
       `SELECT ${SONG_COLUMNS}, ${CURRENT_VERSION} FROM songs WHERE ${where}
-       ORDER BY CASE WHEN search_text ~ $8 THEN 0
-                     WHEN search_text ~ $9 THEN 1
+       ORDER BY CASE WHEN search_text ~ $9 THEN 0
+                     WHEN search_text ~ $10 THEN 1
                      WHEN search_text LIKE $1 || '%' THEN 2
-                     WHEN search_text ~ $10 THEN 3 ELSE 4 END,
+                     WHEN search_text ~ $11 THEN 3 ELSE 4 END,
                 search_text, id
-       LIMIT $6 OFFSET $7`,
+       LIMIT $7 OFFSET $8`,
       [
         ...filters,
         search.limit,
@@ -420,13 +429,14 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     await this.db.query('UPDATE songs SET status = $2 WHERE id = $1', [id, status]);
   }
 
-  async saveSongTags(songId: string, { moments, seasons, themes }: SongTags): Promise<void> {
-    await this.db.query('UPDATE songs SET moments = $2, seasons = $3, themes = $4 WHERE id = $1', [
-      songId,
-      moments,
-      seasons,
-      themes,
-    ]);
+  async saveSongTags(
+    songId: string,
+    { moments, seasons, themes, genres }: SongTags,
+  ): Promise<void> {
+    await this.db.query(
+      'UPDATE songs SET moments = $2, seasons = $3, themes = $4, genres = $5 WHERE id = $1',
+      [songId, moments, seasons, themes, genres],
+    );
   }
 
   async saveSongLinks(songId: string, { youtube, spotify }: SongLinks): Promise<void> {

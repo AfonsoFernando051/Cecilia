@@ -55,8 +55,9 @@ interface SongListingRowProps {
  */
 export function SongListingRow({ song, divided, onPress }: SongListingRowProps) {
   const t = useMessages();
-  const { colors, spacing, touchTarget } = useTheme();
+  const { colors, spacing, touchTarget, fontSize } = useTheme();
   const moments = song.tags.moments.map((moment) => t.moments[moment]);
+  const genres = song.tags.genres.map((genre) => t.genres[genre]);
   const { current } = song;
   const label = [
     song.title,
@@ -64,6 +65,7 @@ export function SongListingRow({ song, divided, onPress }: SongListingRowProps) 
     song.versionOf && t.versions.badges[song.versionOf.kind],
     ...moments,
     ...song.tags.themes.map((theme) => t.themes[theme]),
+    ...genres,
     current && t.library.originalKey(current.originalKey),
     current && current.revision > 1 && t.library.revision(current.revision),
   ]
@@ -103,6 +105,9 @@ export function SongListingRow({ song, divided, onPress }: SongListingRowProps) 
             {song.tags.themes.map((theme) => (
               <ThemeSeal key={theme} theme={theme} />
             ))}
+            {genres.length > 0 && (
+              <Muted style={{ fontSize: fontSize.xs }}>{genres.join(' · ')}</Muted>
+            )}
           </View>
         )}
       </View>

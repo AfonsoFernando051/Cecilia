@@ -1,6 +1,6 @@
 import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 import type { SongLinks } from './media-links';
-import type { SongTheme } from './themes';
+import type { SongGenre, SongTheme } from './themes';
 import type { ArtistRef } from './artists';
 import type { MelodyRange } from './melody';
 import type { VersionOf } from './song-group';
@@ -13,11 +13,16 @@ export interface SongTags {
   readonly seasons: readonly LiturgicalSeason[];
   /** Categorias para além da missa, como Animação e Adoração; vazio quando não há. */
   readonly themes: readonly SongTheme[];
+  /** Gêneros, como rock e sertanejo, só em Resenha/Fraternidade (BR83); vazio quando não há. */
+  readonly genres: readonly SongGenre[];
   readonly celebrations: readonly string[];
 }
 
 /** O que se marca numa música. Celebrações ficam de fora: não há fonte aprovada (DEM-005). */
-export type SongTagging = Pick<SongTags, 'moments' | 'seasons' | 'themes'>;
+export type SongTagging = Pick<SongTags, 'moments' | 'seasons' | 'themes'> & {
+  /** Ausente quando vem de um app anterior aos gêneros: os da música ficam como estão (BR83). */
+  readonly genres?: SongTags['genres'];
+};
 
 export interface CatalogSong {
   readonly id: string;

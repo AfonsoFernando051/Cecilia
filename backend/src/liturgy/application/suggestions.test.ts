@@ -11,7 +11,7 @@ const song = (id: string, moment: LiturgicalMoment, seasons: CatalogSong['tags']
     artists: [],
     status: 'published',
     links: { youtube: null, spotify: null },
-    tags: { moments: [moment], seasons, themes: [], celebrations: [] },
+    tags: { moments: [moment], seasons, themes: [], genres: [], celebrations: [] },
   }) satisfies CatalogSong;
 
 const suggestionsFrom = (...songs: CatalogSong[]) => {

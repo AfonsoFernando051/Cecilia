@@ -283,6 +283,21 @@ describe('LibraryScreen: results', () => {
     expect(moments.getByRole('togglebutton', { name: 'Cordeiro de Deus' })).toBeTruthy();
   });
 
+  it('offers the genres that have songs in Resenha/Fraternidade, as the moments in Mass (BR83)', async () => {
+    await renderApp(<LibraryScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Resenha/Fraternidade' }));
+    await screen.findByTestId('library-filter-genre');
+
+    expect(labels(toggles('library-filter-genre'))).toEqual(['MPB']);
+    await fireEvent.press(toggle('library-filter-genre', 'MPB'));
+
+    await waitFor(() => expect(checked('library-filter-genre')).toEqual(['MPB']));
+    expect(await screen.findByLabelText(/^Roda de Violão de Exemplo,.*MPB/)).toBeTruthy();
+
+    await fireEvent.press(toggle('library-filter-theme', 'Missa'));
+    await waitFor(() => expect(screen.queryByTestId('library-filter-genre')).toBeNull());
+  });
+
   it('keeps the Resenha/Fraternidade songs out of every other category (BR29)', async () => {
     await renderApp(<LibraryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Resenha/Fraternidade' }));

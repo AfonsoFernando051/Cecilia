@@ -211,5 +211,8 @@ O usuário não quer cobrar nada por enquanto. Pediu para tirar a tela de Planos
 
 A [política de pagamentos da Google Play](https://support.google.com/googleplay/android-developer/answer/10281818) dispensa o sistema de cobrança dela quando a contribuição vai inteira a quem criou e não dá conteúdo nem serviço digital em troca. Por isso a tela não pode passar a oferecer selo, recurso ou agradecimento dentro do app. A App Store tem regras próprias, a conferir antes de publicar no iPhone.
 
+## Gêneros em Resenha/Fraternidade (30/12/2026)
+O usuário pediu gêneros como rock, sertanejo e reggae na categoria Resenha/Fraternidade, mostrados como os momentos na Missa e com o nome "Gênero" (BR83). Escolhas de Claude ao implementar, ainda sem revisão do usuário: completar a lista com MPB, pop, samba/pagode, forró, axé e rap; permitir mais de um gênero por música; e deixar o gênero opcional.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

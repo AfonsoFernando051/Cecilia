@@ -29,7 +29,7 @@ const song: CatalogSong = {
   status: 'pending',
   submittedBy: 'author-1',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 const proposed: SongVersion = {
@@ -254,7 +254,13 @@ describe('Moderation review', () => {
     const published: CatalogSong = {
       ...song,
       status: 'published',
-      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: ['Festa'] },
+      tags: {
+        moments: ['entrance'],
+        seasons: [],
+        themes: ['mass'],
+        genres: [],
+        celebrations: ['Festa'],
+      },
     };
     const first: SongVersion = { ...proposed, id: 'version-0', revision: 1, status: 'published' };
     const proposedTags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
@@ -282,7 +288,13 @@ describe('Moderation review', () => {
       await useCase.review(moderator, proposal.id, { kind: 'approve' });
 
       expect(catalog.tagged).toEqual([
-        { moments: ['communion'], seasons: ['advent'], themes: ['mass'], celebrations: ['Festa'] },
+        {
+          moments: ['communion'],
+          seasons: ['advent'],
+          themes: ['mass'],
+          genres: [],
+          celebrations: ['Festa'],
+        },
       ]);
       expect(audit.recorded.map(({ action }) => action)).toEqual([
         'version-approved',
@@ -306,7 +318,7 @@ describe('Moderation review', () => {
     });
 
     it('saves no tags when the song already has the proposed ones', async () => {
-      reviewing({ ...published, tags: { ...proposedTags, celebrations: ['Festa'] } });
+      reviewing({ ...published, tags: { ...proposedTags, genres: [], celebrations: ['Festa'] } });
 
       await useCase.review(moderator, proposal.id, { kind: 'approve' });
 
@@ -524,7 +536,7 @@ describe('Moderation of moments and seasons', () => {
   });
 
   it('neither saves nor records what stays the same', async () => {
-    const { catalog, audit, useCase } = setup({ tags: { ...tags, celebrations: [] } });
+    const { catalog, audit, useCase } = setup({ tags: { ...tags, genres: [], celebrations: [] } });
 
     await useCase.setSongTags(moderator, song.id, tags);
 

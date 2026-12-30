@@ -6,6 +6,7 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MEDIA_REFERENCE_MAX_LENGTH,
+  SONG_GENRES,
   SONG_THEMES,
 } from '@missa/domain';
 import Link from 'next/link';
@@ -40,6 +41,7 @@ export const EMPTY_DRAFT: SongDraft = {
   moments: [],
   seasons: [],
   themes: [],
+  genres: [],
   youtube: '',
   spotify: '',
   authorized: false,
@@ -189,6 +191,17 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               onChange={(seasons) => update({ seasons })}
             />
           </>
+        )}
+        {/* Gênero só existe na música de Resenha/Fraternidade. */}
+        {draft.themes.includes('fellowship') && (
+          <TagCheckboxes
+            legend={t.editor.genres}
+            hint={t.editor.genresHint}
+            options={SONG_GENRES}
+            labels={t.genres}
+            selected={draft.genres}
+            onChange={(genres) => update({ genres })}
+          />
         )}
         <TextField
           label={t.editor.youtube}

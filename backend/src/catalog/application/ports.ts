@@ -12,6 +12,7 @@ import type {
   SongReport,
   SongTagging,
   SongTags,
+  SongGenre,
   SongTheme,
   SongVersion,
 } from '@missa/domain';
@@ -25,6 +26,7 @@ export interface NewSong {
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons: readonly LiturgicalSeason[];
   readonly themes: readonly SongTheme[];
+  readonly genres: readonly SongGenre[];
   readonly links: SongLinks;
   readonly submittedBy: string;
 }
@@ -50,6 +52,7 @@ export interface PublishedSearch {
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
+  readonly genre?: SongGenre | undefined;
   readonly limit: number;
   readonly offset: number;
 }

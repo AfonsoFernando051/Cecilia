@@ -307,6 +307,37 @@ describe('LibraryScreen: results', () => {
     expect(address()).toBe('/songs?theme=adoration');
   });
 
+  it('offers the genres that have songs in Resenha/Fraternidade, as the moments in Mass (BR83)', async () => {
+    const user = userEvent.setup();
+    await renderAt('theme=fellowship');
+
+    const genres = within(await screen.findByRole('group', { name: 'Gênero' }));
+    expect(genres.getAllByRole('button').map((button) => button.textContent)).toEqual(['MPB']);
+    expect(screen.queryByRole('group', { name: 'Momento' })).toBeNull();
+    await user.click(genres.getByRole('button', { name: 'MPB' }));
+
+    await waitFor(() => expect(address()).toBe('/songs?theme=fellowship&genre=mpb'));
+    expect(pressed('Gênero', 'MPB')).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: /Roda de Violão de Exemplo.*MPB/ }),
+    ).toBeTruthy();
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'Categoria' })).getByRole('button', {
+        name: 'Missa',
+      }),
+    );
+    await waitFor(() => expect(address()).toBe('/songs?theme=mass'));
+    expect(screen.queryByRole('group', { name: 'Gênero' })).toBeNull();
+  });
+
+  it('shows a genre the address asks for even without songs, to be undone', async () => {
+    await renderAt('theme=fellowship&genre=reggae');
+
+    expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
+    expect(pressed('Gênero', 'Reggae')).toBeTruthy();
+  });
+
   it('keeps the Resenha/Fraternidade songs out of every other category (BR29)', async () => {
     const user = userEvent.setup();
     await renderAt('theme=fellowship');

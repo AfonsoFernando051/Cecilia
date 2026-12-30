@@ -41,7 +41,7 @@ export const realSong = {
   artist: 'Autor da API',
   status: 'published',
   links: { youtube: null, spotify: null },
-  tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: ['entrance'], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 export const realVersion = {
@@ -60,7 +60,7 @@ export const pendingSong = {
   artist: 'Autor da API',
   status: 'pending',
   links: { youtube: null, spotify: null },
-  tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: ['entrance'], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 export const pendingVersion = {

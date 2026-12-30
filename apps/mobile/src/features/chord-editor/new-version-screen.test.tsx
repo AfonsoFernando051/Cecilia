@@ -65,6 +65,7 @@ describe('NewVersionScreen', () => {
     const detail = await mock.client.songs.get(songs.morningLight);
     expect(detail.proposed?.proposedTags).toEqual({
       moments: [],
+      genres: [],
       seasons: [],
       themes: ['animation', 'adoration'],
     });

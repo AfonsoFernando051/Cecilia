@@ -73,6 +73,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         <p>{tags.moments}</p>
         <p>{tags.seasons}</p>
         <p>{tags.themes}</p>
+        {tags.genres && <p>{tags.genres}</p>}
       </div>
       {song.status !== 'removed' && (
         <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
@@ -165,6 +166,7 @@ function ProposedTags({ tags }: { tags: SongTagging }) {
       <p>{described.moments}</p>
       <p>{described.seasons}</p>
       <p>{described.themes}</p>
+      {described.genres && <p>{described.genres}</p>}
     </section>
   );
 }

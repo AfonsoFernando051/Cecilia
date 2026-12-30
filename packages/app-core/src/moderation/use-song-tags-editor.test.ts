@@ -9,6 +9,7 @@ const current = {
   moments: ['entrance'],
   seasons: [],
   themes: ['mass'],
+  genres: [],
   celebrations: [],
 } as const;
 
@@ -19,7 +20,12 @@ describe('useSongTagsEditor', () => {
   it('starts from what the song is marked for', async () => {
     const { result } = await editor();
 
-    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [], themes: ['mass'] });
+    expect(result.current.tags).toEqual({
+      moments: ['entrance'],
+      seasons: [],
+      themes: ['mass'],
+      genres: [],
+    });
   });
 
   it('saves the marks and says so, until something changes again', async () => {
@@ -52,10 +58,33 @@ describe('useSongTagsEditor', () => {
     act(() => result.current.change({ themes: ['mass', 'adoration'] }));
 
     act(() => result.current.change({ themes: ['mass', 'adoration', 'fellowship'] }));
-    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+    expect(result.current.tags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+      genres: [],
+    });
 
     act(() => result.current.change({ themes: ['fellowship', 'our_lady'] }));
-    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['our_lady'] });
+    expect(result.current.tags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['our_lady'],
+      genres: [],
+    });
+  });
+
+  it('saves the genres of a Resenha/Fraternidade song (BR83)', async () => {
+    const { result, mock } = await editor();
+
+    act(() => result.current.change({ themes: ['fellowship'] }));
+    act(() => result.current.change({ genres: ['reggae', 'rock'] }));
+    await act(() => result.current.save());
+
+    expect((await mock.client.songs.get(songs.morningLight)).song.tags.genres).toEqual([
+      'rock',
+      'reggae',
+    ]);
   });
 
   it('drops the moments and seasons when Mass is unmarked, and does not bring them back', async () => {
@@ -63,7 +92,12 @@ describe('useSongTagsEditor', () => {
     act(() => result.current.change({ seasons: ['lent'] }));
 
     act(() => result.current.change({ themes: ['adoration'] }));
-    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['adoration'] });
+    expect(result.current.tags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['adoration'],
+      genres: [],
+    });
     await act(() => result.current.save());
 
     expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject({

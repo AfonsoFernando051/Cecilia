@@ -1,7 +1,7 @@
 /**
  * A busca, os filtros e a página da Biblioteca. A web os guarda no endereço; o app, na tela.
  */
-import type { LiturgicalMoment, LiturgicalSeason, SongTheme } from '@missa/domain';
+import type { LiturgicalMoment, LiturgicalSeason, SongGenre, SongTheme } from '@missa/domain';
 
 /**
  * O que a busca mostra: músicas e artistas juntos, ou só um dos dois. Sem texto buscado não há
@@ -15,6 +15,7 @@ export interface LibraryFilters {
   readonly theme: SongTheme | '';
   readonly moment: LiturgicalMoment | '';
   readonly season: LiturgicalSeason | '';
+  readonly genre: SongGenre | '';
   readonly page: number;
   /** A lista do acervo inteiro, pedida sem busca nem filtro. */
   readonly all: boolean;
@@ -29,14 +30,22 @@ export const NO_FILTERS: LibraryFilters = {
   theme: '',
   moment: '',
   season: '',
+  genre: '',
   page: 1,
   all: false,
   searchIn: 'all',
 };
 
-/** Momento e tempo litúrgico só existem na missa (BR23). */
-export function onlyMassMarks(filters: LibraryFilters): LibraryFilters {
-  return filters.theme === 'mass' ? filters : { ...filters, moment: '', season: '' };
+/**
+ * Cada marca só existe na sua categoria: momento e tempo litúrgico, na Missa (BR23); gênero, em
+ * Resenha/Fraternidade (BR83).
+ */
+export function onlyThemeMarks(filters: LibraryFilters): LibraryFilters {
+  return {
+    ...filters,
+    ...(filters.theme === 'mass' ? {} : { moment: '', season: '' }),
+    ...(filters.theme === 'fellowship' ? {} : { genre: '' }),
+  };
 }
 
 /** Todo filtro novo volta à primeira página; sem texto buscado, volta a mostrar tudo. */
@@ -44,7 +53,7 @@ export function changeFilters(
   filters: LibraryFilters,
   change: Partial<LibraryFilters>,
 ): LibraryFilters {
-  const next = onlyMassMarks({ ...filters, page: 1, ...change });
+  const next = onlyThemeMarks({ ...filters, page: 1, ...change });
   return next.query.trim() === '' ? { ...next, searchIn: 'all' } : next;
 }
 
@@ -54,6 +63,6 @@ export function showsResults({ query, theme, page, all }: LibraryFilters): boole
 }
 
 /** Há o que limpar: sem isso, a saída dos resultados é voltar à descoberta. */
-export function isFiltered({ query, theme, moment, season }: LibraryFilters): boolean {
-  return Boolean(query.trim() || theme || moment || season);
+export function isFiltered({ query, theme, moment, season, genre }: LibraryFilters): boolean {
+  return Boolean(query.trim() || theme || moment || season || genre);
 }

@@ -3,7 +3,7 @@ import { BASE_URL, fakeServer } from './fake-server';
 import { createSender } from './http';
 import { createHttpModerationApi } from './moderation';
 
-const tags = { moments: ['entrance'], seasons: [], themes: [], celebrations: [] };
+const tags = { moments: ['entrance'], seasons: [], themes: [], genres: [], celebrations: [] };
 const song = {
   id: 's1',
   title: 'Cifra nova',

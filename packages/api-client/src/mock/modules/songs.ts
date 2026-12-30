@@ -15,6 +15,7 @@ import {
   sortBySearchMatch,
   normalizeSongTags,
   proposedSongTags,
+  SONG_GENRES,
   SONG_THEMES,
   splitVersions,
   type ArtistSummary,
@@ -44,6 +45,7 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
     (input.moment === undefined || song.tags.moments.includes(input.moment)) &&
     (input.season === undefined || song.tags.seasons.includes(input.season)) &&
     (input.theme === undefined || song.tags.themes.includes(input.theme)) &&
+    (input.genre === undefined || song.tags.genres.includes(input.genre)) &&
     (input.artistId === undefined || song.artists.some(({ id }) => id === input.artistId))
   );
 }
@@ -237,6 +239,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         moments: [...input.moments],
         seasons: [...(input.seasons ?? [])],
         themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
+        genres: SONG_GENRES.filter((genre) => input.genres?.includes(genre)),
       });
       const artists = resolveArtists(ctx, names);
       const id = ctx.createId('song');

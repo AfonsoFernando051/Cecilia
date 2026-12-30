@@ -34,6 +34,7 @@ import type {
   SongLinks,
   SongNote,
   SongTagging,
+  SongGenre,
   SongTheme,
   SongReport,
   SongVersion,
@@ -210,6 +211,8 @@ export interface SongSearchInput {
   readonly moment?: LiturgicalMoment;
   readonly season?: LiturgicalSeason;
   readonly theme?: SongTheme;
+  /** Só as músicas de Resenha/Fraternidade têm gênero (BR83). */
+  readonly genre?: SongGenre;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -279,6 +282,8 @@ export interface SongSubmission {
   readonly seasons?: readonly LiturgicalSeason[];
   /** Categorias para além da missa; vazio ou ausente significa nenhuma. */
   readonly themes?: readonly SongTheme[];
+  /** Só em Resenha/Fraternidade (BR83); vazio ou ausente significa nenhum. */
+  readonly genres?: readonly SongGenre[];
   /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
   readonly links?: SongLinks;
   /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */

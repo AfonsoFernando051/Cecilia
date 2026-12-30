@@ -203,6 +203,21 @@ describe('Resenha/Fraternidade category of a new song', () => {
     expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
   });
 
+  it('offers the genres only in Resenha/Fraternidade, and drops them with it (BR83)', async () => {
+    await renderApp(<ChordEditorScreen />);
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', true);
+    expect(screen.queryByLabelText('Rock')).toBeNull();
+
+    await fireEvent(screen.getByLabelText('Resenha/Fraternidade'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Rock'), 'valueChange', true);
+    expect(marked('Rock')).toBe(true);
+
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+    expect(screen.queryByLabelText('Rock')).toBeNull();
+    await fireEvent(screen.getByLabelText('Resenha/Fraternidade'), 'valueChange', true);
+    expect(marked('Rock')).toBe(false);
+  });
+
   it('is unmarked when another category is marked', async () => {
     await renderApp(<ChordEditorScreen />);
     await fireEvent(screen.getByLabelText('Resenha/Fraternidade'), 'valueChange', true);

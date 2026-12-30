@@ -12,6 +12,7 @@ import type {
   RosterAnswer,
   RosterFunction,
   SongStatus,
+  SongGenre,
   SongTheme,
   SuggestionReason,
 } from '@missa/domain';
@@ -111,6 +112,18 @@ export const ptBR = {
     our_lady: 'Nossa Senhora',
     fellowship: 'Resenha/Fraternidade',
   } satisfies Record<SongTheme, string>,
+  /** Gêneros das músicas de Resenha/Fraternidade. */
+  genres: {
+    mpb: 'MPB',
+    rock: 'Rock',
+    pop: 'Pop',
+    sertanejo: 'Sertanejo',
+    reggae: 'Reggae',
+    samba: 'Samba/Pagode',
+    forro: 'Forró',
+    axe: 'Axé',
+    rap: 'Rap',
+  } satisfies Record<SongGenre, string>,
   liturgicalColors: {
     green: 'Verde',
     purple: 'Roxo',
@@ -897,7 +910,9 @@ export const ptBR = {
     indicatedMoments: (moments: string) => `Momentos indicados: ${moments}`,
     indicatedSeasons: (seasons: string) => `Tempos litúrgicos indicados: ${seasons}`,
     indicatedThemes: (themes: string) => `Categorias indicadas: ${themes}`,
+    indicatedGenres: (genres: string) => `Gêneros indicados: ${genres}`,
     noMoment: 'nenhum',
+    noGenre: 'nenhum',
     noTheme: 'nenhuma',
     anySeason: 'qualquer tempo',
     simulated: 'Moderação simulada',
@@ -1474,6 +1489,7 @@ export const ptBR = {
     moment: 'Momento',
     season: 'Tempo litúrgico',
     theme: 'Categoria',
+    genre: 'Gênero',
     all: 'Todos',
     allThemes: 'Todas',
     searching: 'Buscando músicas',
@@ -1656,6 +1672,8 @@ export const ptBR = {
     themes: 'Categorias',
     themesHint:
       'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. Resenha/Fraternidade é para músicas de fora da liturgia, como MPB, rock e pop: ao marcá-la, as outras categorias saem, e vice-versa. É opcional.',
+    genres: 'Gênero',
+    genresHint: 'Marque um ou mais. É opcional.',
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',

@@ -15,6 +15,7 @@ import {
   MAX_SONG_ARTISTS,
   normalizeSongTags,
   proposedSongTags,
+  SONG_GENRES,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -26,6 +27,7 @@ import type {
   MelodyRange,
   SongLinks,
   SongTagging,
+  SongGenre,
   SongTheme,
   SongVersion,
   VersionChoice,
@@ -47,6 +49,7 @@ export interface SearchInput {
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
+  readonly genre?: SongGenre | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -81,6 +84,7 @@ export interface SubmissionInput extends SheetInput {
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[] | undefined;
   readonly themes?: readonly SongTheme[] | undefined;
+  readonly genres?: readonly SongGenre[] | undefined;
   readonly links?: Partial<SongLinks> | undefined;
   /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */
   readonly versionOf?: VersionChoice | undefined;
@@ -128,6 +132,7 @@ export class Songs {
       moment: input.moment,
       season: input.season,
       theme: input.theme,
+      genre: input.genre,
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });
@@ -206,12 +211,14 @@ export class Songs {
     ) {
       return Promise.reject(new ApplicationError('invalid', 'invalid-artists'));
     }
-    // Quem decide o que vale é o servidor: fora da missa não há momento nem tempo (BR23).
+    // Quem decide o que vale é o servidor: fora da missa não há momento nem tempo (BR23), e o
+    // gênero é só de Resenha/Fraternidade (BR83).
     const tags = normalizeSongTags({
       moments: input.moments,
       seasons: input.seasons ?? [],
       // Uma vez cada, na ordem em que os apps mostram as categorias.
       themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
+      genres: SONG_GENRES.filter((genre) => input.genres?.includes(genre)),
     });
     return transactions.run(async () => {
       const song = await songs.insertSong({
