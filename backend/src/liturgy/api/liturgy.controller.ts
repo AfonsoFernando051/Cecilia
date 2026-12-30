@@ -7,6 +7,7 @@ import {
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { Suggestions } from '../application/suggestions';
+import { CALENDAR_REGION } from '../application/region';
 
 const calendarDate = z.iso.date().refine(isWithinComputedCalendar);
 const calendarMonth = z
@@ -27,13 +28,13 @@ export class LiturgyController {
 
   @Get('days/:date')
   day(@Param('date', { schema: calendarDate }) date: string) {
-    return computeLiturgicalDay(date);
+    return computeLiturgicalDay(date, CALENDAR_REGION);
   }
 
   @Get('months/:month')
   month(@Param('month', { schema: calendarMonth }) month: string) {
     const [year, number] = month.split('-').map(Number);
-    return computeLiturgicalMonth(year ?? 0, number ?? 0);
+    return computeLiturgicalMonth(year ?? 0, number ?? 0, CALENDAR_REGION);
   }
 
   @Get('suggestions')

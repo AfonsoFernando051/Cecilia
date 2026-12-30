@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.45.0
+  version: 0.45.1
 servers:
   - url: /api/v1
 security:
@@ -2629,7 +2629,7 @@ paths:
             format: date
       responses:
         '200':
-          description: Dia do Calendário Romano Geral, sem revisão editorial
+          description: Dia do calendário do Brasil, calculado e sem revisão editorial
           content:
             application/json:
               schema:
@@ -4084,7 +4084,7 @@ components:
           format: date
         region:
           type: string
-          description: '`geral` enquanto não houver calendário do Brasil ou de diocese.'
+          description: '`BR`: Calendário Romano Geral com as transferências do Brasil. Ainda sem o de diocese.'
         celebration:
           type: string
         season:
