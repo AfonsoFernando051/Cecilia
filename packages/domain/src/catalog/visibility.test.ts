@@ -10,7 +10,7 @@ const base: CatalogSong = {
   status: 'published',
   submittedBy: 'author',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 describe('canViewSong', () => {

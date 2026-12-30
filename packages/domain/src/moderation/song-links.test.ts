@@ -11,7 +11,7 @@ const song: CatalogSong = {
   artists: [],
   status: 'published',
   links: { youtube: YOUTUBE, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 describe('changeSongLinks', () => {

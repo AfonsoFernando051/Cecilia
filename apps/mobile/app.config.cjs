@@ -21,7 +21,7 @@ module.exports = ({ config }) => {
   const host = invitationDomain();
   return {
     ...config,
-    // O app lê em `src/providers/store-build.ts` (BR83).
+    // O app lê em `src/providers/store-build.ts` (BR84).
     extra: { ...config.extra, storeBuild: process.env.CECILIA_STORE_BUILD === '1' },
     android: {
       ...config.android,

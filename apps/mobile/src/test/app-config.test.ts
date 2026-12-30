@@ -34,7 +34,7 @@ describe('app.config', () => {
   });
 });
 
-describe('app.config of the store build (BR83)', () => {
+describe('app.config of the store build (BR84)', () => {
   const VARIABLE_OF_STORE = 'CECILIA_STORE_BUILD';
   const original = process.env[VARIABLE_OF_STORE];
   afterEach(() => {

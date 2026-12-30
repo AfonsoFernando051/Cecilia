@@ -32,7 +32,7 @@ describe('ManualScreen (BR70)', () => {
     [false, 1],
     [true, 0],
   ])(
-    'explains the support by Pix unless it is the store build (%s, BR83)',
+    'explains the support by Pix unless it is the store build (%s, BR84)',
     async (store, found) => {
       mockStoreBuild.mockReturnValue(store);
       await renderApp(<ManualScreen />);

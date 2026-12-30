@@ -147,6 +147,7 @@ describe('shared texts in another language', () => {
         moments: [],
         seasons: [],
         themes: [],
+        genres: [],
         youtube: 'x',
         spotify: 'x',
         authorized: false,

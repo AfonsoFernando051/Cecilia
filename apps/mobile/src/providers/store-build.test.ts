@@ -5,7 +5,7 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: nu
 
 const constants = Constants as unknown as { expoConfig: { extra?: object } | null };
 
-describe('isStoreBuild (BR83)', () => {
+describe('isStoreBuild (BR84)', () => {
   it('is what the build of the store recorded in the app', () => {
     constants.expoConfig = { extra: { storeBuild: true } };
     expect(isStoreBuild()).toBe(true);

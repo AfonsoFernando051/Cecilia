@@ -20,23 +20,44 @@ export const SONG_THEMES = [
 
 export type SongTheme = (typeof SONG_THEMES)[number];
 
+/**
+ * Gêneros da música de Resenha/Fraternidade, a única que os tem (BR83), como o momento só existe
+ * na da missa. A ordem é a que os apps mostram.
+ */
+export const SONG_GENRES = [
+  'mpb',
+  'rock',
+  'pop',
+  'sertanejo',
+  'reggae',
+  'samba',
+  'forro',
+  'axe',
+  'rap',
+] as const;
+
+export type SongGenre = (typeof SONG_GENRES)[number];
+
 type TagsWithThemes = {
   readonly moments: readonly unknown[];
   readonly seasons: readonly unknown[];
   readonly themes: readonly SongTheme[];
+  readonly genres: readonly SongGenre[];
 };
 
 /**
  * As regras das marcas de uma música, aplicadas de uma só vez:
  * - com `fellowship`, ela fica só com essa categoria, sem momento nem tempo (BR29);
- * - momento e tempo litúrgico só existem na música da missa: sem `mass`, saem das marcas (BR23).
+ * - momento e tempo litúrgico só existem na música da missa: sem `mass`, saem das marcas (BR23);
+ * - gênero só existe com `fellowship`: sem ela, sai das marcas (BR83).
  * As demais categorias ficam como estão.
  */
 export function normalizeSongTags<Tags extends TagsWithThemes>(tags: Tags): Tags {
   if (tags.themes.includes('fellowship')) {
     return { ...tags, moments: [], seasons: [], themes: ['fellowship'] };
   }
-  return tags.themes.includes('mass') ? tags : { ...tags, moments: [], seasons: [] };
+  const ungenred = { ...tags, genres: [] };
+  return tags.themes.includes('mass') ? ungenred : { ...ungenred, moments: [], seasons: [] };
 }
 
 /**

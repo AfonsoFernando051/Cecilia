@@ -1,5 +1,11 @@
 import { useMessages, useSongTagsEditor } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES, type SongTags } from '@missa/domain';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  SONG_GENRES,
+  SONG_THEMES,
+  type SongTags,
+} from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -40,6 +46,19 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
             labels={t.seasons}
             selected={editor.tags.seasons}
             onChange={(seasons) => editor.change({ seasons })}
+          />
+        </>
+      )}
+      {/* Gênero só existe na música de Resenha/Fraternidade. */}
+      {editor.tags.themes.includes('fellowship') && (
+        <>
+          <Heading>{t.editor.genres}</Heading>
+          <Muted>{t.editor.genresHint}</Muted>
+          <TagSwitches
+            options={SONG_GENRES}
+            labels={t.genres}
+            selected={editor.tags.genres}
+            onChange={(genres) => editor.change({ genres })}
           />
         </>
       )}

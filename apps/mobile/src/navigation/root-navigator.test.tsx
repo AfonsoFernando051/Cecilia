@@ -58,7 +58,7 @@ describe('RootNavigator in real mode', () => {
     }
   });
 
-  it('has no route to the support by Pix in the store build (BR83)', async () => {
+  it('has no route to the support by Pix in the store build (BR84)', async () => {
     mockStoreBuild.mockReturnValue(true);
     await renderRealApp(<RootNavigator />);
 

@@ -125,7 +125,7 @@ function AccessStack({ access, features }: { access: Access; features: Features 
             <Stack.Screen name={name} />
           </Stack.Protected>
         ))}
-        {/* O Pix também vem com o app (BR79), menos no da loja (BR83). */}
+        {/* O Pix também vem com o app (BR79), menos no da loja (BR84). */}
         <Stack.Protected guard={!isStoreBuild()}>
           <Stack.Screen name="support" />
         </Stack.Protected>

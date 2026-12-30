@@ -54,7 +54,7 @@ export function MoreSections() {
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
     // O texto vem com o app: abre sem servidor (BR70).
     { href: '/manual', label: t.manual.open, icon: BookOpen, available: true },
-    // O Pix também vem com o app (BR79), menos no da loja (BR83).
+    // O Pix também vem com o app (BR79), menos no da loja (BR84).
     {
       href: '/support',
       label: t.navigation.support,

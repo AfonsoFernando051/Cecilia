@@ -49,6 +49,7 @@ export function NewVersionScreen({ songId }: { songId: string }) {
             moments: song.tags.moments,
             seasons: song.tags.seasons,
             themes: song.tags.themes,
+            genres: song.tags.genres,
           }}
         />
       )}

@@ -18,6 +18,7 @@ export function useLibraryResults({
   theme,
   moment,
   season,
+  genre,
   page,
   searchIn,
 }: LibraryFilters) {
@@ -31,6 +32,7 @@ export function useLibraryResults({
     pageSize: LIBRARY_PAGE_SIZE,
     ...(moment ? { moment } : {}),
     ...(season ? { season } : {}),
+    ...(genre ? { genre } : {}),
     ...(theme ? { theme } : {}),
   };
   const results = useQuery({

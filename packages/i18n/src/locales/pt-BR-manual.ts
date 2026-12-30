@@ -4,7 +4,7 @@ export interface ManualTopic {
   readonly text?: string;
   readonly steps?: readonly string[];
   readonly tip?: string;
-  /** Trata do apoio por Pix, que o app da loja não tem (BR83). */
+  /** Trata do apoio por Pix, que o app da loja não tem (BR84). */
   readonly aboutSupport?: true;
 }
 
@@ -237,7 +237,7 @@ export const ptBRManual: {
       topics: [
         {
           title: 'Encontrar uma música',
-          text: 'Busque pelo título ou pelo artista. Você também pode filtrar por “Momento”, “Tempo litúrgico” e “Categoria”.',
+          text: 'Busque pelo título ou pelo artista. Você também pode filtrar por “Momento”, “Tempo litúrgico” e “Categoria”. Em Resenha/Fraternidade, o filtro é por “Gênero”, como rock, sertanejo ou reggae.',
         },
         {
           title: 'Mudar o tom e usar capotraste',

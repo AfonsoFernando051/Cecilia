@@ -110,7 +110,7 @@ describe('submitting a song', () => {
       artists: [{ id: expect.any(String), name: 'Autor fictício' }],
       status: 'pending',
       submittedBy: author.userId,
-      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: [] },
+      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], genres: [], celebrations: [] },
       links: { youtube: null, spotify: null },
     });
     const found = await detail(author.token, song.id);
@@ -300,6 +300,7 @@ describe('searching the public catalog', () => {
       moments: [],
       seasons: [],
       themes: ['fellowship'],
+      genres: [],
       celebrations: [],
     });
     await publish(sent.id);
@@ -326,6 +327,33 @@ describe('searching the public catalog', () => {
     expect(
       (await search(token, { query: marker, season: 'advent' })).items.map((song) => song.id),
     ).not.toContain(sent.id);
+  });
+
+  it('finds a fellowship song by its genre (BR83)', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const sent = (await (
+      await submit(token, {
+        ...submission(`Resenha ${marker}`),
+        moments: [],
+        themes: ['fellowship'],
+        genres: ['reggae', 'rock'],
+      })
+    ).json()) as CatalogSong;
+    expect(sent.tags.genres).toEqual(['rock', 'reggae']);
+    await publish(sent.id);
+
+    expect(
+      (await search(token, { query: marker, theme: 'fellowship', genre: 'rock' })).items,
+    ).toMatchObject([{ id: sent.id, tags: { genres: ['rock', 'reggae'] } }]);
+    expect((await search(token, { query: marker, genre: 'sertanejo' })).total).toBe(0);
+    expect((await api.request('/songs?genre=polca', token)).status).toBe(400);
+    await expect(
+      api.database.query("UPDATE songs SET themes = ARRAY['mass'] WHERE id = $1", [sent.id]),
+    ).rejects.toThrow();
+    await expect(
+      api.database.query("UPDATE songs SET genres = ARRAY['polca'] WHERE id = $1", [sent.id]),
+    ).rejects.toThrow();
   });
 
   it('refuses at the database a fellowship song with another category, moment or season', async () => {

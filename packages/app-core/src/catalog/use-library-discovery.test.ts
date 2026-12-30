@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
 import {
   LIBRARY_SELECTION_SIZE,
+  useFellowshipGenres,
   useLibraryDiscovery,
   useMassMoments,
 } from './use-library-discovery';
@@ -35,6 +36,14 @@ describe('useMassMoments', () => {
 
     await waitFor(() => expect(result.current.moments).toContain('offertory'));
     expect(result.current.moments).not.toContain('psalm');
+  });
+});
+
+describe('useFellowshipGenres', () => {
+  it('names only the genres that have songs (BR83)', async () => {
+    const { result } = await renderCoreHook(() => useFellowshipGenres());
+
+    await waitFor(() => expect(result.current).toEqual(['mpb']));
   });
 });
 

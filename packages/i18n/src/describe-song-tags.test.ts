@@ -8,6 +8,7 @@ describe('describeSongTags', () => {
       moments: ['entrance', 'final'],
       seasons: ['advent'],
       themes: ['adoration', 'holy_spirit'],
+      genres: [],
       celebrations: [],
     } as const;
 
@@ -15,16 +16,18 @@ describe('describeSongTags', () => {
       moments: 'Momentos indicados: Entrada, Final',
       seasons: 'Tempos litúrgicos indicados: Advento',
       themes: 'Categorias indicadas: Adoração, Espírito Santo',
+      genres: null,
     });
   });
 
   it('says there is no moment, and that no season means any of them', () => {
-    const tags = { moments: [], seasons: [], themes: [], celebrations: [] };
+    const tags = { moments: [], seasons: [], themes: [], genres: [], celebrations: [] };
 
     expect(describeSongTags(tags, ptBR)).toEqual({
       moments: 'Momentos indicados: nenhum',
       seasons: 'Tempos litúrgicos indicados: qualquer tempo',
       themes: 'Categorias indicadas: nenhuma',
+      genres: null,
     });
   });
 });
@@ -49,11 +52,34 @@ describe('songTagsNote', () => {
       moments: ['final'],
       seasons: ['lent'],
       themes: ['our_lady'],
+      genres: [],
       celebrations: [],
     } as const;
 
     expect(songTagsNote(tags, ptBR)).toBe(
       'Momentos indicados: Final · Tempos litúrgicos indicados: Quaresma · Categorias indicadas: Nossa Senhora',
+    );
+  });
+});
+
+describe('the genres of Resenha/Fraternidade (BR83)', () => {
+  const fellowship = { moments: [], seasons: [], themes: ['fellowship'] } as const;
+
+  it('are named only for a song of that category', () => {
+    expect(describeSongTags({ ...fellowship, genres: ['rock', 'reggae'] }, ptBR).genres).toBe(
+      'Gêneros indicados: Rock, Reggae',
+    );
+    expect(describeSongTags({ ...fellowship, genres: [] }, ptBR).genres).toBe(
+      'Gêneros indicados: nenhum',
+    );
+    expect(
+      describeSongTags({ ...fellowship, themes: ['mass'], genres: [] }, ptBR).genres,
+    ).toBeNull();
+  });
+
+  it('go to the record of the moderation', () => {
+    expect(songTagsNote({ ...fellowship, genres: ['sertanejo'] }, ptBR)).toMatch(
+      /Resenha\/Fraternidade · Gêneros indicados: Sertanejo$/,
     );
   });
 });

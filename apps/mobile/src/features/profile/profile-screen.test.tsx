@@ -87,7 +87,7 @@ describe('ProfileScreen', () => {
     expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
   });
 
-  it('leaves the support by Pix out of the store build (BR83)', async () => {
+  it('leaves the support by Pix out of the store build (BR84)', async () => {
     mockStoreBuild.mockReturnValue(true);
     await renderApp(<ProfileScreen />);
 

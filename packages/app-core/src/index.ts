@@ -57,7 +57,7 @@ export {
   isFiltered,
   MAX_QUERY_LENGTH,
   NO_FILTERS,
-  onlyMassMarks,
+  onlyThemeMarks,
   SEARCH_IN,
   showsResults,
   type LibraryFilters,
@@ -66,6 +66,7 @@ export {
 export {
   LIBRARY_SELECTION_SIZE,
   useLibraryDiscovery,
+  useFellowshipGenres,
   useMassMoments,
 } from './catalog/use-library-discovery';
 export {

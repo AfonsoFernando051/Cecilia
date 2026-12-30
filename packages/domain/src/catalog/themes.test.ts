@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { editSongTags, normalizeSongTags, SONG_THEMES, type SongTheme } from './themes';
+import {
+  editSongTags,
+  normalizeSongTags,
+  SONG_GENRES,
+  SONG_THEMES,
+  type SongGenre,
+  type SongTheme,
+} from './themes';
 
 interface Marked {
   readonly moments: readonly string[];
   readonly seasons: readonly string[];
   readonly themes: readonly SongTheme[];
+  readonly genres: readonly SongGenre[];
 }
 
 describe('SONG_THEMES', () => {
@@ -22,11 +30,12 @@ describe('SONG_THEMES', () => {
 });
 
 describe('normalizeSongTags', () => {
-  const marked = {
+  const marked: Marked = {
     moments: ['entrance'],
     seasons: ['advent'],
     themes: ['mass', 'adoration'],
-  } as const;
+    genres: [],
+  };
 
   it('keeps the moments and seasons of a song of the Mass', () => {
     expect(normalizeSongTags(marked)).toEqual(marked);
@@ -37,6 +46,7 @@ describe('normalizeSongTags', () => {
       moments: [],
       seasons: [],
       themes: ['adoration'],
+      genres: [],
     });
     expect(normalizeSongTags({ ...marked, themes: [] })).toMatchObject({
       moments: [],
@@ -50,6 +60,7 @@ describe('normalizeSongTags, fellowship', () => {
     moments: ['entrance'],
     seasons: ['advent'],
     themes: ['mass', 'adoration'],
+    genres: [],
   };
 
   it('leaves a fellowship song with no other category, moment or season', () => {
@@ -57,11 +68,12 @@ describe('normalizeSongTags, fellowship', () => {
       moments: [],
       seasons: [],
       themes: ['fellowship'],
+      genres: [],
     });
   });
 
   it('leaves a song that only has the fellowship category as it is', () => {
-    const tags: Marked = { moments: [], seasons: [], themes: ['fellowship'] };
+    const tags: Marked = { moments: [], seasons: [], themes: ['fellowship'], genres: ['rock'] };
     expect(normalizeSongTags(tags)).toEqual(tags);
   });
 });
@@ -71,8 +83,9 @@ describe('editSongTags', () => {
     moments: ['entrance'],
     seasons: ['advent'],
     themes: ['mass', 'adoration'],
+    genres: [],
   };
-  const fellowship: Marked = { moments: [], seasons: [], themes: ['fellowship'] };
+  const fellowship: Marked = { moments: [], seasons: [], themes: ['fellowship'], genres: [] };
 
   it('makes a newly marked fellowship category replace the others', () => {
     expect(editSongTags(mass, { themes: ['mass', 'adoration', 'fellowship'] })).toEqual(fellowship);
@@ -83,6 +96,7 @@ describe('editSongTags', () => {
       moments: [],
       seasons: [],
       themes: ['adoration'],
+      genres: [],
     });
   });
 
@@ -91,7 +105,37 @@ describe('editSongTags', () => {
       moments: [],
       seasons: [],
       themes: ['adoration'],
+      genres: [],
     });
     expect(editSongTags(mass, { moments: [] })).toEqual({ ...mass, moments: [] });
+  });
+});
+
+describe('genres (BR83)', () => {
+  const fellowship: Marked = {
+    moments: [],
+    seasons: [],
+    themes: ['fellowship'],
+    genres: ['rock', 'mpb'],
+  };
+
+  it('has each genre only once', () => {
+    expect(new Set(SONG_GENRES).size).toBe(SONG_GENRES.length);
+    expect(SONG_GENRES).toEqual(expect.arrayContaining(['rock', 'sertanejo', 'reggae']));
+  });
+
+  it('exist only in Resenha/Fraternidade', () => {
+    expect(normalizeSongTags({ ...fellowship, themes: ['mass'] }).genres).toEqual([]);
+    expect(normalizeSongTags({ ...fellowship, themes: ['adoration'] }).genres).toEqual([]);
+    expect(normalizeSongTags({ ...fellowship, themes: [] }).genres).toEqual([]);
+  });
+
+  it('can be marked in a fellowship song, and leave when another category replaces it', () => {
+    const ungenred: Marked = { ...fellowship, genres: [] };
+    expect(editSongTags(ungenred, { genres: ['reggae'] })).toEqual({
+      ...fellowship,
+      genres: ['reggae'],
+    });
+    expect(editSongTags(fellowship, { themes: ['fellowship', 'mass'] }).genres).toEqual([]);
   });
 });
