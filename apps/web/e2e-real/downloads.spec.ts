@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
 import { chooseSpace, offlineShellReady, signOut } from './journeys';
 import { cutApi, cutNetwork, restoreApi, restoreNetwork, serverBackToNormal } from './network';
+import { openKeyPanel } from '../e2e/open-key-panel';
 
 const PASSWORD = 'senha-do-teste-e2e';
 const SONG = 'Caminho de Teste';
@@ -172,6 +173,7 @@ for (const { width, theme } of [
       await expect(reopened.getByText('Cópia baixada')).toBeVisible();
       await reopened.getByRole('button', { name: 'Próxima' }).click();
       await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
+      await openKeyPanel(reopened);
       await reopened.getByRole('button', { name: 'Subir meio tom' }).click();
       await expect(reopened.getByText(/Tom pessoal/)).toBeVisible();
       // O afinador abre sem rede e volta para a mesma música (ADR-033).

@@ -1,8 +1,15 @@
 import type { OfflineManifestDto } from '@missa/api-client';
-import { offlineValidUntil } from '@missa/domain';
+import { offlineValidUntil, seriesIdOf } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
-import type { CatalogContents, ContentDigest, PublishedSetlists } from './ports';
+import { personalNoteOf } from './personal-note';
+import type {
+  CatalogContents,
+  ContentDigest,
+  OwnFunctions,
+  OwnSongNotes,
+  PublishedSetlists,
+} from './ports';
 
 export interface OfflinePackage {
   readonly manifest: OfflineManifestDto;
@@ -13,6 +20,8 @@ export interface OfflinePackage {
 export interface OfflinePackagesDependencies {
   readonly setlists: PublishedSetlists;
   readonly catalog: CatalogContents;
+  readonly rosters: OwnFunctions;
+  readonly songNotes: OwnSongNotes;
   readonly digest: ContentDigest;
   readonly clock: Clock;
 }
@@ -25,10 +34,12 @@ export class OfflinePackages {
    * podem ser lidas e guardadas no aparelho.
    */
   async of(userId: string, eventId: string): Promise<OfflinePackage> {
-    const { setlists, catalog, digest, clock } = this.deps;
+    const { setlists, catalog, rosters, songNotes, digest, clock } = this.deps;
     const { event, revision } = await setlists.published(userId, eventId);
     if (!revision) throw new ApplicationError('not-found', 'not-published');
     const contents = await catalog.contents(revision.items.map((item) => item.songVersionId));
+    const ownFunctions = await rosters.functionsInSeries(userId, seriesIdOf(event));
+    const ownNote = personalNoteOf(await songNotes.listOf(userId));
     const payloads: Record<string, string> = {};
     const items = revision.items.flatMap((item) => {
       const content = contents.get(item.songVersionId);
@@ -37,6 +48,7 @@ export class OfflinePackages {
       return [
         {
           itemKey: item.itemKey,
+          songId: item.songId,
           songVersionId: item.songVersionId,
           hash: digest.sha256Hex(content.chordPro),
           songTitle: content.songTitle,
@@ -47,6 +59,8 @@ export class OfflinePackages {
           moment: item.moment,
           momentName: item.momentName,
           links: content.links,
+          ...(item.notes?.length ? { notes: item.notes } : {}),
+          ...ownNote(item.songId),
         },
       ];
     });
@@ -56,6 +70,7 @@ export class OfflinePackages {
         eventTitle: event.title,
         revision: revision.number,
         validUntil: offlineValidUntil(clock.now()).toISOString(),
+        ...(ownFunctions.length > 0 ? { ownFunctions } : {}),
         items,
       },
       payloads,

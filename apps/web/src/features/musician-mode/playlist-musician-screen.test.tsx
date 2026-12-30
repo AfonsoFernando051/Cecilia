@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { inChordSheet } from '../../test/chord-sheet-queries';
+import { keyButton, openKeyPanel } from '../../test/open-key-panel';
 import { renderApp } from '../../test/render-app';
 import { DownloadControl } from '../downloads/download-control';
 import { MusicianScreen } from './musician-screen';
@@ -39,7 +40,7 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     expect(screen.getByText('1 de 3')).toBeTruthy();
     expect(screen.getByText('Ensaio de sábado')).toBeTruthy();
     expect(screen.getByText('Playlist')).toBeTruthy();
-    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('Am');
+    expect((await keyButton()).textContent).toBe('Tom Am');
   });
 
   it('goes from song to song with the buttons and the arrow keys, up to the edges', async () => {
@@ -102,6 +103,7 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     const rendered = await renderApp(<Screen item={3} />, { setup: (mock) => withSongs(mock) });
     await title('Luz da Manhã');
 
+    await openKeyPanel(user);
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
     expect(inChordSheet().getByText('E/G#')).toBeTruthy();
@@ -153,12 +155,15 @@ describe('MusicianScreen on a playlist (BR35)', () => {
 });
 
 it('plays the saved sound key using the positions below the capo', async () => {
+  const user = userEvent.setup();
   await renderApp(<Screen />, {
     setup: async (mock) => {
       await withSongs(mock, [MORNING]);
       await mock.client.playlists.addSong(playlistId, MORNING, { key: 'A', capo: 2 });
     },
   });
+  expect(await screen.findByText('Capo 2')).toBeTruthy();
+  await openKeyPanel(user);
   expect(await screen.findByText('Tom A · Capotraste na 2ª casa · Toque em G')).toBeTruthy();
   expect(inChordSheet().getByText('D/F#')).toBeTruthy();
 });

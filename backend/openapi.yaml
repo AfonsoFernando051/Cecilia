@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.44.0
+  version: 0.50.0
 servers:
   - url: /api/v1
 security:
@@ -1367,6 +1367,26 @@ paths:
           description: Versão da repetição desatualizada (stale-recurrence).
         '428':
           description: Cabeçalho If-Match ausente.
+  /manual/pdf:
+    get:
+      operationId: getManualPdf
+      summary: O manual do usuário em PDF, sem conta.
+      security: []
+      responses:
+        '200':
+          description: PDF do manual, igual para todos
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
   /public-songs/lists:
     get:
       operationId: getPublicSongLists
@@ -2241,6 +2261,27 @@ paths:
                   maxItems: 100
                   items:
                     $ref: '#/components/schemas/SetlistItem'
+                moments:
+                  type: array
+                  maxItems: 100
+                  description: >-
+                    Os momentos do retiro, do casamento ou do ensaio com momentos, na ordem, com os que
+                    ainda não têm música (BR75, BR76). São nomes livres, sem repetir; com
+                    `momentsType: mass`, são os códigos dos momentos do rito, e outro valor dá 400
+                    (`unknown-moment`). O momento de uma música que faltar aqui é acrescentado.
+                    Ausente, os momentos vazios já gravados continuam; vazio, eles saem. Nos outros
+                    eventos, só vazio ou ausente.
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 60
+                momentsType:
+                  type: [string, 'null']
+                  enum: [mass, retreat, wedding, null]
+                  description: >-
+                    Como o ensaio se divide (BR76); nos outros eventos, só `null` ou ausente
+                    (`moments-type-not-allowed`). Ausente, vale o que já estava gravado; `null` volta à
+                    lista livre.
       responses:
         '200':
           $ref: '#/components/responses/TaggedSetlist'
@@ -2431,6 +2472,119 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /moment-templates:
+    get:
+      operationId: listMomentTemplates
+      summary: Os templates de momentos da conta, do mais recente para o mais antigo (BR73).
+      responses:
+        '200':
+          description: Templates da conta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MomentTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createMomentTemplate
+      summary: Cria um template, na revisão 1.
+      description: >-
+        Recusas 400: `invalid-template-name` (1 a 60 letras), `invalid-template-description` (até
+        200), `invalid-template-moments` (de 1 a 40 momentos, cada um com 1 a 60 letras),
+        `duplicate-template-moment` e `template-limit` (50 por conta).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, name, description, moments]
+              properties:
+                type:
+                  type: string
+                  enum: [mass, retreat, wedding]
+                name:
+                  type: string
+                description:
+                  type: string
+                moments:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Template criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MomentTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /moment-templates/{templateId}:
+    parameters:
+      - $ref: '#/components/parameters/MomentTemplateId'
+    put:
+      operationId: saveMomentTemplate
+      summary: Troca o nome, a descrição e os momentos. O tipo não muda.
+      description: >-
+        Mesmas recusas 400 da criação. `revision` é a que a pessoa viu; se o template mudou desde
+        então, a resposta é 409 (`stale-template`). Os eventos que o usaram não mudam (BR74).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, description, moments, revision]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                moments:
+                  type: array
+                  items:
+                    type: string
+                revision:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Template como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MomentTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O template mudou desde a revisão informada (stale-template)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteMomentTemplate
+      summary: Exclui o template. Os eventos que o usaram não mudam.
+      responses:
+        '204':
+          description: Excluído
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /playlists:
     get:
       operationId: listPlaylists
@@ -2629,7 +2783,7 @@ paths:
             format: date
       responses:
         '200':
-          description: Dia do Calendário Romano Geral, sem revisão editorial
+          description: Dia do calendário do Brasil, calculado e sem revisão editorial
           content:
             application/json:
               schema:
@@ -2892,6 +3046,66 @@ paths:
           description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
         '409':
           description: Evento cancelado (event-cancelled), terminado (event-over) ou link anterior à remoção da pessoa (guest-removed).
+  /me/song-notes:
+    get:
+      operationId: listSongNotes
+      summary: Os lembretes particulares da conta (BR72, ADR-058). Nunca ficam em cache.
+      responses:
+        '200':
+          description: Um por música
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SongNote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/song-notes/{songId}:
+    parameters:
+      - name: songId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: saveSongNote
+      summary: Grava ou troca o lembrete da pessoa nesta música.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '200':
+          description: O lembrete como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongNote'
+        '400':
+          description: Texto vazio ou longo demais.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Música fora da Biblioteca.
+    delete:
+      operationId: removeSongNote
+      summary: Apaga o lembrete; sem lembrete, não muda nada.
+      responses:
+        '204':
+          description: Apagado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /me/roster-invitations:
     get:
       operationId: listRosterInvitations
@@ -3281,6 +3495,14 @@ components:
       description: A versão da repetição que a pessoa abriu, como no ETag.
       schema:
         type: string
+    MomentTemplateId:
+      name: templateId
+      in: path
+      required: true
+      description: De outra conta, responde 404, como se não existisse.
+      schema:
+        type: string
+        format: uuid
     PlaylistId:
       name: playlistId
       in: path
@@ -4084,7 +4306,7 @@ components:
           format: date
         region:
           type: string
-          description: '`geral` enquanto não houver calendário do Brasil ou de diocese.'
+          description: '`BR`: Calendário Romano Geral com as transferências do Brasil. Ainda sem o de diocese.'
         celebration:
           type: string
         season:
@@ -4095,6 +4317,8 @@ components:
           enum: [green, purple, white, red, rose]
         gloria:
           type: boolean
+        liturgy:
+          $ref: '#/components/schemas/LiturgyRef'
         notice:
           type: string
           description: Aviso sobre o dia, como uma possível transferência para domingo.
@@ -4115,6 +4339,8 @@ components:
               enum: [green, purple, white, red, rose]
             gloria:
               type: boolean
+            liturgy:
+              $ref: '#/components/schemas/LiturgyRef'
         source:
           type: object
           required: [name, version, isMock, reviewed]
@@ -4127,6 +4353,22 @@ components:
               type: boolean
             reviewed:
               type: boolean
+    LiturgyRef:
+      type: object
+      description: >-
+        A liturgia pelo código, que se repete de um ano para outro. Ausente no dia de semana sem
+        celebração própria.
+      required: [celebration, cycle]
+      properties:
+        celebration:
+          type: string
+          description: Código fixo, como `ordinary-17` ou `pentecost`.
+        cycle:
+          description: Ano das leituras; nulo quando são as mesmas todos os anos.
+          oneOf:
+            - type: string
+              enum: [A, B, C]
+            - type: 'null'
     LiturgicalMoment:
       type: string
       enum:
@@ -4634,6 +4876,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ModerationReport'
+    SongNote:
+      type: object
+      required: [songId, text]
+      properties:
+        songId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 500
+    TeamNote:
+      type: object
+      additionalProperties: false
+      required: [audience, text]
+      properties:
+        audience:
+          type: string
+          description: '`everyone` ou um código de `functions` em RosterFunctions.'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
     SetlistItem:
       type: object
       additionalProperties: false
@@ -4664,6 +4928,18 @@ components:
         eventKey:
           type: string
           description: Tom deste item no evento; não muda a música (RF15).
+        notes:
+          type: array
+          maxItems: 14
+          description: >-
+            Orientações da equipe, uma por público (BR71). Ausente quando não há. Na gravação,
+            ausente mantém as que o item já tem e a lista vazia as apaga.
+          items:
+            $ref: '#/components/schemas/TeamNote'
+    MomentsType:
+      type: string
+      enum: [mass, retreat, wedding]
+      description: Só num ensaio com momentos (BR76). Ausente nos outros.
     SetlistRevision:
       type: object
       required: [id, number, items, publishedAt, publishedBy]
@@ -4678,6 +4954,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SetlistItem'
+        momentsType:
+          $ref: '#/components/schemas/MomentsType'
         publishedAt:
           type: string
           format: date-time
@@ -4699,6 +4977,15 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/SetlistItem'
+            moments:
+              type: array
+              description: >-
+                Todos os momentos, na ordem, com os que ainda não têm música, que não são publicados
+                (BR75). Ausente quando não há nenhum.
+              items:
+                type: string
+            momentsType:
+              $ref: '#/components/schemas/MomentsType'
         draftVersion:
           type: integer
           minimum: 1
@@ -4747,6 +5034,39 @@ components:
           maxItems: 200
           items:
             $ref: '#/components/schemas/PlaylistSong'
+    MomentTemplate:
+      type: object
+      required: [id, type, name, description, moments, revision, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [mass, retreat, wedding]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 200
+          description: Vazia quando a pessoa não escreveu nada.
+        moments:
+          type: array
+          minItems: 1
+          maxItems: 40
+          description: Os nomes, na ordem, sem repetir.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        revision:
+          type: integer
+          minimum: 1
+        updatedAt:
+          type: string
+          format: date-time
     PlaylistSummary:
       type: object
       required: [id, name, revision, songCount, updatedAt]
@@ -4793,6 +5113,11 @@ components:
               description: >-
                 Até quando a cópia no aparelho pode ser aberta (DEM-006): 7 dias depois do
                 pedido. Depois disso o app bloqueia a abertura até revalidar.
+            ownFunctions:
+              type: array
+              description: O que quem pede faz na escala deste evento (BR71).
+              items:
+                type: string
             items:
               type: array
               items:
@@ -4831,6 +5156,17 @@ components:
                     description: Nome livre do momento do retiro ou do casamento.
                   links:
                     $ref: '#/components/schemas/SongLinks'
+                  songId:
+                    type: string
+                    format: uuid
+                  notes:
+                    type: array
+                    description: Orientações da equipe; ausente na playlist e quando não há (BR71).
+                    items:
+                      $ref: '#/components/schemas/TeamNote'
+                  personalNote:
+                    type: string
+                    description: O lembrete particular de quem pede (BR72).
                   moment:
                     oneOf:
                       - $ref: '#/components/schemas/LiturgicalMoment'
@@ -4888,6 +5224,8 @@ components:
         revision:
           type: integer
           minimum: 1
+        momentsType:
+          $ref: '#/components/schemas/MomentsType'
         publishedAt:
           type: string
           format: date-time

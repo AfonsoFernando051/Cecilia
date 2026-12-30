@@ -1,4 +1,5 @@
 import {
+  draftMoments,
   checkRecurrenceRule,
   endingBefore,
   isRecurringEventType,
@@ -35,10 +36,12 @@ function startOf(date: string, { startTime, timezone }: Fields): string {
 
 const isActive = (recurrence: EventRecurrence) => recurrence.endedAt === null;
 
-/** O repertório já começou: tem itens no rascunho ou uma publicação. */
+/** O repertório já começou: tem músicas ou momentos no rascunho ou uma publicação. */
 function hasSetlist(db: MockDatabase, event: MinistryEvent): boolean {
   const setlist = db.setlists.get(seriesIdOf(event));
-  return Boolean(setlist && (setlist.draft.length > 0 || setlist.revisions.length > 0));
+  return Boolean(
+    setlist && (draftMoments(setlist.draft).length > 0 || setlist.revisions.length > 0),
+  );
 }
 
 /** Eventos que se repetem, como o servidor faz (BR42, BR43, ADR-043). */
@@ -90,7 +93,12 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
         db.events.push(event);
         db.occurrences.set(id, { date, detached: false });
         db.eventLocations.set(id, locationId);
-        db.setlists.set(id, { draft: [], draftVersion: 1, revisions: [], publications: new Map() });
+        db.setlists.set(id, {
+          draft: { items: [] },
+          draftVersion: 1,
+          revisions: [],
+          publications: new Map(),
+        });
         return copy(event);
       });
   };

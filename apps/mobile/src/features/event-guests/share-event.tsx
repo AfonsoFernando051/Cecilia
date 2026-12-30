@@ -1,4 +1,10 @@
-import { eventInvitationLink, useCanInviteTo, useEventSharing, useMessages } from '@missa/app-core';
+import {
+  eventInvitationLink,
+  useCanInviteTo,
+  useEventShareMessages,
+  useEventSharing,
+  useMessages,
+} from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
 import { Share2 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -48,6 +54,7 @@ export function ShareEventSheet({
   onClose: () => void;
 }) {
   const words = useMessages().eventInvite;
+  const shareMessages = useEventShareMessages();
   const { spacing } = useTheme();
   const origin = shareOrigin();
   const link = origin && sharing.code && eventInvitationLink(origin, sharing.code);
@@ -63,7 +70,7 @@ export function ShareEventSheet({
             <Muted>{words.note}</Muted>
             <ShareDestinations
               link={link}
-              message={words.message(event.title)}
+              message={shareMessages.invitation(event)}
               copyLabel={words.copyLink}
               shareLabel={words.shareLink}
             />

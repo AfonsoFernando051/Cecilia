@@ -203,6 +203,14 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-tools')).toBeNull();
   });
 
+  it('opens the manual from the start screen', async () => {
+    await renderApp(<HomeScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir o manual' }));
+
+    expect(router.push).toHaveBeenCalledWith('/manual');
+  });
+
   describe('while the agenda, which is above the shortcuts, still loads (DEM-122)', () => {
     const never = () => new Promise<never>(() => undefined);
     const shortcuts = () => screen.queryByTestId('home-shortcuts');

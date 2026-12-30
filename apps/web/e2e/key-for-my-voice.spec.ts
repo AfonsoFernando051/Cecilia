@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
 import { openSong } from './open-song';
+import { openKeyPanel } from './open-key-panel';
 
 for (const width of [320, 1440]) {
   test(`suggests the key that fits the voice, at ${width}px`, async ({ page }) => {
@@ -22,6 +23,7 @@ for (const width of [320, 1440]) {
     await section.getByRole('link', { name: 'Biblioteca' }).click();
     await openSong(page, 'Caminho de Vigília');
     await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+    await openKeyPanel(page);
     await page.getByRole('button', { name: 'Tom para a minha voz' }).click();
 
     const panel = page.getByRole('dialog', { name: 'Tom para a minha voz' });

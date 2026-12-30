@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
+import { keyButton, openKeyPanel } from '../../test/open-key-panel';
 import { renderApp } from '../../test/render-app';
 import { chooseCapo } from '../../test/choose-capo';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
@@ -30,7 +31,7 @@ describe('MusicianScreen', () => {
     expect(await title('Luz da Manhã')).toBeTruthy();
     expect(screen.getByText('1 de 8')).toBeTruthy();
     expect(screen.getByText(/Revisão 1/)).toBeTruthy();
-    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('G');
+    expect((await keyButton()).textContent).toBe('Tom G');
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
@@ -57,6 +58,7 @@ describe('MusicianScreen', () => {
     await open();
     await title('Luz da Manhã');
 
+    await openKeyPanel(user);
     await chooseCapo(user, 'Capotraste', 2);
 
     expect(inChordSheet().getByText('C/E')).toBeTruthy();
@@ -91,14 +93,13 @@ describe('MusicianScreen', () => {
       await title('Luz da Manhã');
       await user.click(screen.getByRole('button', { name: 'Rolar automaticamente' }));
       screenFrames.advance(30);
+      expect(page.scrolled()).toBeGreaterThan(0);
 
       await user.click(screen.getByRole('button', { name: 'Próxima' }));
       await title('Perdão, Senhor (exemplo)');
-      const moved = page.scrolled();
       screenFrames.advance(60);
 
-      expect(moved).toBeGreaterThan(0);
-      expect(page.scrolled()).toBe(moved);
+      expect(page.scrolled()).toBe(0);
       expect(screen.getByRole('button', { name: 'Rolar automaticamente' })).toBeTruthy();
     } finally {
       page.restore();
@@ -118,6 +119,7 @@ describe('MusicianScreen', () => {
     const { mock } = await open();
     await title('Luz da Manhã');
 
+    await openKeyPanel(user);
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
     expect(inChordSheet().getByText('E/G#')).toBeTruthy();
@@ -178,6 +180,7 @@ describe('MusicianScreen', () => {
 
     expect(stage()?.className).toContain('dark');
     const appTheme = document.documentElement.className;
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('button', { name: 'Usar tema claro' }));
 
     expect(stage()?.className).toContain('light');
@@ -191,6 +194,7 @@ describe('MusicianScreen', () => {
     const stage = () => container.querySelector<HTMLElement>('[data-testid="stage"]');
 
     expect(stage()?.dataset.canvas).toBe('dark');
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('button', { name: 'Usar tema claro' }));
 
     expect(stage()?.dataset.canvas).toBe('light');
@@ -203,6 +207,7 @@ describe('MusicianScreen', () => {
     await open();
     await title('Luz da Manhã');
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     // O botão só aparece depois que o navegador é consultado, num efeito após o título.
     await user.click(await screen.findByRole('button', { name: 'Tela cheia' }));
 

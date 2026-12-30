@@ -40,7 +40,7 @@ describe('SetlistShareSection (BR40)', () => {
   it('shows a new link once, copies it and stops all the links', async () => {
     await renderApp(
       <Screen title="Evento">
-        <SetlistShareSection eventId={events.youthMass} title="Missa jovem" />
+        <SetlistShareSection eventId={events.youthMass} message="Veja" />
       </Screen>,
       { userId: users.carla },
     );
@@ -55,6 +55,9 @@ describe('SetlistShareSection (BR40)', () => {
     await press('Copiar link do repertório');
     expect(await screen.findByText('Link copiado.')).toBeTruthy();
     expect(mockCopy).toHaveBeenCalledWith(link.props.children);
+    await press('Copiar mensagem');
+    expect(await screen.findByText('Mensagem copiada.')).toBeTruthy();
+    expect(mockCopy).toHaveBeenLastCalledWith(`Veja\n${link.props.children}`);
 
     await press('Parar de compartilhar');
     await fireEvent.press(await screen.findByRole('button', { name: 'Parar' }));
@@ -64,7 +67,9 @@ describe('SetlistShareSection (BR40)', () => {
   });
 
   it('stays out of sight for whoever cannot publish', async () => {
-    await renderApp(<SetlistShareSection eventId={events.youthMass} />, { userId: users.ana });
+    await renderApp(<SetlistShareSection eventId={events.youthMass} message="Veja" />, {
+      userId: users.ana,
+    });
 
     await waitFor(() => expect(screen.queryByText('Verificando o compartilhamento')).toBeNull());
     expect(screen.queryByRole('button', { name: 'Gerar link' })).toBeNull();

@@ -38,9 +38,9 @@ describe('sharing an event (BR62)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'WhatsApp' }));
 
     await waitFor(() => expect(open).toHaveBeenCalled());
-    expect(decodeURIComponent(String(open.mock.calls[0]?.[0]))).toMatch(
-      /https:\/\/cecilia\.example\/event-invite#code=[\w-]{32}$/,
-    );
+    const sent = new URL(String(open.mock.calls[0]?.[0])).searchParams.get('text');
+    expect(sent).toContain('Convido você para tocar em “Missa das 10h”.\nMissa · ');
+    expect(sent).toMatch(/https:\/\/cecilia\.example\/event-invite#code=[\w-]{32}$/);
     expect((await mock.client.guests.of(events.sundayMass)).activeLinks).toBe(1);
   });
 

@@ -2,7 +2,10 @@
 
 import type { SongDetail } from '@missa/api-client';
 import {
+  draftMoments,
+  emptyMoments,
   hasNamedMoments,
+  momentsTypeOf,
   songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
@@ -13,6 +16,7 @@ import { Plus } from 'lucide-react';
 import { EmptyState, ErrorState, StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import {
+  momentLabel,
   type SetlistEditorController,
   useApiMode,
   useCreateItemKey,
@@ -23,6 +27,7 @@ import { PublishDialog } from './publish-dialog';
 import { MassMoments } from './mass-moments';
 import { NamedMoments } from './named-moments';
 import { SetlistItemRow } from './setlist-item-row';
+import { SetlistTemplates } from './setlist-templates';
 import { SongPicker } from './song-picker';
 
 interface SetlistEditorProps {
@@ -81,20 +86,31 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const notices = {
     saved: t.setlist.saved,
     reused: t.setlist.reused,
+    'template-applied': t.setlist.templateApplied,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const newItem = useNewItem();
+  const moments = momentsTypeOf(eventType, draft);
+  const named = moments === 'mass' ? null : moments;
 
   return (
     <div className="grid gap-5">
-      {draft.items.length === 0 && (
+      {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
-      {eventType === 'mass' && (
-        <MassMoments editor={editor} date={date} day={day} lookup={lookup} newItem={newItem} />
+      <SetlistTemplates editor={editor} eventType={eventType} />
+      {moments === 'mass' && (
+        <MassMoments
+          editor={editor}
+          date={date}
+          day={day}
+          lookup={lookup}
+          newItem={newItem}
+          chosen={eventType !== 'mass'}
+        />
       )}
-      {eventType !== 'mass' && !hasNamedMoments(eventType) && draft.items.length > 0 && (
+      {moments === null && draft.items.length > 0 && (
         <ol aria-label={t.setlist.title} className="panel divided px-4">
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -110,15 +126,17 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           ))}
         </ol>
       )}
-      {hasNamedMoments(eventType) ? (
+      {named && (
         <NamedMoments
-          eventType={eventType}
+          eventType={named}
           editor={editor}
           date={date}
           lookup={lookup}
           newItem={(detail) => newItem(detail, null)}
         />
-      ) : (
+      )}
+      {/* No ensaio, uma música pode ficar sem momento, como a do aquecimento. */}
+      {!hasNamedMoments(eventType) && (
         <div>
           <SongPicker
             date={date}
@@ -151,6 +169,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
         {server?.canPublish ? (
           <PublishDialog
             alone={alone}
+            leftOut={emptyMoments(draft).map((name) => momentLabel(t, moments, name))}
             nextRevision={(server.published?.number ?? 0) + 1}
             disabled={pending || draft.items.length === 0 || !editor.publicationOutdated}
             onConfirm={(key) => void editor.publish(key)}

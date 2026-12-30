@@ -3,9 +3,12 @@
 import { ApiError, queryKeys, type SetlistState } from '@missa/api-client';
 import {
   canCopySharedSetlist,
+  draftMoments,
   hasUnpublishedChanges,
   playlistToSetlistItems,
   setlistDraftReducer,
+  tidyMoments,
+  type MomentTemplate,
   type SetlistDraft,
   type SetlistDraftAction,
   type EventType,
@@ -20,7 +23,7 @@ interface LocalEdit {
   readonly baseVersion: number;
 }
 
-export type EditorNotice = 'saved' | 'published' | 'reused' | null;
+export type EditorNotice = 'saved' | 'published' | 'reused' | 'template-applied' | null;
 
 /**
  * Rascunho local sobre o estado do servidor. O reducer do domínio aplica as edições;
@@ -41,11 +44,23 @@ export function useSetlistEditor(eventId: string) {
 
   const server = query.data;
   const draft = local?.draft ?? server?.draft ?? { items: [] };
-  const canReuse = !!server?.canEdit && !server.published && !local && draft.items.length === 0;
+  // Um rascunho só com momentos já é uma estrutura montada: a cópia a apagaria (BR75).
+  const canReuse =
+    !!server?.canEdit && !server.published && !local && draftMoments(draft).length === 0;
   const publicationOutdated = server ? hasUnpublishedChanges(draft, server.published) : false;
 
   const store = (state: SetlistState) =>
     queryClient.setQueryData(queryKeys.setlist(eventId), state);
+
+  const edit = (action: SetlistDraftAction) => {
+    if (!server) return;
+    // Atualização funcional: callbacks assíncronos (escolha de música) não podem
+    // sobrescrever edições feitas depois que foram criados.
+    setLocal((current) => ({
+      draft: setlistDraftReducer(current?.draft ?? server.draft, action),
+      baseVersion: current?.baseVersion ?? server.draftVersion,
+    }));
+  };
 
   const run = async (action: () => Promise<EditorNotice>) => {
     setPending(true);
@@ -81,8 +96,11 @@ export function useSetlistEditor(eventId: string) {
       run(async () => {
         if (!server || !canReuse || pending || sourceId === eventId) return null;
         const source = await api.setlists.get(sourceId);
-        const items = source.published?.items ?? source.draft.items;
-        if (items.length === 0) {
+        // A publicação não tem momentos vazios; o rascunho leva os dele.
+        const { items, moments, momentsType }: SetlistDraft = source.published
+          ? { items: source.published.items, momentsType: source.published.momentsType }
+          : source.draft;
+        if (items.length === 0 && !moments?.length) {
           if (allowEmpty) return null;
           throw new ApiError('validation', 'empty-source-setlist');
         }
@@ -91,7 +109,7 @@ export function useSetlistEditor(eventId: string) {
         setLocal(
           (current) =>
             current ?? {
-              draft: { items: copy },
+              draft: tidyMoments({ items: copy, moments, momentsType }),
               baseVersion: server.draftVersion,
             },
         );
@@ -128,7 +146,8 @@ export function useSetlistEditor(eventId: string) {
           eventKey: item.eventKey,
           ...(item.capo ? { capo: item.capo } : {}),
         }));
-        setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
+        const draft = tidyMoments({ items, momentsType: shared.momentsType });
+        setLocal((current) => current ?? { draft, baseVersion: server.draftVersion });
         return 'reused';
       }),
     failure,
@@ -136,13 +155,17 @@ export function useSetlistEditor(eventId: string) {
     pending,
     dispatch(action: SetlistDraftAction) {
       setNotice(null);
-      // Atualização funcional: callbacks assíncronos (escolha de música) não podem
-      // sobrescrever edições feitas depois que foram criados.
-      if (!server) return;
-      setLocal((current) => ({
-        draft: setlistDraftReducer(current?.draft ?? server.draft, action),
-        baseVersion: current?.baseVersion ?? server.draftVersion,
-      }));
+      edit(action);
+    },
+    /** Copia os momentos de um template para um repertório que ainda não tem nenhum (BR74). */
+    applyTemplate(
+      { type, moments }: Pick<MomentTemplate, 'type' | 'moments'>,
+      eventType: EventType,
+    ) {
+      // Só o ensaio guarda o tipo dos momentos: nos outros, é o do evento (BR76).
+      const momentsType = eventType === 'rehearsal' ? type : null;
+      edit({ type: 'apply-moments', momentsType, moments });
+      setNotice('template-applied');
     },
     save: () =>
       run(async () => {
@@ -162,6 +185,12 @@ export function useSetlistEditor(eventId: string) {
         return null;
       }),
   };
+}
+
+/** O que basta para mexer nos momentos: o editor do repertório ou o de um template. */
+export interface MomentsEditor {
+  readonly draft: SetlistDraft;
+  dispatch(action: SetlistDraftAction): void;
 }
 
 export type SetlistEditorController = ReturnType<typeof useSetlistEditor>;

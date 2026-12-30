@@ -4,8 +4,12 @@ import { parseKey } from '@missa/chords';
 import {
   MAX_CAPO,
   LITURGICAL_MOMENTS,
+  MAX_DRAFT_MOMENTS,
+  MOMENT_TEMPLATE_TYPES,
   MOMENT_NAME_MAX_LENGTH,
   normalizeMomentName,
+  NOTE_AUDIENCES,
+  TEAM_NOTE_MAX,
 } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
@@ -29,19 +33,32 @@ import { etagOf, Setlists } from '../application/setlists';
 const MAX_ITEMS = 100;
 const MAX_IDEMPOTENCY_KEY = 100;
 
+const momentNameSchema = z
+  .string()
+  .transform(normalizeMomentName)
+  .pipe(z.string().min(1).max(MOMENT_NAME_MAX_LENGTH));
+
+const noteSchema = z.strictObject({
+  audience: z.enum(NOTE_AUDIENCES),
+  text: z.string().trim().min(1).max(TEAM_NOTE_MAX),
+});
 const itemSchema = z.strictObject({
   itemKey: z.string().min(1).max(64),
   songId: z.uuid(),
   songVersionId: z.uuid(),
   moment: z.enum(LITURGICAL_MOMENTS).nullable(),
   // Ausente em clientes anteriores ao retiro.
-  momentName: z
-    .string()
-    .transform(normalizeMomentName)
-    .pipe(z.string().min(1).max(MOMENT_NAME_MAX_LENGTH))
-    .nullable()
-    .default(null),
+  momentName: momentNameSchema.nullable().default(null),
   capo: z.int().min(0).max(MAX_CAPO).optional(),
+  // Ausente em clientes anteriores às anotações: as gravadas ficam (BR71).
+  notes: z
+    .array(noteSchema)
+    .max(NOTE_AUDIENCES.length)
+    .refine(
+      (notes) => new Set(notes.map((note) => note.audience)).size === notes.length,
+      'Duplicate note audiences',
+    )
+    .optional(),
   eventKey: z
     .string()
     .max(8)
@@ -55,6 +72,10 @@ const draftSchema = z.strictObject({
       (items) => new Set(items.map((item) => item.itemKey)).size === items.length,
       'Duplicate item keys',
     ),
+  // Ausente em clientes anteriores aos momentos vazios (BR75).
+  moments: z.array(momentNameSchema).max(MAX_DRAFT_MOMENTS).optional(),
+  // Ausente em clientes anteriores ao ensaio com momentos; `null` o desfaz (BR76).
+  momentsType: z.enum(MOMENT_TEMPLATE_TYPES).nullable().optional(),
 });
 
 @Controller('events/:eventId/setlist')
@@ -75,10 +96,10 @@ export class SetlistsController {
     @CurrentUser() user: User,
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Headers('if-match') ifMatch: string | undefined,
-    @Body({ schema: draftSchema }) { items }: z.infer<typeof draftSchema>,
+    @Body({ schema: draftSchema }) draft: z.infer<typeof draftSchema>,
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
-    return tagged(response, await this.setlists.saveDraft(user.id, eventId, ifMatch, items));
+    return tagged(response, await this.setlists.saveDraft(user.id, eventId, ifMatch, draft));
   }
 
   @Post('publish')

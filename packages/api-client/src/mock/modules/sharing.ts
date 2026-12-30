@@ -94,6 +94,7 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
         },
         revision: revision.number,
         publishedAt: revision.publishedAt,
+        ...(revision.momentsType ? { momentsType: revision.momentsType } : {}),
         items,
         payloads,
       });

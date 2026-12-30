@@ -4,16 +4,19 @@ import { createHttpEventGuestsApi } from './event-guests';
 import { createHttpEventsApi } from './events';
 import type { AuthorizedRequests } from './http';
 import { createHttpLiturgyApi } from './liturgy';
+import { createHttpManualApi } from './manual';
 import { createHttpMinistriesApi } from './ministries';
 import { createHttpModerationApi } from './moderation';
 import { createHttpNotificationsApi } from './notifications';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlansApi } from './plans';
+import { createHttpMomentTemplatesApi } from './moment-templates';
 import { createHttpPlaylistsApi } from './playlists';
 import { createHttpRecurrencesApi } from './recurrences';
 import { createHttpRostersApi } from './rosters';
 import { createHttpSharingApi } from './sharing';
 import { createHttpSetlistsApi } from './setlists';
+import { createHttpSongNotesApi } from './song-notes';
 import { createHttpSongsApi } from './songs';
 
 /** Cliente do modo real (ADR-013): toda área fala com o servidor, sem dados fictícios. */
@@ -27,6 +30,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     liturgy: createHttpLiturgyApi(session.send),
     setlists: createHttpSetlistsApi(session.send),
     offline: createHttpOfflineApi(session.send),
+    momentTemplates: createHttpMomentTemplatesApi(session.send),
     playlists: createHttpPlaylistsApi(session.send),
     sharing: createHttpSharingApi(session.send, session.sendPublic),
     guests: createHttpEventGuestsApi(session.send, session.sendPublic),
@@ -35,5 +39,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     admin: createHttpAdminApi(session.send),
     notifications: createHttpNotificationsApi(session.send),
     rosters: createHttpRostersApi(session.send),
+    songNotes: createHttpSongNotesApi(session.send),
+    manual: createHttpManualApi(session.sendPublic),
   };
 }

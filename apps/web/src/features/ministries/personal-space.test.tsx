@@ -157,7 +157,8 @@ describe('publishing a setlist', () => {
       readyToPublish(mock, (await mock.client.ministries.openPersonalSpace()).id),
     );
 
-    expect(text).toContain('Cria a revisão 1. A revisão anterior não muda.');
+    expect(text).toContain('Cria a revisão 1.');
+    expect(text).not.toContain('anterior');
     expect(text).not.toContain('membros');
   });
 

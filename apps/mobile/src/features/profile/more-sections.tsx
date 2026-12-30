@@ -2,10 +2,12 @@ import { useFeatures, useIsAdmin, useIsModerator, useMessages } from '@missa/app
 import { useRouter, type Href } from 'expo-router';
 import {
   AudioLines,
+  BookOpen,
   ChartNoAxesColumn,
   CalendarDays,
   Download,
-  Gem,
+  HeartHandshake,
+  ListChecks,
   Metronome,
   ShieldCheck,
   Users,
@@ -40,10 +42,19 @@ export function MoreSections() {
       icon: Download,
       available: features.downloads,
     },
+    {
+      href: '/moment-templates',
+      label: t.momentTemplates.title,
+      icon: ListChecks,
+      available: features.setlists,
+    },
     // O afinador e o metrônomo não dependem do servidor: ficam para todos (BR27, BR55).
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
-    { href: '/plans', label: t.navigation.plans, icon: Gem, available: features.plans },
+    // O texto vem com o app: abre sem servidor (BR70).
+    { href: '/manual', label: t.manual.open, icon: BookOpen, available: true },
+    // O Pix também vem com o app (BR79).
+    { href: '/support', label: t.navigation.support, icon: HeartHandshake, available: true },
     {
       href: '/moderation',
       label: t.navigation.moderation,

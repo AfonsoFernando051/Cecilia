@@ -9,7 +9,8 @@ import type {
   MinistryEvent,
   NotificationPreferences,
   Role,
-  SetlistItem,
+  MomentTemplate,
+  SetlistDraft,
   SetlistRevision,
   SheetKind,
   SongReport,
@@ -79,7 +80,7 @@ export interface StoredOccurrence {
 }
 
 export interface StoredSetlist {
-  draft: SetlistItem[];
+  draft: SetlistDraft;
   draftVersion: number;
   revisions: SetlistRevision[];
   /** Chave de idempotência → número da revisão publicada. */
@@ -118,6 +119,10 @@ export interface MockDatabase {
   /** ID da data do evento → quem está na escala dela (BR59). */
   rosters: Map<string, StoredRosterEntry[]>;
   playlists: StoredPlaylist[];
+  /** Os templates de momentos de cada conta (BR73). */
+  readonly momentTemplates: Map<string, Map<string, MomentTemplate>>;
+  /** ID da conta → ID da música → o lembrete particular (BR72). */
+  songNotes: Map<string, Map<string, string>>;
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];
   guestLinks: StoredGuestLink[];
@@ -193,7 +198,7 @@ export function createDatabase(now: Date): MockDatabase {
       setlistFixtures.map((s) => [
         s.eventId,
         {
-          draft: copy([...s.draft]),
+          draft: { items: copy([...s.draft]) },
           draftVersion: 1,
           revisions: s.published
             ? [
@@ -212,6 +217,8 @@ export function createDatabase(now: Date): MockDatabase {
     ),
     rosters: copyOfRosters(),
     playlists: [],
+    momentTemplates: new Map(),
+    songNotes: new Map(),
     guestLinks: [],
     guestLinksCreated: 0,
     guests: [],

@@ -1,21 +1,20 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { useMessages, useNewMoment } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import {
-  groupByMoment,
+  draftMoments,
   MOMENT_NAME_MAX_LENGTH,
-  momentKey,
-  normalizeMomentName,
   type MomentGroup,
   type NamedMomentsEvent,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useId } from 'react';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 import type { SetlistEditorController, SongLookup } from '@missa/app-core';
+import { MomentHeading } from './moment-heading';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
@@ -31,9 +30,10 @@ interface NamedMomentsProps {
 export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
   const { eventType, editor, date, newItem } = props;
-  const groups = groupByMoment(editor.draft.items);
-  const [name, setName] = useState('');
-  const typed = normalizeMomentName(name);
+  const groups = draftMoments(editor.draft);
+  const names = groups.flatMap(({ momentName }) => momentName ?? []);
+  const newMoment = useNewMoment(editor);
+  const { typed } = newMoment;
 
   const add = (momentName: string) => (detail: SongDetail) =>
     editor.dispatch({
@@ -48,6 +48,7 @@ export function NamedMoments(props: NamedMomentsProps) {
           key={group.momentName ?? group.items[0]?.itemKey}
           {...props}
           group={group}
+          names={names}
           isFirst={index === 0}
           isLast={index === groups.length - 1}
           onPick={add}
@@ -58,24 +59,31 @@ export function NamedMoments(props: NamedMomentsProps) {
           label={t.setlist.newMomentName}
           placeholder={t.setlist.newMomentExample[eventType]}
           maxLength={MOMENT_NAME_MAX_LENGTH}
-          value={name}
-          onChange={(e) => setName(e.currentTarget.value)}
+          value={newMoment.name}
+          error={newMoment.error}
+          onChange={(e) => newMoment.change(e.currentTarget.value)}
         />
-        <SongPicker
-          date={date}
-          moment={null}
-          momentName={typed}
-          onPick={(detail) => {
-            add(typed)(detail);
-            setName('');
-          }}
-          trigger={
-            <Button variant="outline" disabled={!typed}>
-              <Plus aria-hidden size={18} />
-              {t.setlist.chooseFirstSong}
-            </Button>
-          }
-        />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={!typed} onClick={newMoment.add}>
+            <Plus aria-hidden size={18} />
+            {t.setlist.addMoment}
+          </Button>
+          <SongPicker
+            date={date}
+            moment={null}
+            momentName={typed}
+            onPick={(detail) => {
+              add(typed)(detail);
+              newMoment.clear();
+            }}
+            trigger={
+              <Button variant="outline" disabled={!typed}>
+                <Plus aria-hidden size={18} />
+                {t.setlist.chooseFirstSong}
+              </Button>
+            }
+          />
+        </div>
       </section>
     </div>
   );
@@ -83,73 +91,49 @@ export function NamedMoments(props: NamedMomentsProps) {
 
 interface MomentProps extends NamedMomentsProps {
   readonly group: MomentGroup;
+  /** Todos os momentos, para mover uma música entre eles. */
+  readonly names: readonly string[];
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly onPick: (momentName: string) => (detail: SongDetail) => void;
 }
 
-function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
+function Moment({ group, names, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
   const t = useMessages();
   const { momentName } = group;
-  const [renaming, setRenaming] = useState(false);
   const titleId = useId();
   const title = momentName ?? t.setlist.noMoment;
   const position = (item: SetlistItem) => editor.draft.items.indexOf(item) + 1;
 
   return (
     <section className="panel grid gap-2 p-4" aria-labelledby={titleId}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titleId} className="rubric">
-          {title}
-        </h3>
-        {momentName !== null && (
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.renameMoment(momentName)}
-              onClick={() => setRenaming(true)}
-            >
-              <Pencil aria-hidden size={18} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.moveMomentUp(momentName)}
-              disabled={isFirst}
-              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: -1 })}
-            >
-              <ArrowUp aria-hidden size={18} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.moveMomentDown(momentName)}
-              disabled={isLast}
-              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: 1 })}
-            >
-              <ArrowDown aria-hidden size={18} />
-            </Button>
-          </div>
-        )}
-      </div>
-      {renaming && momentName !== null && (
-        <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
+      <MomentHeading
+        momentName={momentName}
+        titleId={titleId}
+        songs={group.items.length}
+        isFirst={isFirst}
+        isLast={isLast}
+        editor={editor}
+      />
+      {group.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t.setlist.emptyMoment}</p>
+      ) : (
+        <ol aria-label={t.setlist.songsOf(title)} className="divided">
+          {group.items.map((item, index) => (
+            <SetlistItemRow
+              key={item.itemKey}
+              item={item}
+              position={position(item)}
+              isFirst={index === 0}
+              isLast={index === group.items.length - 1}
+              lookup={lookup(item.songId)}
+              dispatch={editor.dispatch}
+              headingLevel="h4"
+              namedMoments={names}
+            />
+          ))}
+        </ol>
       )}
-      <ol aria-label={t.setlist.songsOf(title)} className="divided">
-        {group.items.map((item, index) => (
-          <SetlistItemRow
-            key={item.itemKey}
-            item={item}
-            position={position(item)}
-            isFirst={index === 0}
-            isLast={index === group.items.length - 1}
-            lookup={lookup(item.songId)}
-            dispatch={editor.dispatch}
-            headingLevel="h4"
-          />
-        ))}
-      </ol>
       {momentName !== null && (
         <SongPicker
           date={date}
@@ -170,49 +154,5 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
         />
       )}
     </section>
-  );
-}
-
-function RenameMoment({
-  momentName,
-  editor,
-  onClose,
-}: {
-  momentName: string;
-  editor: SetlistEditorController;
-  onClose: () => void;
-}) {
-  const t = useMessages();
-  const [name, setName] = useState(momentName);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const key = momentKey(normalizeMomentName(name));
-    if (!key) return setError(t.setlist.missingMomentName);
-    const taken =
-      key !== momentKey(momentName) &&
-      editor.draft.items.some((item) => momentKey(item.momentName) === key);
-    if (taken) return setError(t.setlist.momentNameTaken);
-    editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
-    onClose();
-  };
-
-  return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={submit} noValidate>
-      <TextField
-        label={t.setlist.newNameOf(momentName)}
-        maxLength={MOMENT_NAME_MAX_LENGTH}
-        value={name}
-        error={error}
-        onChange={(e) => setName(e.currentTarget.value)}
-      />
-      <Button type="submit" size="sm">
-        {t.setlist.saveName}
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-        {t.common.cancel}
-      </Button>
-    </form>
   );
 }

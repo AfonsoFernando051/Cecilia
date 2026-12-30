@@ -34,9 +34,11 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   // Playlists da conta (BR33, BR35): a partir da Biblioteca, sem evento.
   { name: 'playlists/[id]', area: 'catalog' },
   { name: 'play/playlist/[playlistId]', area: 'catalog' },
+  // Templates de momentos da conta (BR73), a partir do Perfil ou do repertório.
+  { name: 'moment-templates/index', area: 'setlists' },
+  { name: 'moment-templates/[id]', area: 'setlists' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },
-  { name: 'plans', area: 'plans' },
   { name: 'moderation', area: 'moderation' },
   { name: 'moderation/[id]', area: 'moderation' },
   { name: 'join' },
@@ -47,6 +49,10 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'vocal/index' },
   { name: 'vocal/span' },
   { name: 'vocal/[id]' },
+  // O manual vem com o app (BR70); só o PDF pede o servidor.
+  { name: 'manual' },
+  // O Pix também vem com o app (BR79).
+  { name: 'support' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */

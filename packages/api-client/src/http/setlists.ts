@@ -1,4 +1,4 @@
-import type { SetlistItem, SetlistRevision } from '@missa/domain';
+import type { SetlistDraft, SetlistItem, SetlistRevision } from '@missa/domain';
 import type {
   SetlistExportContent,
   SetlistExportFile,
@@ -7,9 +7,19 @@ import type {
   SetlistsApi,
 } from '../ports';
 import { setlistFileTypes } from '../setlist-files';
-import { ApiError } from '../errors';
 import { requester, type Send } from './http';
-import { optionalCapo, flag, integer, listOf, nullable, record, text } from './responses';
+import {
+  file as parseFile,
+  optionalCapo,
+  optionalNotes,
+  flag,
+  integer,
+  listOf,
+  nullable,
+  record,
+  optionalMomentsType,
+  text,
+} from './responses';
 import { parseMoment } from './songs';
 
 function parseItem(value: unknown): SetlistItem {
@@ -22,6 +32,7 @@ function parseItem(value: unknown): SetlistItem {
     momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
     ...optionalCapo(item),
+    ...optionalNotes(item),
   };
 }
 
@@ -31,8 +42,20 @@ function parseRevision(value: unknown): SetlistRevision {
     id: text(revision.id),
     number: integer(revision.number),
     items: listOf(parseItem)(revision.items),
+    ...optionalMomentsType(revision),
     publishedAt: text(revision.publishedAt),
     publishedBy: text(revision.publishedBy),
+  };
+}
+
+/** `moments` falta quando não há nenhum e em servidores anteriores aos momentos vazios. */
+function parseDraft(value: unknown): SetlistDraft {
+  const draft = record(value);
+  const items = listOf(parseItem)(draft.items);
+  return {
+    items,
+    ...(draft.moments === undefined ? {} : { moments: listOf(text)(draft.moments) }),
+    ...optionalMomentsType(draft),
   };
 }
 
@@ -40,7 +63,7 @@ function parseState(value: unknown): SetlistState {
   const state = record(value);
   return {
     eventId: text(state.eventId),
-    draft: { items: listOf(parseItem)(record(state.draft).items) },
+    draft: parseDraft(state.draft),
     draftVersion: integer(state.draftVersion),
     published: nullable(parseRevision)(state.published),
     canEdit: flag(state.canEdit),
@@ -57,15 +80,11 @@ const itemBody = (item: SetlistItem) => ({
   momentName: item.momentName,
   eventKey: item.eventKey,
   ...(item.capo ? { capo: item.capo } : {}),
+  // Sem o campo, o servidor mantém as que tem; a lista vazia as apaga (BR71).
+  ...(item.notes ? { notes: item.notes } : {}),
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
-
-/** Um corpo que não veio em bytes não é o arquivo pedido. */
-function parseFile(body: unknown): ArrayBuffer {
-  if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
-  return body;
-}
 
 export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
@@ -85,7 +104,12 @@ export function createHttpSetlistsApi(send: Send) {
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {
         method: 'PUT',
-        body: { items: draft.items.map(itemBody) },
+        // Sempre com os dois: sem eles, o servidor entende um cliente antigo e mantém o que tem.
+        body: {
+          items: draft.items.map(itemBody),
+          moments: draft.moments ?? [],
+          momentsType: draft.momentsType ?? null,
+        },
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
     publish: (eventId, idempotencyKey) =>

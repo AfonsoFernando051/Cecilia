@@ -1,5 +1,6 @@
 import {
   AUTO_SCROLL_SPEEDS,
+  READING_INSTRUMENTS,
   useMessages,
   usePreferences,
   type AutoScrollController,
@@ -29,6 +30,7 @@ import { BottomSheet } from '../../ui/bottom-sheet';
 import { Button } from '../../ui/button';
 import { SwitchRow } from '../../ui/switch-row';
 import { Body, Rubric, Strong } from '../../ui/text';
+import { Choices } from '../vocal/choices';
 
 /** Liga e pausa a rolagem automática com um toque (BR38). */
 export function ScrollButton({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
@@ -302,6 +304,15 @@ export function ReadingSettings(props: {
               disabled: autoScrollSpeed === total - 1,
             }}
             onStep={preferences.changeAutoScrollSpeed}
+          />
+        )}
+        {!props.lyricsOnly && (
+          <Choices
+            label={t.musician.instrument}
+            options={READING_INSTRUMENTS}
+            nameOf={(instrument) => t.musician.instruments[instrument]}
+            chosen={preferences.instrument}
+            onChoose={preferences.setInstrument}
           />
         )}
         <Rubric style={{ marginTop: spacing[2] }}>{t.musician.showSection}</Rubric>

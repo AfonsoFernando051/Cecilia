@@ -102,6 +102,7 @@ export { followsLiturgicalCalendar } from './events/liturgical-scope';
 export {
   eventAcceptsPlaylist,
   hasNamedMoments,
+  type MomentsType,
   songThemeOfEvent,
   type NamedMomentsEvent,
 } from './events/song-scope';
@@ -140,6 +141,7 @@ export {
   type RefreshState,
 } from './identity/session-rotation';
 export {
+  BRAZILIAN_CALENDAR_SOURCE,
   COMPUTED_CALENDAR_SOURCE,
   computeLiturgicalDay,
   computeLiturgicalMonth,
@@ -148,6 +150,7 @@ export {
 export { massMoments } from './liturgy/mass-structure';
 export { OFFLINE_VALIDITY_DAYS, offlineValidUntil } from './offline/validity';
 export {
+  type CalendarRegion,
   type EveningMass,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -156,6 +159,8 @@ export {
   type LiturgicalMoment,
   type LiturgicalSeason,
   type LiturgicalSource,
+  type LiturgyRef,
+  type SundayCycle,
 } from './liturgy/types';
 export {
   acceptInvitation,
@@ -194,6 +199,14 @@ export { checkDraftItems, type SetlistVersionReference } from './setlists/check-
 export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
+  draftMoments,
+  emptyMoments,
+  hasMoment,
+  keepEmptyMoments,
+  liturgicalMomentsOf,
+  momentsTypeOf,
+  MAX_DRAFT_MOMENTS,
+  tidyMoments,
   groupByMassMoment,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,
@@ -212,7 +225,24 @@ export {
   type PublishInput,
   type SetlistDraftAction,
 } from './setlists/setlist-draft';
-export type { SetlistDraft, SetlistItem, SetlistRevision } from './setlists/types';
+export type {
+  NoteAudience,
+  SetlistDraft,
+  SetlistItem,
+  SetlistRevision,
+  TeamNote,
+} from './setlists/types';
+export {
+  cleanNoteText,
+  keepUnsentNotes,
+  NOTE_AUDIENCES,
+  foldNotes,
+  notesForReader,
+  setTeamNote,
+  TEAM_NOTE_MAX,
+  type ReaderNote,
+} from './setlists/team-notes';
+export { cleanSongNote, SONG_NOTE_MAX, type SongNote } from './song-notes/song-note';
 export {
   canCopySharedSetlist,
   shareRefusal,
@@ -255,6 +285,21 @@ export {
   playlistName,
   removePlaylistSong,
 } from './playlists/playlist-rules';
+export {
+  checkMomentTemplate,
+  templateTypesOf,
+  MOMENT_TEMPLATE_TYPES,
+  TEMPLATE_DESCRIPTION_MAX,
+  TEMPLATE_MOMENTS_MAX,
+  TEMPLATE_NAME_MAX,
+  TEMPLATES_PER_ACCOUNT_MAX,
+} from './moment-templates/moment-template';
+export type {
+  MomentTemplate,
+  MomentTemplateContent,
+  MomentTemplateError,
+  MomentTemplateType,
+} from './moment-templates/moment-template';
 export { playlistToSetlistItems } from './playlists/to-setlist-items';
 export { MAX_CAPO, isArrangement } from './playlists/types';
 export type { Arrangement, Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';

@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { writeWarmupSettings } from '../../providers/warmup-storage';
+import { openKeyPanel } from '../../test/open-key-panel';
 import { renderApp } from '../../test/render-app';
 import { SongMusicianScreen } from './song-musician-screen';
 
@@ -14,6 +15,7 @@ const ALTO = { lowest: 53, highest: 71 };
 async function openPanel(songId: string) {
   const user = userEvent.setup();
   await renderApp(<SongMusicianScreen songId={songId} />);
+  await openKeyPanel(user);
   await user.click(await screen.findByRole('button', { name: 'Tom para a minha voz' }));
   return { user, panel: within(screen.getByRole('dialog', { name: 'Tom para a minha voz' })) };
 }

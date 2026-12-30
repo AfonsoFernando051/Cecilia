@@ -1615,3 +1615,70 @@ OpenAPI 0.42.0. Migrações `1796601600000_event-rosters` e `1796688000000_roste
 - Um servidor desfeito para antes desta migração perde os convidados e os links.
 
 OpenAPI 0.43.0. Migração `1796691600000_event-guests`. Sem biblioteca nova.
+
+## ADR-057 — Código da liturgia e calendário do Brasil (DEM-017)
+Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à liturgia. Amplia o [ADR-023](#adr-023--calendário-litúrgico-calculado-dem-005-dem-017). O ADR-056 está reservado na proposta de montar o repertório.
+
+**Código da liturgia.** Domingos, solenidades, festas e os dias próprios da Semana Santa trazem `liturgy: { celebration, cycle }`, no dia e na Missa da noite. `celebration` é um código fixo (`ordinary-17`, `pentecost`), porque o nome muda com a tradução e a data muda de ano para ano. `cycle` é A, B ou C, e nulo quando as leituras são as mesmas todos os anos. Dia de semana sem celebração própria não traz o campo. Código publicado não muda: as músicas vão se ligar a ele.
+
+**Brasil.** `computeLiturgicalDay` e `computeLiturgicalMonth` aceitam a região `BR`. Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos passam para o domingo, e entra Nossa Senhora Aparecida. Quando a Epifania cai em 7 ou 8 de janeiro, o Batismo do Senhor vai para a segunda-feira. Quando 2 de novembro é domingo, Todos os Santos fica no dia 1º.
+
+**Ligado na API.** `CALENDAR_REGION`, no módulo de liturgia, passa a `BR`. A lista das cinco transferências é a do Diretório da CNBB, lida em documentos que o reproduzem, e não na edição de 2027. As datas foram comparadas com o [GCatholic](https://gcatholic.org/calendar/2027/BR-pt) em datas de 2025 e de 2027 a 2029, fonte secundária. Em 29/12/2026 o usuário decidiu ligar com essas fontes, sem esperar a conferência no Diretório impresso ([decisões](../product/DECISIONS.md)); ela continua recomendada. O dia continua com `reviewed: false`, porque falta a revisão do resto do ano e da diocese.
+
+**Fora.** Calendários de diocese, padroeiros, memórias e festas próprias de santos no Brasil.
+
+**Compatibilidade.** Campo novo e opcional na OpenAPI 0.45.0. App antigo o ignora; app novo aceita resposta sem ele e códigos que ainda não conhece.
+
+## ADR-058 — Anotações por música: da equipe no repertório, particulares na conta (BR71, BR72, DEM-161)
+**Aceita** em 29/12/2026: o usuário escolheu ter as duas e dirigir as da equipe às funções da escala; o desenho é de Claude.
+
+**Contexto.** O músico precisava anotar no papel ou no WhatsApp o que faz em cada música. O repertório já leva tom e capotraste por item até a revisão publicada e a cópia offline.
+
+**Decisão.**
+- As da equipe ficam no item do repertório, em `notes` (jsonb) do rascunho e da revisão. Assim seguem a publicação, a concorrência por versão e a cópia offline que já existem.
+- Cada uma aponta `everyone` ou um código de `ROSTER_FUNCTIONS`, não uma pessoa: trocar quem toca não exige reescrevê-las.
+- Item gravado sem o campo mantém as anotações salvas dele; a lista vazia as apaga. Um app instalado antes desta versão não as perde.
+- As particulares ficam no módulo novo `song-notes`, tabela `song_notes` (pessoa e música como chave), em `/me/song-notes`, sem cache.
+- O pacote offline de evento leva `notes`, o `personalNote` da própria pessoa e `ownFunctions`, o que ela faz na escala; o de playlist, só o `personalNote`. Nada disso muda a revisão: a conferência das cópias reinstala o pacote e atualiza esses campos.
+- O pacote do link compartilhado não leva as da equipe.
+
+**Alternativas.** Tabela à parte para as da equipe: exigiria versão, publicação e cópia próprias. Guardar as particulares só no aparelho: seriam perdidas ao reinstalar e ficariam à vista de outra conta. Dirigir a uma pessoa: exporia um recado pessoal a toda a equipe.
+
+**Limites.**
+- Funções criadas pelo ministério não são público de anotação; vale escrever para todos, começando pelo nome da função.
+- Depois de mudar o lembrete, a cópia baixada só o recebe na próxima conferência com rede.
+- Duas telas mudando o mesmo lembrete: vale a última gravação.
+- Um servidor desfeito para antes desta migração perde as anotações.
+
+OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
+
+## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as três primeiras, as únicas implementadas.
+
+**Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
+
+**Decisão.**
+- `SetlistDraft` ganha `moments`, a lista ordenada dos nomes, com e sem música. O item continua com `momentName`, e a ordem das músicas é a dos itens; se as duas listas discordarem, valem os itens.
+- O banco guarda a lista em `setlists.draft_moments` (`text[]`), na mesma linha e na mesma versão do rascunho. A leitura completa a lista com os momentos dos itens, e por isso os rascunhos anteriores não são migrados.
+- A revisão publicada não muda. Modo músico, cópia offline, PDF, PowerPoint e link leem só os itens, e nenhum deles mostra um momento vazio.
+- As regras ficam em `packages/domain` e valem igual no servidor, no mock e no editor.
+- O template é uma cópia: aplicado, vira edição local do rascunho, sem vínculo com o original.
+
+**Alternativas.** Uma tabela de momentos com chave para os itens: mudaria o item, a revisão imutável e a cópia offline, sem ganho para quem usa. Um item sem música: obrigaria cada leitor do repertório a ignorá-lo.
+
+**Compatibilidade.** `moments` é opcional na OpenAPI 0.48.0.
+- App antigo ignora o campo na leitura e grava sem ele. O servidor entende e mantém os momentos vazios. O momento que perdeu as músicas nesse app não volta.
+- App novo manda sempre a lista, mesmo vazia, para o servidor distinguir os dois casos. O servidor anterior recusa o campo: **publicar o servidor antes dos clientes**.
+- Um servidor desfeito para antes da migração perde os momentos sem música.
+
+Migração `1796702400000_draft-moments`. Sem biblioteca nova.
+
+**Templates privados (DEM-163, 30/12/2026).** Módulo novo `moment-templates`, no molde de `playlists` (ADR-037): dono único, limite conferido sob trava por conta e `revision` contra gravação sobre mudança alheia. Os momentos ficam em `text[]`, porque são só nomes. Aplicar não tem rota: o cliente copia os nomes para o rascunho (`apply-moments`) e o salvamento comum os valida. O formulário do template usa o mesmo reducer do repertório, com a lista de músicas vazia. Um cliente ignora, na lista, templates de tipos que não conhece, para a missa poder entrar depois. A exclusão da conta os apaga (`ACCOUNT_CONTENTS`). OpenAPI 0.49.0. Migração `1796788800000_moment-templates`. Um servidor desfeito para antes dela perde os templates; os eventos não mudam. Sem biblioteca nova.
+
+**Ensaio com momentos (DEM-164, 30/12/2026).** `SetlistDraft` e `SetlistRevision` ganham `momentsType` (`mass`, `retreat` ou `wedding`), só no ensaio; nos outros eventos, o tipo do evento decide (`momentsTypeOf`). Com `mass`, `moments` guarda os códigos do rito, e as mesmas funções os leem na ordem dele. O tipo vai na revisão, e não só no rascunho, porque a cópia por link e a transformação em evento (DEM-165) partem do que foi publicado.
+- Colunas `moments_type` em `setlists` e `setlist_revisions`; `moment_templates.type` passa a aceitar `mass`. Migração `1796792400000_rehearsal-moments`.
+- App antigo grava sem `momentsType`, e o servidor mantém o que havia. App novo manda sempre o campo; `null` volta à lista livre.
+- Um servidor desfeito para antes da migração perde a divisão dos ensaios e os templates de missa; as músicas ficam.
+- `HAS_CONTENT`, que decide se uma ocorrência que sai da repetição é apagada (BR43), passa a contar os momentos sem música.
+
+OpenAPI 0.50.0. Sem biblioteca nova.

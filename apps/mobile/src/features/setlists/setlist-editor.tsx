@@ -1,5 +1,6 @@
 import type { SongDetail } from '@missa/api-client';
 import {
+  momentLabel,
   type SetlistEditorController,
   useApiMode,
   useCreateItemKey,
@@ -7,7 +8,10 @@ import {
   useMessages,
 } from '@missa/app-core';
 import {
+  draftMoments,
+  emptyMoments,
   hasNamedMoments,
+  momentsTypeOf,
   songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
@@ -25,6 +29,7 @@ import { Muted } from '../../ui/text';
 import { NamedMoments } from './named-moments';
 import { MassMoments, MomentsPanel } from './mass-moments';
 import { SetlistItemRow } from './setlist-item';
+import { SetlistTemplates } from './setlist-templates';
 import { SongPicker } from './song-picker';
 
 interface SetlistEditorProps {
@@ -79,13 +84,16 @@ function PublishAction({ editor, alone }: { editor: SetlistEditorController; alo
     return <Muted>{t.setlist.cannotPublish}</Muted>;
   }
   const next = (server.published?.number ?? 0) + 1;
+  const leftOut = emptyMoments(draft).map((name) => momentLabel(t, draft.momentsType, name));
   return (
     <ConfirmButton
       label={t.setlist.publish}
       title={t.setlist.publish}
-      message={`${t.setlist.revisionConfirmation(next, alone)}${
-        demo ? ` ${t.setlist.simulatedPublication}` : ''
-      }`}
+      message={[
+        t.setlist.revisionConfirmation(next, alone),
+        ...(leftOut.length > 0 ? [t.setlist.momentsLeftOut(leftOut)] : []),
+        ...(demo ? [t.setlist.simulatedPublication] : []),
+      ].join(' ')}
       confirmLabel={demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
       disabled={pending || draft.items.length === 0 || !publicationOutdated}
       // Uma chave por confirmação: reenviar não cria outra revisão.
@@ -121,10 +129,13 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(null);
   const { draft, failure, notice } = editor;
+  const moments = momentsTypeOf(eventType, draft);
+  const named = moments === 'mass' ? null : moments;
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
     reused: t.setlist.reused,
+    'template-applied': t.setlist.templateApplied,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   // Salvar e publicar ficam presos ao pé da tela, à mão no fim de uma lista longa.
@@ -147,18 +158,20 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
 
   return (
     <View style={{ gap: spacing[3] }}>
-      {draft.items.length === 0 && (
+      {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
-      {eventType === 'mass' && (
+      <SetlistTemplates editor={editor} eventType={eventType} />
+      {moments === 'mass' && (
         <MassMoments
           editor={editor}
           day={day}
           lookup={lookup}
           onAddSong={(moment) => setTarget({ moment, momentName: null })}
+          chosen={eventType !== 'mass'}
         />
       )}
-      {eventType !== 'mass' && !hasNamedMoments(eventType) && draft.items.length > 0 && (
+      {moments === null && draft.items.length > 0 && (
         <MomentsPanel>
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -173,14 +186,16 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           ))}
         </MomentsPanel>
       )}
-      {hasNamedMoments(eventType) ? (
+      {named && (
         <NamedMoments
-          eventType={eventType}
+          eventType={named}
           editor={editor}
           lookup={lookup}
           onAddSong={(momentName) => setTarget({ moment: null, momentName })}
         />
-      ) : (
+      )}
+      {/* No ensaio, uma música pode ficar sem momento, como a do aquecimento. */}
+      {!hasNamedMoments(eventType) && (
         <View style={{ alignSelf: 'flex-start' }}>
           <Button
             label={t.setlist.addSong}

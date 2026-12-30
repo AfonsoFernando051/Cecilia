@@ -36,6 +36,7 @@ export function DashboardScreen() {
 }
 
 function DashboardContent({ ministry, can }: MinistryContextValue) {
+  const t = useMessages();
   const events = useMinistryEvents(ministry.ministry.id);
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
@@ -77,7 +78,12 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         </div>
         <div className={cn('grid content-start gap-3', agendaLoading && 'max-xl:invisible')}>
           <HomeShortcuts />
-          <HomeTour canCreate={canCreate} />
+          <div className="flex flex-wrap gap-1">
+            <HomeTour canCreate={canCreate} />
+            <ButtonLink href="/manual" size="sm" variant="ghost">
+              {t.manual.openFull}
+            </ButtonLink>
+          </div>
         </div>
       </div>
     </>

@@ -12,12 +12,14 @@ import { createMinistriesApi } from './modules/ministries';
 import { createModerationApi } from './modules/moderation';
 import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
+import { createMomentTemplatesApi } from './modules/moment-templates';
 import { createPlaylistsApi } from './modules/playlists';
 import { createRecurrencesApi } from './modules/recurrences';
 import { createRostersApi } from './modules/rosters';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSharingApi } from './modules/sharing';
+import { createSongNotesApi } from './modules/song-notes';
 import { createSongsApi } from './modules/songs';
 
 export type { MockSettings } from './context';
@@ -84,6 +86,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     liturgy: createLiturgyApi(ctx),
     setlists: createSetlistsApi(ctx),
     offline: createOfflineApi(ctx),
+    momentTemplates: createMomentTemplatesApi(ctx),
     playlists: createPlaylistsApi(ctx),
     sharing: createSharingApi(ctx),
     guests: createEventGuestsApi(ctx),
@@ -92,6 +95,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     admin: createAdminApi(ctx),
     notifications: createNotificationsApi(ctx),
     rosters: createRostersApi(ctx),
+    songNotes: createSongNotesApi(ctx),
   };
 
   const controls: MockControls = {

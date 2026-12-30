@@ -2,22 +2,28 @@ import type { SetlistEditorController, SongLookup } from '@missa/app-core';
 import { useMessages } from '@missa/app-core';
 import {
   groupByMassMoment,
+  LITURGICAL_MOMENTS,
+  liturgicalMomentsOf,
   massMoments,
   type LiturgicalDay,
   type LiturgicalMoment,
   type MassMomentGroup,
 } from '@missa/domain';
 import { Plus } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
+import { OptionSheet } from '../../ui/option-sheet';
 import { Rubric } from '../../ui/text';
+import { RemoveMoment } from './moment-heading';
 import { SetlistItemRow } from './setlist-item';
 
 interface MassMomentsProps {
   readonly editor: SetlistEditorController;
   readonly day: LiturgicalDay | null;
+  /** No ensaio, a equipe escolhe os momentos (BR76); na missa, o dia os decide. */
+  readonly chosen?: boolean;
   readonly lookup: (songId: string) => SongLookup;
   /** Abre o catálogo para colocar uma música no momento. */
   readonly onAddSong: (moment: LiturgicalMoment) => void;
@@ -84,23 +90,29 @@ export function MomentGroup({
 }
 
 /** Repertório da missa em edição, agrupado pelos momentos do rito. */
-export function MassMoments({ editor, day, lookup, onAddSong }: MassMomentsProps) {
-  const groups = groupByMassMoment(editor.draft.items, massMoments(day));
+export function MassMoments(props: MassMomentsProps) {
+  const { editor, day, lookup, onAddSong, chosen = false } = props;
+  const expected = chosen ? liturgicalMomentsOf(editor.draft.moments) : massMoments(day);
+  const groups = groupByMassMoment(editor.draft.items, expected);
   const starts = firstPositions(groups);
   return (
-    <MomentsPanel>
-      {groups.map((group, index) => (
-        <EditedMoment
-          key={group.moment ?? 'none'}
-          group={group}
-          first={index === 0}
-          firstPosition={(starts[index] ?? 0) + 1}
-          editor={editor}
-          lookup={lookup}
-          onAddSong={onAddSong}
-        />
-      ))}
-    </MomentsPanel>
+    <>
+      <MomentsPanel>
+        {groups.map((group, index) => (
+          <EditedMoment
+            key={group.moment ?? 'none'}
+            group={group}
+            first={index === 0}
+            firstPosition={(starts[index] ?? 0) + 1}
+            editor={editor}
+            lookup={lookup}
+            onAddSong={onAddSong}
+            chosen={chosen}
+          />
+        ))}
+      </MomentsPanel>
+      {chosen && <AddMassMoment editor={editor} present={groups.map(({ moment }) => moment)} />}
+    </>
   );
 }
 
@@ -111,6 +123,7 @@ function EditedMoment({
   editor,
   lookup,
   onAddSong,
+  chosen = false,
 }: Omit<MassMomentsProps, 'day'> & {
   group: MassMomentGroup;
   first: boolean;
@@ -126,15 +139,27 @@ function EditedMoment({
       first={first}
       title={name}
       action={
-        add &&
-        items.length > 0 && (
-          <Button
-            label={t.setlist.addSongTo(name)}
-            variant="ghost"
-            icon={Plus}
-            iconOnly
-            onPress={add}
-          />
+        moment && (
+          <>
+            {add && items.length > 0 && (
+              <Button
+                label={t.setlist.addSongTo(name)}
+                variant="ghost"
+                icon={Plus}
+                iconOnly
+                onPress={add}
+              />
+            )}
+            {chosen && (
+              <RemoveMoment
+                name={name}
+                songs={items.length}
+                onRemove={(keepSongs) =>
+                  editor.dispatch({ type: 'remove-moment', momentName: moment, keepSongs })
+                }
+              />
+            )}
+          </>
         )
       }
     >
@@ -156,5 +181,32 @@ function EditedMoment({
         </View>
       )}
     </MomentGroup>
+  );
+}
+
+/** Os momentos do rito que o ensaio ainda não tem. */
+function AddMassMoment({
+  editor,
+  present,
+}: {
+  editor: SetlistEditorController;
+  present: readonly (LiturgicalMoment | null)[];
+}) {
+  const t = useMessages();
+  const [open, setOpen] = useState(false);
+  const missing = LITURGICAL_MOMENTS.filter((moment) => !present.includes(moment));
+  if (missing.length === 0) return null;
+  return (
+    <>
+      <Button label={t.setlist.addMoment} variant="outline" onPress={() => setOpen(true)} />
+      <OptionSheet<LiturgicalMoment | ''>
+        title={t.setlist.massMomentToAdd}
+        visible={open}
+        value=""
+        options={missing.map((moment) => ({ value: moment, label: t.moments[moment] }))}
+        onSelect={(momentName) => editor.dispatch({ type: 'add-moment', momentName })}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }

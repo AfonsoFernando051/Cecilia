@@ -2,6 +2,8 @@
 
 [Tour do Início na web e no app](../development/FIRST_STEPS.md).
 
+O manual que o usuário lê no app e baixa em PDF fica em [`pt-BR-manual.ts`](../../packages/i18n/src/locales/pt-BR-manual.ts) (BR70). Este guia traz mais detalhes para quem mantém o produto. Ao mudar um fluxo, atualize os dois.
+
 Este guia acompanha o modo real na web e no app. Na [demonstração](../../README.md#executar-os-apps), os dados são fictícios e podem desaparecer ao recarregar.
 
 ## Onde guardar as músicas
@@ -29,9 +31,9 @@ No repertório publicado, toque no título de uma música para abrir o modo mús
 | Tipo | Como montar |
 |---|---|
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
-| Retiro | Informe o término e dê nomes aos momentos conforme a programação. |
-| Casamento | Dê nomes aos momentos da cerimônia, como a entrada da noiva e as alianças, e escolha as músicas de cada um. |
-| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
+| Retiro | Informe o término e dê nomes aos momentos conforme a programação. "Adicionar momento" monta a estrutura antes de escolher as músicas; o momento vazio fica só no rascunho. |
+| Casamento | Dê nomes aos momentos da cerimônia, como a entrada da noiva e as alianças, e escolha as músicas de cada um, na hora ou depois. O momento vazio fica só no rascunho. |
+| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. No ensaio, dá para dividir em momentos com um template. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
 
 ### Repetir datas ou copiar a lista?
 
@@ -58,6 +60,18 @@ Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respos
 
 Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. Copie o endereço na hora, pois ele aparece uma única vez. Gerar outro mantém os anteriores ativos. **Parar de compartilhar** desativa todos os links do evento. Cancelamento ou transferência também interrompe o acesso pelo link. Cópias já feitas seguem independentes.
 
+## Use templates de momentos
+
+Um template é uma lista de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê.
+
+- **No evento sem momentos,** toque em **Começar com um template** e escolha um. Ajuste o que quiser e salve o rascunho.
+- **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
+
+- **No ensaio,** servem os templates de missa, retiro e casamento. O de missa usa os momentos do rito. Para voltar à lista única, toque em **Tirar a divisão em momentos**: as músicas ficam.
+- **Para passar uma música a outro momento,** use **Mudar momento**, nas reticências dela.
+
+Mudar ou excluir o template depois não altera os eventos que já o usaram.
+
 ## Monte uma playlist
 
 Crie uma lista com nome de 1 a 80 caracteres, adicione músicas publicadas e organize a ordem. Cada conta pode ter até 50 listas de até 200 músicas distintas. Só a própria conta vê e edita suas playlists.
@@ -72,6 +86,22 @@ Ao usar uma playlist em evento de lista livre, as músicas entram na ordem escol
 4. Para editar depois, abra **Playlists**, escolha a lista e toque em **Tom e capotraste** na música. Selecione o novo tom ou retire o capotraste e toque em **Salvar ajuste**. Use **Cancelar** para descartar.
 
 Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a partir de** para ler com o ajuste salvo. No modo músico da playlist, a mudança de tom durante a execução é pessoal e temporária. Se já tinha uma cópia baixada, atualize-a antes de tocar sem rede. A transposição afeta acordes e diagramas. Números de casas escritos em tablaturas, riffs e texto livre permanecem como foram cadastrados.
+
+### Leia a cifra para o baixo
+
+1. No modo músico, toque em **Ajustes de leitura** e, em **Instrumento**, escolha **Baixo 4 cordas** ou **Baixo 5 cordas**.
+2. Toque a nota sublinhada de cada acorde. Em C/E, ela é o E.
+3. Veja nos desenhos onde ficam a tônica (T), a terça, a quinta e a oitava. A nota cheia é a do baixo. No app, toque num acorde para ampliar o desenho dele; no computador, passe o mouse.
+
+A cifra aparece no tom que soa, mesmo que o violão use capotraste. O aparelho lembra o instrumento; para voltar, escolha **Violão**.
+
+### Anote o que cada um faz na música
+
+1. No repertório do evento, abra **Mais ações** (…) da música e toque em **Anotações**. Em **Para quem**, escolha **Todos** ou uma função, como **Baixo**, e escreva: “entra só no refrão”.
+2. Toque em **Guardar no rascunho**, depois salve e publique o repertório. Só então a equipe lê.
+3. No modo músico, quem está na escala naquela função vê a sua anotação primeiro, em **Para você**.
+
+Para um lembrete só seu, toque em **Anotar para mim** no modo músico. Ele acompanha a música em qualquer repertório ou playlist, e ninguém mais o lê.
 
 ## Leia e ensaie
 

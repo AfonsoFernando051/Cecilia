@@ -19,6 +19,10 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
   if (recurrenceRefusal && (error.kind === 'validation' || error.kind === 'conflict')) {
     return failed({ title: t.events.recurrence.refusedTitle, message: recurrenceRefusal });
   }
+  const templateRefusal = t.momentTemplates.refusals[error.message];
+  if (templateRefusal && (error.kind === 'validation' || error.kind === 'conflict')) {
+    return failed({ title: t.momentTemplates.title, message: templateRefusal });
+  }
   switch (error.kind) {
     case 'network':
       return { kind: 'offline', ...t.errors.offline };

@@ -103,7 +103,7 @@ describe('AppShell', () => {
       'Metrônomo',
       'Treino vocal',
     ]);
-    expect(group('Conta')).toEqual(['Perfil', 'Planos']);
+    expect(group('Conta')).toEqual(['Perfil', 'Manual', 'Baixar o app', 'Apoiar o Cecília']);
     expect(group('Administração')).toEqual(['Moderação', 'Usuários', 'Uso']);
   });
 
@@ -236,8 +236,9 @@ describe('AppShell in real mode', () => {
       'Metrônomo',
       'Treino vocal',
       profile,
-      // O plano da conta vem do servidor (ADR-046).
-      'Planos',
+      'Manual',
+      'Baixar o app',
+      'Apoiar o Cecília',
     ];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([

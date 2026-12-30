@@ -17,14 +17,17 @@ import { clientAddressFrom, IdentityModule } from './identity';
 import { ApplicationErrorFilter } from './kernel/api/application-error-filter';
 import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
+import { ManualModule } from './manual';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
 import { NotificationsModule } from './notifications';
+import { MomentTemplatesModule } from './moment-templates';
 import { PlaylistsModule } from './playlists';
 import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
 import { RostersModule } from './rosters';
 import { SetlistsModule } from './setlists';
+import { SongNotesModule } from './song-notes';
 import { SyncModule } from './sync';
 import { UsageModule } from './usage';
 
@@ -49,9 +52,12 @@ export async function createApp(
       RostersModule,
       EventOccurrencesModule,
       MemberRostersModule,
+      MomentTemplatesModule,
       PlaylistsModule,
+      SongNotesModule,
       SyncModule,
       LiturgyModule,
+      ManualModule,
       NotificationsModule,
       EntitlementsModule,
       UsageModule,

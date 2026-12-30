@@ -12,7 +12,7 @@ Estudo de 23/12/2026, feito por Claude a pedido do usuário. São propostas: só
 | Músico e cantor do grupo | Tom errado, internet ruim na igreja | Tom, rolagem automática, cópia sem internet, afinador, Treino vocal | 2, chega pelo coordenador |
 | Padre, liturgia e diocese | Canto fora do momento litúrgico | Busca por momento e tempo litúrgico | 3, dá credibilidade |
 
-Frase principal: "O repertório da missa, no tom certo". Diga "gratuito hoje", nunca "gratuito para sempre": os planos ainda não foram decididos ([PRD](PRD.md)). Nas peças sobre a missa, mostre só as categorias litúrgicas; Resenha/Fraternidade ([BR29 e BR30](BUSINESS_RULES.md)) pode confundir no primeiro contato.
+Frase principal: "O repertório da missa, no tom certo". Diga "gratuito hoje", nunca "gratuito para sempre": a cobrança só está suspensa por enquanto ([decisão](DECISIONS.md)). Nas peças sobre a missa, mostre só as categorias litúrgicas; Resenha/Fraternidade ([BR29 e BR30](BUSINESS_RULES.md)) pode confundir no primeiro contato.
 
 ## Concorrentes
 

@@ -1,4 +1,3 @@
-import { shapeKey } from '@missa/chords';
 import {
   formatInstant,
   type PlayableSetlist,
@@ -12,6 +11,7 @@ import {
   usePreferences,
   useSharedPlayableSetlist,
   useMessages,
+  sheetKey,
 } from '@missa/app-core';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import type { OfflineKind } from '@missa/sync';
@@ -23,15 +23,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeScope, useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
-import { CapoControl } from '../../ui/capo-control';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { KeyStepper } from '../../ui/key-stepper';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
+import { TeamNoteList } from '../../ui/team-note-list';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
+import { ReadingCapo } from './reading-capo';
 import {
   FocusControls,
   ReadingSettings,
@@ -385,7 +387,7 @@ function Stage({
               gap: spacing[3],
             }}
           >
-            <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
+            <ReadingCapo soundKey={display.key} value={capo} onChange={setReadingCapo} />
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
               versionId={item.songVersionId}
@@ -399,10 +401,18 @@ function Stage({
           </View>
         )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
+        <TeamNoteList notes={item.notes ?? []} ownFunctions={manifest.ownFunctions} />
+        <PersonalNote
+          key={`note:${item.itemKey}`}
+          songId={item.songId}
+          kept={item.personalNote}
+          readOnly={focused}
+        />
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={shapeKey(display.key, capo)}
+          displayKey={sheetKey({ soundKey: display.key, capo, instrument: preferences.instrument })}
+          instrument={preferences.instrument}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

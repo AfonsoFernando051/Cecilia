@@ -13,7 +13,7 @@ describe('pseudo-language used to find text written outside the catalog', () => 
 
   it('keeps the same structure', () => {
     expect(Object.keys(pseudo)).toEqual(Object.keys(ptBR));
-    expect(Object.keys(pseudo.entitlements)).toEqual(Object.keys(ptBR.entitlements));
+    expect(Object.keys(pseudo.moments)).toEqual(Object.keys(ptBR.moments));
   });
 
   it('keeps lists as lists, with each text marked', () => {

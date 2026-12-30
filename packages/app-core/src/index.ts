@@ -24,6 +24,18 @@ export {
 export { describeDiagnostic } from './chords/describe-diagnostic';
 export { describeChordDiagram } from './chords/describe-chord-diagram';
 export { chordDiagramLayout, type ChordDiagramLayout } from './chords/chord-diagram-layout';
+export { bassDiagramLayout, type BassDiagramLayout } from './chords/bass-diagram-layout';
+export { describeBassDiagram } from './chords/describe-bass-diagram';
+export type { FretboardGrid } from './chords/fretboard-grid';
+export { sheetKey } from './musician/sheet-key';
+export {
+  isBass,
+  isReadingInstrument,
+  READING_INSTRUMENTS,
+  type ReadingInstrument,
+  type ReadingInstrumentStore,
+} from './preferences/reading-instrument';
+export type { ChoiceStore } from './preferences/choice-store';
 export {
   validateSongSubmission,
   validateVersionProposal,
@@ -174,6 +186,7 @@ export {
   type ModerationErrors,
 } from './moderation/moderation';
 export { useSongReport } from './moderation/use-song-report';
+export { useManualDownload } from './manual/use-manual-download';
 export {
   useActiveMinistry,
   useSelectMinistry,
@@ -191,7 +204,8 @@ export { TOUCH_SLOP_PX } from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
 export { shareBrands, type ShareBrand } from './sharing/share-brands';
-export { messageShareLinks } from './sharing/share-links';
+export { messageShareLinks, messageWithLink } from './sharing/share-links';
+export { useEventShareMessages } from './sharing/use-event-share-messages';
 export {
   sharedSetlistCodeFromFragment,
   sharedSetlistCodeFromText,
@@ -241,7 +255,6 @@ export {
   usePushDevice,
 } from './platform/services';
 export { useNotificationPreferences } from './notifications/use-notification-preferences';
-export { useMyPlan } from './plans/use-my-plan';
 export {
   useDeviceReminders,
   type DeviceRemindersState,
@@ -274,6 +287,7 @@ export { useCreateItemKey } from './setlists/use-create-item-key';
 export {
   useSetlistEditor,
   type EditorNotice,
+  type MomentsEditor,
   type SetlistEditorController,
 } from './setlists/use-setlist-editor';
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
@@ -281,11 +295,7 @@ export { useSongDetails, type SongLookup } from './setlists/use-song-details';
 export { useSetlistExport } from './setlists/use-setlist-export';
 export { useSetlistPublication } from './setlists/use-setlist-publication';
 
-export {
-  invitationCodeFromFragment,
-  invitationLink,
-  invitationShareLinks,
-} from './ministries/invitation-link';
+export { invitationCodeFromFragment, invitationLink } from './ministries/invitation-link';
 export { useInvitation, useInvitationLink } from './ministries/use-invitation';
 
 export { useIssueMinistryInvitation } from './ministries/use-issue-ministry-invitation';
@@ -314,6 +324,11 @@ export {
   type DialTick,
 } from './tuner/tuner-dial';
 export { useAddToPlaylist } from './playlists/use-add-to-playlist';
+export { momentLabel } from './moment-templates/moment-label';
+export { useMomentTemplateActions } from './moment-templates/use-moment-template-actions';
+export { useMomentTemplateForm } from './moment-templates/use-moment-template-form';
+export { useMomentTemplates } from './moment-templates/use-moment-templates';
+export { useNewMoment } from './setlists/use-new-moment';
 export { useCreatePlaylist } from './playlists/use-create-playlist';
 export {
   capoFrets,
@@ -351,7 +366,11 @@ export {
 } from './metronome/use-metronome';
 export { officialProfiles } from './official-profiles';
 export { presentationUrl } from './presentation-url';
+export { partnerPix, supportPix, type PixReceiver } from './support/support-pix';
 export { useRoster, type RosterController } from './rosters/use-roster';
 export { useExpiringAnswers } from './rosters/use-expiring-answers';
 export { useRosterForm } from './rosters/use-roster-form';
 export { useRosterInvitations } from './rosters/use-roster-invitations';
+export { placeTourPanel, TOUR_PANEL_GAP, type TourPanelPlace } from './home-tour/place-tour-panel';
+export { useTeamNoteForm } from './setlists/use-team-note-form';
+export { usePersonalNote } from './song-notes/use-personal-note';

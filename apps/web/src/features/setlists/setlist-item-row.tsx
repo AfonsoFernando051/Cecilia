@@ -3,22 +3,32 @@
 import type { Messages } from '@missa/i18n';
 import {
   LITURGICAL_MOMENTS,
-  type LiturgicalMoment,
+  liturgicalMomentsOf,
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Copy,
+  LibraryBig,
+  NotebookPen,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { CapoControl } from '../../components/capo-control';
 import { KeyStepper } from '../../components/key-stepper';
 import { ListenMenu } from '../../components/listen-menu';
+import { TeamNoteList } from '../../components/team-note-list';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
 import { useSongNavigation } from './song-navigation';
+import { TeamNotesDialog } from './team-notes-dialog';
 
 const NO_MOMENT = '';
 
@@ -78,27 +88,32 @@ export function ItemNumber({ position }: { position: number }) {
   );
 }
 
+interface MomentOption {
+  readonly value: string;
+  readonly label: string;
+}
+
 function ChangeMomentDialog({
-  item,
   title,
+  current,
+  options,
   open,
   onOpenChange,
-  dispatch,
+  onChange,
 }: {
-  item: SetlistItem;
   title: string;
+  /** O momento atual; vazio quando não há. */
+  current: string;
+  options: readonly MomentOption[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  dispatch: (action: SetlistDraftAction) => void;
+  onChange: (moment: string | null) => void;
 }) {
   const t = useMessages();
-  const [moment, setMoment] = useState<string>(item.moment ?? NO_MOMENT);
+  const [moment, setMoment] = useState(current);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        onOpenAutoFocus={() => setMoment(item.moment ?? NO_MOMENT)}
-      >
+      <DialogContent aria-describedby={undefined} onOpenAutoFocus={() => setMoment(current)}>
         <DialogTitle className="text-xl">{t.setlist.changeMomentOf(title)}</DialogTitle>
         <SelectField
           label={t.setlist.moment}
@@ -106,9 +121,9 @@ function ChangeMomentDialog({
           onChange={(e) => setMoment(e.currentTarget.value)}
         >
           <option value={NO_MOMENT}>{t.setlist.noMoment}</option>
-          {LITURGICAL_MOMENTS.map((option) => (
-            <option key={option} value={option}>
-              {t.moments[option]}
+          {options.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </SelectField>
@@ -116,11 +131,7 @@ function ChangeMomentDialog({
           <Button
             onClick={() => {
               onOpenChange(false);
-              const next = (moment || null) as LiturgicalMoment | null;
-              if (next === item.moment) return;
-              // Vai para o fim do novo momento, na ordem da missa.
-              dispatch({ type: 'remove', itemKey: item.itemKey });
-              dispatch({ type: 'insert-by-moment', item: { ...item, moment: next } });
+              if (moment !== current) onChange(moment || null);
             }}
           >
             {t.setlist.actions.changeMoment}
@@ -146,18 +157,33 @@ interface SetlistItemRowProps {
   readonly headingLevel: 'h3' | 'h4';
   /** Na missa: subir e descer ficam dentro do momento, que pode ser trocado. */
   readonly massMoment?: boolean;
+  /** Os momentos de nome livre para onde a música pode ir. */
+  readonly namedMoments?: readonly string[];
 }
 
 /** Uma música do rascunho: ouvir e tom à vista; o resto atrás das reticências. */
 export function SetlistItemRow(props: SetlistItemRowProps) {
   const t = useMessages();
   const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
+  const { namedMoments = [] } = props;
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
+  const [writingNotes, setWritingNotes] = useState(false);
+  const notes = item.notes ?? [];
   const move = massMoment ? 'move-in-moment' : 'move';
+  const momentOptions = massMoment
+    ? LITURGICAL_MOMENTS.map((value) => ({ value, label: t.moments[value] }))
+    : namedMoments.map((value) => ({ value, label: value }));
+  const changeMoment = (next: string | null) => {
+    if (!massMoment) return dispatch({ type: 'move-to-moment', itemKey, momentName: next });
+    const [moment = null] = liturgicalMomentsOf(next ? [next] : []);
+    // Vai para o fim do novo momento, na ordem da missa.
+    dispatch({ type: 'remove', itemKey });
+    dispatch({ type: 'insert-by-moment', item: { ...item, moment } });
+  };
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -185,6 +211,13 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         />
         <ActionMenu label={t.setlist.itemActions(title)}>
           <ActionMenuItem
+            icon={<NotebookPen aria-hidden />}
+            aria-label={t.notes.teamOf(title)}
+            onSelect={() => setWritingNotes(true)}
+          >
+            {t.notes.action}
+          </ActionMenuItem>
+          <ActionMenuItem
             icon={<ArrowUp aria-hidden />}
             aria-label={t.setlist.moveUp(title)}
             disabled={isFirst}
@@ -207,7 +240,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           >
             {t.setlist.actions.repeat}
           </ActionMenuItem>
-          {massMoment && (
+          {momentOptions.length > 0 && (
             <ActionMenuItem
               icon={<ArrowRightLeft aria-hidden />}
               aria-label={t.setlist.changeMomentOf(title)}
@@ -235,13 +268,23 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           </ActionMenuItem>
         </ActionMenu>
       </div>
-      {massMoment && (
-        <ChangeMomentDialog
-          item={item}
+      <TeamNoteList notes={notes} className="ms-10 basis-full" />
+      {writingNotes && (
+        <TeamNotesDialog
           title={title}
+          notes={notes}
+          onChange={(audience, text) => dispatch({ type: 'set-note', itemKey, audience, text })}
+          onClose={() => setWritingNotes(false)}
+        />
+      )}
+      {momentOptions.length > 0 && (
+        <ChangeMomentDialog
+          title={title}
+          current={(massMoment ? item.moment : item.momentName) ?? NO_MOMENT}
+          options={momentOptions}
           open={changingMoment}
           onOpenChange={setChangingMoment}
-          dispatch={dispatch}
+          onChange={changeMoment}
         />
       )}
     </li>

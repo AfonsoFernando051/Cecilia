@@ -3,12 +3,13 @@ import { tunerEnabled } from '../tuner/tuner-enabled';
 import type { Features } from '@missa/app-core';
 import {
   AudioLines,
+  BookOpen,
   ChartNoAxesColumn,
   CalendarDays,
   Church,
   CircleUser,
   Download,
-  Gem,
+  HeartHandshake,
   House,
   ListMusic,
   ListPlus,
@@ -16,6 +17,7 @@ import {
   Mic,
   Music,
   ShieldCheck,
+  Smartphone,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -63,7 +65,12 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome },
     { href: '/vocal', label: t.navigation.warmup, icon: Mic },
     profile,
-    { href: '/plans', label: t.navigation.plans, icon: Gem },
+    // Público e sem servidor: aparece em qualquer modo (BR70).
+    { href: '/manual', label: t.manual.open, icon: BookOpen },
+    // Só na web: quem está no app já o tem (BR80).
+    { href: '/android', label: t.navigation.androidApp, icon: Smartphone },
+    // O Pix vem com o app: aparece em qualquer modo (BR79).
+    { href: '/support', label: t.navigation.support, icon: HeartHandshake },
   ];
 }
 
@@ -74,7 +81,7 @@ const GROUP_ORDER: readonly SidebarGroupName[] = ['ministry', 'songs', 'account'
 function groupOf(href: string): SidebarGroupName {
   if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
     return 'songs';
-  if (['/profile', '/plans'].includes(href)) return 'account';
+  if (['/profile', '/manual', '/android', '/support'].includes(href)) return 'account';
   if (['/moderation', '/admin', '/usage'].includes(href)) return 'admin';
   return 'ministry';
 }
@@ -98,7 +105,6 @@ const AREA_OF: Readonly<Record<string, keyof Features>> = {
   '/playlists': 'catalog',
   '/calendar': 'liturgy',
   '/downloads': 'downloads',
-  '/plans': 'plans',
   '/moderation': 'moderation',
 };
 
@@ -159,6 +165,12 @@ const DETAIL_ROUTES: ReadonlyArray<{
   { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
   { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
   { pattern: /^\/playlists\/.+/, href: '/playlists', label: (t) => t.navigation.playlists },
+  {
+    pattern: /^\/moment-templates\/.+/,
+    href: '/moment-templates',
+    label: (t) => t.momentTemplates.title,
+  },
+  { pattern: /^\/moment-templates$/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/vocal\/.+/, href: '/vocal', label: (t) => t.navigation.warmup },
   { pattern: /^\/profile\/.+/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },

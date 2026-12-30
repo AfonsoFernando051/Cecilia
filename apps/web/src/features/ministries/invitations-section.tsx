@@ -75,7 +75,9 @@ export function InvitationsSection({
           {t.ministries.invitations.createdAfterCode}
         </StatusMessage>
       )}
-      {!pending && code && <InvitationShare key={code} code={code} />}
+      {!pending && code && (
+        <InvitationShare key={code} code={code} ministryName={detail.ministry.name} />
+      )}
       <ul aria-label={t.ministries.invitations.title} className="panel divided px-4">
         {detail.invitations.map((invitation) => {
           const status = invitationStatus(invitation, now);

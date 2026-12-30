@@ -1,7 +1,7 @@
+import { ptBRManual } from './pt-BR-manual';
 import type {
   AuditAction,
   Capability,
-  Entitlement,
   EventStatus,
   EventType,
   InvitationStatus,
@@ -9,7 +9,6 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   NamedMomentsEvent,
-  PlanId,
   RosterAnswer,
   RosterFunction,
   SongStatus,
@@ -64,6 +63,18 @@ const ptBRWeekdays = [
   'sexta-feira',
   'sábado',
 ] as const;
+
+/** Nome do grau da nota no acorde; a oitava é a tônica uma oitava acima. */
+const BASS_DEGREES: Readonly<Record<number, string>> = {
+  1: 'tônica',
+  2: 'segunda',
+  3: 'terça',
+  4: 'quarta',
+  5: 'quinta',
+  6: 'sexta',
+  7: 'sétima',
+  8: 'oitava',
+};
 
 export const ptBR = {
   /** Idioma de datas, horas e ordenação; não é texto de tela. */
@@ -145,20 +156,12 @@ export const ptBR = {
     season: 'Adequada ao tempo litúrgico',
     celebration: 'Marcada para esta celebração',
   } satisfies Record<SuggestionReason, string>,
-  entitlements: {
-    core_journey: 'Preparar e publicar repertórios',
-    public_catalog: 'Biblioteca pública de cifras',
-    liturgy: 'Calendário litúrgico e sugestões',
-    offline: 'Acesso offline ao repertório baixado',
-    export: 'Exportação do repertório em PDF e PowerPoint',
-    auto_scroll: 'Rolagem automática no modo músico',
-  } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
   /** O aviso do calendário calculado: a linha curta, sempre à vista, e o porquê, ao abrir. */
   unreviewedCalendar: {
     summary: 'Calculado e ainda não revisado',
     detail:
-      'Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+      'Segue as transferências do Brasil para o domingo, mas não inclui padroeiros nem datas próprias da diocese: a celebração pode ser outra.',
     more: 'Por quê?',
   },
 
@@ -389,16 +392,11 @@ export const ptBR = {
     invitations: {
       title: 'Convites',
       copyLink: 'Copiar link do convite',
-      copiedLink: 'Link copiado.',
-      copyFailed: 'Selecione o link para copiá-lo.',
       shareLink: 'Compartilhar link do convite',
-      whatsApp: 'WhatsApp',
-      telegram: 'Telegram',
-      instagram: 'Copiar link e abrir Instagram',
-      instagramPaste: 'Cole o link na conversa do Instagram.',
-      linkMessage: 'Você recebeu um convite para entrar em um ministério na Cecília.',
+      /** Vai junto do link, para quem o recebe entender o convite sem conhecer o app. */
+      linkMessage: (ministry: string) =>
+        `Convido você para entrar no ministério “${ministry}”.\n\nNossos eventos e repertórios ficam no Cecília, app de repertórios e cifras. Abra o link, entre ou crie uma conta e confirme.`,
       linkLabel: 'Link do convite',
-      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
       role: 'Papel do convite',
       create: 'Gerar convite',
       creating: 'Gerando convite…',
@@ -1110,7 +1108,8 @@ export const ptBR = {
     library: 'Biblioteca',
     calendar: 'Calendário',
     downloads: 'Downloads',
-    plans: 'Planos',
+    androidApp: 'Baixar o app',
+    support: 'Apoiar o Cecília',
     moderation: 'Moderação',
     users: 'Usuários',
     usage: 'Uso',
@@ -1148,6 +1147,8 @@ export const ptBR = {
     title: 'Perfil',
     /** As duas partes da tela na web: o que acompanha a pessoa e o que fica no aparelho. */
     yourAccount: 'Sua conta',
+    yourLists: 'Suas listas',
+    momentTemplatesDetail: 'Listas prontas para retiro, casamento e ensaio',
     thisDevice: 'Neste aparelho',
     platformRoles: {
       title: 'Papéis na Cecília',
@@ -1252,7 +1253,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 28 de dezembro de 2026.',
+    inForce: 'Em vigor desde 29 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'appcecilia2027@gmail.com',
@@ -1271,6 +1272,7 @@ export const ptBR = {
             'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
             'Escala de músicos: as funções de cada pessoa no evento, se ela vai e, se quiser contar, o motivo de não ir. Servem para a equipe saber com quem conta e para enviar os avisos.',
+            'Anotações nas músicas: as orientações que a equipe escreve no repertório e os lembretes que você escreve para si. Servem para cada pessoa saber o que fazer em cada música.',
             'Convidados de um evento: quem aceitou tocar sem entrar no ministério, e quando. Serve para dar acesso ao evento e para a coordenação saber quem entrou.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
@@ -1289,6 +1291,7 @@ export const ptBR = {
           paragraphs: [
             'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
             'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
+            'As anotações da equipe aparecem para os membros do ministério e para os convidados do evento. Os seus lembretes nas músicas, só para você. O link de repertório não mostra nenhum dos dois.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
             'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
@@ -1313,7 +1316,7 @@ export const ptBR = {
         {
           title: 'No seu aparelho',
           paragraphs: [
-            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
+            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados, com as anotações, ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
           ],
         },
         {
@@ -1326,7 +1329,7 @@ export const ptBR = {
         {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
-            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, lembretes nas músicas e espaço pessoal são eliminados.',
             'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
             'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
@@ -1581,16 +1584,11 @@ export const ptBR = {
       title: 'Compartilhar a música',
       linkLabel: 'Link da música',
       note: 'Quem abrir o link precisa entrar com uma conta na Cecília.',
-      message: (title: string) => `Veja “${title}” na Cecília.`,
+      /** `artist` vem vazio quando a música não tem o crédito. */
+      message: (title: string, artist: string) =>
+        `Veja a música “${title}”${artist && `, de ${artist}`}.\n\nEla está no Cecília, app de repertórios e cifras. Para abrir o link, entre ou crie uma conta.`,
       copyLink: 'Copiar link da música',
-      copiedLink: 'Link copiado.',
-      copyFailed: 'Selecione o link para copiá-lo.',
       shareLink: 'Compartilhar link da música',
-      whatsApp: 'WhatsApp',
-      telegram: 'Telegram',
-      instagram: 'Copiar link e abrir Instagram',
-      instagramPaste: 'Cole o link na conversa do Instagram.',
-      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
     },
   },
   /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
@@ -1607,6 +1605,20 @@ export const ptBR = {
     open: (string: number) => `corda ${string} solta`,
     fretted: (string: number, fret: number, finger: number) =>
       `corda ${string} na casa ${fret} com o dedo ${finger}`,
+  },
+  /** Desenhos do acorde no baixo, no modo músico (BR68). */
+  bassDiagrams: {
+    title: 'Notas do baixo',
+    sheetTitle: (name: string) => `${name} no baixo`,
+    show: (name: string) => `Ver ${name} no baixo`,
+    legend: 'T: tônica. 3, 5 e 8: terça, quinta e oitava. A nota cheia é a do baixo.',
+    diagram: (name: string, played: string, others: readonly string[]) =>
+      `${name} no baixo: toque a ${[played, ...others].join('; ')}`,
+    note: (degree: number, place: string) => `${BASS_DEGREES[degree] ?? 'nota'}, ${place}`,
+    open: (string: number) => `corda ${string} solta`,
+    fretted: (string: number, fret: number) => `corda ${string} na casa ${fret}`,
+    /** Dentro da bolinha: cabe um caractere. */
+    degreeShort: (degree: number) => (degree === 1 ? 'T' : String(degree)),
   },
   report: {
     open: 'Denunciar música',
@@ -1706,6 +1718,33 @@ export const ptBR = {
       part: 'Parte',
     },
   },
+  /** Anotações por música: as da equipe (BR71) e o lembrete particular (BR72). */
+  notes: {
+    team: 'Anotações da equipe',
+    /** No menu da música; está contido em `teamOf`, que o leitor de tela lê. */
+    action: 'Anotações',
+    teamOf: (title: string) => `Anotações de ${title}`,
+    teamHint: 'A equipe lê depois que você publicar o repertório.',
+    audience: 'Para quem',
+    everyone: 'Todos',
+    text: 'Anotação',
+    textHint: (max: number) => `Até ${max} letras. Ex.: entra só no refrão.`,
+    save: 'Guardar no rascunho',
+    change: 'Mudar',
+    take: 'Tirar',
+    edit: (audience: string) => `Mudar a anotação: ${audience}`,
+    remove: (audience: string) => `Tirar a anotação: ${audience}`,
+    yours: 'Para você',
+    personal: 'Minha anotação',
+    personalHint: 'Só você lê. Vale para esta música em qualquer repertório.',
+    writePersonal: 'Anotar para mim',
+    editPersonal: 'Mudar minha anotação',
+    savePersonal: 'Salvar anotação',
+    /** No modo músico, as que não são da função da pessoa ficam recolhidas. */
+    more: (count: number) => `Mais ${count}`,
+    moreLabel: (count: number) => (count === 1 ? 'Mais 1 anotação' : `Mais ${count} anotações`),
+    less: 'Ver menos',
+  },
   setlist: {
     title: 'Repertório',
     loading: 'Carregando repertório',
@@ -1739,6 +1778,7 @@ export const ptBR = {
     reuseLoading: 'Carregando eventos',
     reuseCopying: 'Copiando repertório…',
     reused: 'Repertório copiado para o rascunho.',
+    templateApplied: 'Momentos do template no rascunho. Ajuste o que quiser e salve.',
     reuseNoEvents: 'Nenhum outro evento deste tipo neste espaço.',
     reuseEmptySource: 'Este evento ainda não tem músicas para copiar. Escolha outro evento.',
     exportDraft: 'Exportar rascunho salvo',
@@ -1761,12 +1801,12 @@ export const ptBR = {
     publish: 'Publicar repertório',
     publishConfirm: 'Publicar',
     publishSimulatedConfirm: 'Publicar (simulado)',
-    /** `alone`: no espaço pessoal não há membros para ver a revisão. */
+    /** `alone`: no espaço pessoal não há membros para ver a revisão. A primeira não tem anterior. */
     revisionExplanation: (revision: number, alone: boolean) =>
-      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A revisão anterior não muda.`,
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}.${revision > 1 ? ' A revisão anterior não muda.' : ''}`,
     nothingSent: 'Nada é enviado a um servidor real.',
     revisionConfirmation: (revision: number, alone: boolean) =>
-      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A anterior não muda.`,
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}.${revision > 1 ? ' A anterior não muda.' : ''}`,
     simulatedPublication: 'Publicação simulada.',
     awaitingTitle: 'Repertório ainda não publicado',
     awaitingMessage: 'Quando a coordenação publicar, ele aparece aqui.',
@@ -1819,10 +1859,27 @@ export const ptBR = {
       retreat: 'Ex.: Adoração',
       wedding: 'Ex.: Entrada da noiva',
     } satisfies Record<NamedMomentsEvent, string>,
+    /** Abre o momento vazio, para montar a estrutura antes de escolher as músicas (BR75). */
+    addMoment: 'Adicionar momento',
+    emptyMoment: 'Ainda sem música.',
     chooseFirstSong: 'Escolher a primeira música',
     renameMoment: (moment: string) => `Renomear o momento ${moment}`,
     moveMomentUp: (moment: string) => `Subir o momento ${moment}`,
     moveMomentDown: (moment: string) => `Descer o momento ${moment}`,
+    removeMoment: (moment: string) => `Remover o momento ${moment}`,
+    removeMomentSongs: (count: number) =>
+      count === 1
+        ? 'Este momento tem 1 música. O que fazer com ela?'
+        : `Este momento tem ${count} músicas. O que fazer com elas?`,
+    keepSongs: 'Manter em "Sem momento"',
+    removeSongsToo: (count: number) =>
+      count === 1 ? 'Remover também a música' : 'Remover também as músicas',
+    /** Ensaio com momentos (BR76). */
+    clearMoments: 'Tirar a divisão em momentos',
+    clearMomentsQuestion: 'Os momentos saem, e as músicas ficam na mesma ordem, numa lista só.',
+    massMomentToAdd: 'Momento da missa',
+    momentsLeftOut: (moments: readonly string[]) =>
+      `Sem música, ${moments.length === 1 ? 'não será publicado' : 'não serão publicados'}: ${moments.join(', ')}.`,
     songsOf: (moment: string) => `Músicas de ${moment}`,
     newNameOf: (moment: string) => `Novo nome de ${moment}`,
     saveName: 'Salvar nome',
@@ -1892,8 +1949,19 @@ export const ptBR = {
     exitFullScreen: 'Sair da tela cheia',
     smallerFont: 'Diminuir fonte',
     largerFont: 'Aumentar fonte',
+    instrument: 'Instrumento',
+    instruments: {
+      guitar: 'Violão',
+      'bass-4': 'Baixo 4 cordas',
+      'bass-5': 'Baixo 5 cordas',
+    },
+    bassKey: (key: string) => `Modo Baixo: a cifra está no tom que soa, ${key}.`,
+    bassKeyWithCapo: (key: string, capo: number) =>
+      `Modo Baixo: a cifra está no tom que soa, ${key}. O capotraste na ${capo}ª casa é só do violão.`,
     showChords: 'Mostrar acordes',
     showChordDiagrams: 'Mostrar desenhos dos acordes',
+    /** A linha acima da cifra que abre e recolhe os desenhos. */
+    chordDiagrams: 'Desenhos dos acordes',
     showRiffs: 'Mostrar riffs e dedilhados',
     autoScroll: 'Rolagem automática',
     slowerScroll: 'Rolagem mais lenta',
@@ -1919,6 +1987,9 @@ export const ptBR = {
     rehearsalMode: 'Modo ensaio',
     focusMode: 'Modo foco',
     key: 'Tom',
+    /** O painel do botão "Tom". */
+    keyPanel: 'Tom e capotraste',
+    keyHint: 'Muda só a sua leitura.',
     personalKey: (eventKey: string) => `Tom pessoal (evento: ${eventKey})`,
     backToEventKey: 'Voltar ao tom do evento',
     openingSong: 'Abrindo a música',
@@ -1973,7 +2044,7 @@ export const ptBR = {
       'Quem envia a cifra marca o momento e o tempo litúrgico, e a moderação do Cecília confere. Não é uma lista litúrgica oficial.',
     openSheets: 'Quer tocar uma destas?',
     openSheetsText:
-      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos estão no plano gratuito.',
+      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos são gratuitos.',
     empty: 'Ainda não há músicas publicadas nesta lista.',
     allLists: 'Todas as listas',
     pages: 'Páginas da lista',
@@ -1992,7 +2063,11 @@ export const ptBR = {
   recommend: {
     title: 'Indicar o Cecília',
     note: 'Compartilhe a apresentação pública. O link não dá acesso ao seu ministério nem aos seus repertórios.',
+    message:
+      'Conheça o Cecília, app para montar o repertório da missa, com cifras no tom certo e calendário litúrgico, e compartilhar com o ministério de música.',
     share: 'Compartilhar Cecília',
+    copyMessage: 'Copiar mensagem',
+    copiedMessage: 'Mensagem copiada.',
     copy: 'Copiar link do Cecília',
     copied: 'Link do Cecília copiado.',
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
@@ -2052,6 +2127,8 @@ export const ptBR = {
       'Transponha sua cifra no navegador sem criar conta. O original fica ao lado do resultado.',
     js: 'Ative o JavaScript para transpor sua cifra no navegador.',
   },
+  /** O manual do usuário (BR70), num arquivo próprio pelo tamanho. */
+  manual: ptBRManual,
   guides: {
     title: 'Guias para músicos',
     back: 'Conheça o Cecília',
@@ -2205,7 +2282,7 @@ export const ptBR = {
           title: 'Convidar para o ministério',
           steps: [
             'Confira se está no ministério certo. Na tela Ministério, vá até “Convites” e escolha o papel que a pessoa terá.',
-            'Toque em “Gerar convite” e depois em “Copiar link do convite”. Envie o link em uma conversa privada.',
+            'Toque em “Gerar convite” e depois em “Copiar mensagem”. Cole em uma conversa privada: o texto explica o convite e leva o link.',
             'Quem receber o link deve entrar na conta, conferir o nome do ministério e o papel e confirmar em “Entrar no ministério”.',
           ],
           tip: 'Copie o convite assim que gerar. O código não aparece de novo. Para mostrar só o repertório, use o link do repertório em vez de convidar a pessoa para a equipe.',
@@ -2235,7 +2312,7 @@ export const ptBR = {
       'Abra o afinador no navegador, sem criar conta. Para ouvir as notas, ele precisa de acesso ao microfone.',
     tryTuner: 'Experimentar o afinador',
     haveAccount: 'Já tenho conta',
-    free: 'Hoje todos os recursos estão no plano gratuito.',
+    free: 'Hoje todos os recursos são gratuitos.',
     howTitle: 'Como funciona',
     how: [
       {
@@ -2255,7 +2332,8 @@ export const ptBR = {
     questions: [
       {
         question: 'Quanto custa?',
-        answer: 'Hoje todos os recursos estão no plano gratuito e não há cobrança.',
+        answer:
+          'Hoje todos os recursos são gratuitos e não há cobrança. Quem quiser pode ajudar com os custos por Pix, dentro do app.',
       },
       {
         question: 'Preciso de uma conta?',
@@ -2786,6 +2864,61 @@ export const ptBR = {
     suggestToggle: 'Sugerir antes dos eventos',
     suggestToggleNote: 'Uma hora antes de cada evento do ministério, até ele começar.',
   },
+  /** Listas prontas de momentos (BR73, BR74). */
+  momentTemplates: {
+    title: 'Templates de momentos',
+    intro:
+      'Listas de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Só você vê os seus.',
+    loading: 'Carregando os templates',
+    listLabel: 'Seus templates',
+    emptyTitle: 'Nenhum template ainda',
+    emptyMessage:
+      'Crie um aqui ou, no repertório de um retiro ou casamento, use "Salvar momentos como template".',
+    newTemplate: 'Novo template',
+    editTitle: 'Editar template',
+    notFoundTitle: 'Template não encontrado',
+    notFoundMessage: 'Ele pode ter sido excluído.',
+    backToList: 'Ver os templates',
+    momentCount: (count: number) => (count === 1 ? '1 momento' : `${count} momentos`),
+    edit: (name: string) => `Editar ${name}`,
+    copy: (name: string) => `Copiar ${name}`,
+    copyName: (name: string) => `Cópia de ${name}`,
+    remove: (name: string) => `Excluir ${name}`,
+    confirmRemove: 'Excluir template',
+    removeQuestion: (name: string) =>
+      `Excluir "${name}"? Os eventos que já o usaram continuam como estão.`,
+    typeLabel: 'Tipo de evento',
+    typeHint: 'O tipo não muda depois de criado. O de missa serve para ensaios.',
+    nameLabel: 'Nome do template',
+    namePlaceholder: 'Ex.: Retiro de um dia',
+    descriptionLabel: 'Descrição (opcional)',
+    moments: 'Momentos',
+    noMoments: 'Adicione o primeiro momento.',
+    momentLimit: 'Um template tem no máximo 40 momentos.',
+    create: 'Criar template',
+    save: 'Salvar template',
+    saving: 'Salvando o template',
+    /** No repertório do evento. */
+    start: 'Começar com um template',
+    startHint: 'Os momentos são copiados. Depois, você adiciona, renomeia ou remove o que quiser.',
+    none: 'Você ainda não tem templates.',
+    chooseMoments: 'Marque os momentos da missa. Eles seguem a ordem do rito.',
+    noneForType: (type: string) => `Você ainda não tem template de ${type}.`,
+    use: 'Usar template',
+    useNamed: (name: string) => `Usar template ${name}`,
+    saveFromSetlist: 'Salvar momentos como template',
+    saveFromSetlistHint: 'Só os nomes dos momentos são guardados, sem as músicas.',
+    savedFromSetlist: 'Template salvo. Ele está em "Templates de momentos", no Perfil.',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'invalid-template-name': 'O nome do template precisa ter de 1 a 60 letras.',
+      'invalid-template-description': 'A descrição pode ter até 200 letras.',
+      'invalid-template-moments': 'Um template tem de 1 a 40 momentos, cada um com nome.',
+      'duplicate-template-moment': 'Dois momentos não podem ter o mesmo nome.',
+      'template-limit': 'Você chegou ao limite de 50 templates. Exclua um para criar outro.',
+      'stale-template': 'O template mudou em outro aparelho. Volte à lista e abra-o de novo.',
+    } as Readonly<Record<string, string>>,
+  },
   playlists: {
     title: 'Playlists',
     intro:
@@ -2890,7 +3023,9 @@ export const ptBR = {
     linkLabel: 'Link do convite',
     copyLink: 'Copiar link do convite',
     shareLink: 'Enviar convite',
-    message: (title: string) => `Você foi convidado para tocar em “${title}”. Veja na Cecília:`,
+    /** Vai junto do link. `location` vem vazio quando o evento não tem local. */
+    message: ({ title, when, location }: { title: string; when: string; location: string }) =>
+      `Convido você para tocar em “${title}”.\n${when}${location && `\nLocal: ${location}`}\n\nAbra o link para ver o convite. Para aceitar, entre ou crie uma conta. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.`,
     note: 'Quem tiver o link pode aceitar, até o evento ser finalizado. Envie só a quem você quer convidar.',
     newLink: 'Gerar novo link',
     stop: 'Desativar os links',
@@ -2929,6 +3064,18 @@ export const ptBR = {
       'guest-removed': 'Este convite é de antes da sua saída do evento. Peça um novo link.',
     } as Readonly<Record<string, string>>,
   },
+  /** Os destinos de todo link: evento, repertório, música e convite do ministério. */
+  shareDestinations: {
+    copyMessage: 'Copiar mensagem',
+    copiedMessage: 'Mensagem copiada.',
+    copiedLink: 'Link copiado.',
+    copyFailed: 'Selecione o link para copiá-lo.',
+    whatsApp: 'WhatsApp',
+    telegram: 'Telegram',
+    instagram: 'Copiar e abrir Instagram',
+    instagramPaste: 'Cole a mensagem na conversa do Instagram.',
+    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
+  },
   /** Compartilhar o repertório publicado de um evento por link (BR40). */
   setlistShare: {
     title: 'Compartilhar o repertório',
@@ -2942,17 +3089,11 @@ export const ptBR = {
     sharedSince: (date: string) => `Compartilhado desde ${date}.`,
     linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
     linkLabel: 'Link do repertório',
-    message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
+    message: (title: string, when: string) =>
+      `Este é o repertório de “${title}”.\n${when}\n\nAbra o link para ver as músicas e tocar, mesmo sem conta, no Cecília, app de repertórios e cifras.`,
     note: 'Quem tiver o link abre o repertório, mesmo sem conta, e vê sempre a última publicação. Envie só a quem pode vê-lo.',
     copyLink: 'Copiar link do repertório',
-    copiedLink: 'Link copiado.',
-    copyFailed: 'Selecione o link para copiá-lo.',
     shareLink: 'Compartilhar link do repertório',
-    whatsApp: 'WhatsApp',
-    telegram: 'Telegram',
-    instagram: 'Copiar link e abrir Instagram',
-    instagramPaste: 'Cole o link na conversa do Instagram.',
-    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
     stop: 'Parar de compartilhar',
     stopQuestion: 'Os links já enviados deixam de abrir. Parar de compartilhar?',
     confirmStop: 'Parar',
@@ -3228,7 +3369,7 @@ export const ptBR = {
       /** Só no app: as abas ficam fora do Início, que é o que o destaque alcança. */
       sections: {
         title: 'E tem mais nas abas',
-        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, toque aqui.',
+        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, use o botão Rever tour.',
         features: [],
       },
     },
@@ -3291,12 +3432,39 @@ export const ptBR = {
     noEvents: 'Nenhum evento nesta data.',
     createHere: 'Criar evento nesta data',
   },
-  /** A tela de Planos mostra o que o servidor diz da conta, sem preço nem compra (BR48). */
-  plans: {
-    intro: 'O plano da sua conta e o que ele libera. Não há cobrança.',
-    yours: 'Seu plano',
-    names: { free: 'Gratuito', premium: 'Premium' } satisfies Record<PlanId, string>,
-    unknown: 'Enquanto o plano não aparece, tudo continua liberado.',
+  /** A página da web que oferece o app Android a quem já usa o Cecília (BR80). */
+  androidApp: {
+    intro: 'O Cecília também é um aplicativo para Android. A conta é a mesma da web.',
+    title: 'App para Android',
+    soon: 'Em breve o Cecília estará na Google Play.',
+    soonWithApk: 'Em breve o Cecília estará na Google Play. Até lá, baixe o aplicativo por aqui.',
+    otherDevices: 'No iPhone, no iPad e no computador, use o Cecília pelo navegador.',
+  },
+  /** O pedido de ajuda: voluntário, sem prometer nem tirar nada de quem não contribui (BR79). */
+  support: {
+    intro:
+      'O Cecília é gratuito. Se ele ajuda você, contribua com os custos de mantê-lo no ar: o valor que quiser, quando quiser.',
+    voluntary: 'A contribuição é voluntária: nada muda na sua conta, com ou sem ela.',
+    scan: 'No aplicativo do seu banco, escolha pagar com Pix e leia o QR Code. Se o banco estiver neste mesmo aparelho, copie o código e cole em “Pix Copia e Cola”.',
+    copied: 'Código Pix copiado. Cole no aplicativo do seu banco e escolha o valor.',
+    copyFailed: 'Não foi possível copiar. No aplicativo do seu banco, use a chave Pix desta tela.',
+    key: 'Chave Pix (e-mail)',
+    receiver: 'Quem recebe',
+    app: {
+      title: 'Ajudar o Cecília',
+      text: 'Sua contribuição ajuda a pagar os custos do app.',
+      qrCode: 'QR Code do Pix do Cecília',
+      copy: 'Copiar Pix do Cecília',
+      check: 'Antes de confirmar, confira no banco se o nome é este.',
+    },
+    partner: {
+      title: 'Doar à Aliança de Misericórdia',
+      text: 'A Aliança de Misericórdia, em Belo Horizonte, é parceira do Cecília. O que você doar aqui vai direto para ela, não para o Cecília.',
+      qrCode: 'QR Code do Pix da Aliança de Misericórdia',
+      copy: 'Copiar Pix da Aliança',
+      check:
+        'Antes de confirmar, confira no banco se quem recebe é a Fraternidade de Belo Horizonte.',
+    },
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {

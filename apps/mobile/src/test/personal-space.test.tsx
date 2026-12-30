@@ -139,9 +139,7 @@ describe('publishing a setlist', () => {
       readyToPublish(mock, (await mock.client.ministries.openPersonalSpace()).id),
     );
 
-    expect(
-      screen.getByText('Cria a revisão 1. A anterior não muda. Publicação simulada.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Cria a revisão 1. Publicação simulada.')).toBeTruthy();
     expect(screen.queryByText(/visível aos membros/)).toBeNull();
   });
 

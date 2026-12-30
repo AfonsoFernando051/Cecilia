@@ -21,7 +21,7 @@ const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
  * Links do repertório publicado para outro ministério ver, tocar ou usar (BR40). Só aparece
  * para quem publica; o código de um link novo é mostrado uma vez.
  */
-export function SetlistShareSection({ eventId, title }: { eventId: string; title?: string }) {
+export function SetlistShareSection({ eventId, message }: { eventId: string; message: string }) {
   const t = useMessages();
   const share = useSetlistShare(eventId);
   const [stopping, setStopping] = useState(false);
@@ -48,7 +48,7 @@ export function SetlistShareSection({ eventId, title }: { eventId: string; title
             t.setlistShare.sharedSince(formatInstant(status.sharedSince, LOCAL_TIMEZONE, t))}
         </p>
       )}
-      {share.code && <NewLink code={share.code} title={title ?? t.setlistShare.title} />}
+      {share.code && <NewLink code={share.code} message={message} />}
       {share.failure !== null && <ErrorState error={share.failure} />}
       {stopped && !share.pending && status.activeLinks === 0 && (
         <p role="status">{t.setlistShare.stopped}</p>
@@ -94,7 +94,7 @@ export function SetlistShareSection({ eventId, title }: { eventId: string; title
 }
 
 /** O link recém-gerado, com os mesmos destinos do convite e da música. */
-function NewLink({ code, title }: { code: string; title: string }) {
+function NewLink({ code, message }: { code: string; message: string }) {
   const t = useMessages().setlistShare;
   const link = sharedSetlistLink(window.location.origin, code);
   if (!link) return null;
@@ -109,7 +109,7 @@ function NewLink({ code, title }: { code: string; title: string }) {
       <p className="text-sm text-muted-foreground">
         {t.linkOnce} {t.note}
       </p>
-      <ShareDestinations link={link} message={t.message(title)} copyLabel={t.copyLink} />
+      <ShareDestinations link={link} message={message} copyLabel={t.copyLink} />
     </div>
   );
 }

@@ -1,16 +1,20 @@
-import { describeChordDiagram, useMessages } from '@missa/app-core';
+import { describeChordDiagram, isBass, useMessages, type ReadingInstrument } from '@missa/app-core';
 import {
+  bassDiagram,
+  bassNoteParts,
   chordDiagram,
   parseChordPro,
   parseKey,
   toWords,
   transposeSong,
   withoutRiffs,
+  type ChordSymbol,
   type Line,
   type Segment,
   type Song,
 } from '@missa/chords';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { BassDiagramFigure, BassDiagrams } from './bass-diagrams';
 import { ChordDiagrams, DiagramFigure } from './chord-diagrams';
 
 interface ChordSheetProps {
@@ -20,6 +24,10 @@ interface ChordSheetProps {
   readonly fontSize?: number;
   /** Modo músico: o desenho do acorde aparece com o mouse sobre ele. */
   readonly chordPreview?: boolean;
+  /** Para quem a cifra é lida: no baixo, a nota dele fica em destaque em cada acorde (BR68). */
+  readonly instrument?: ReadingInstrument;
+  /** Onde a cifra começa, para a rolagem automática do modo músico. */
+  readonly sheetRef?: Ref<HTMLDivElement>;
 }
 
 type LyricsLine = Extract<Line, { kind: 'lyrics' }>;
@@ -46,31 +54,61 @@ function reservesWidth(segment: Segment, next: Segment | undefined): boolean {
   return next === undefined ? segment.lyric.trim() === '' : next.chord !== null;
 }
 
+/** O nome do acorde; no Modo Baixo, com a nota que o baixo toca em destaque. */
+function ChordName({ symbol, instrument }: { symbol: ChordSymbol; instrument: ReadingInstrument }) {
+  const parts = isBass(instrument) ? bassNoteParts(symbol) : null;
+  if (!parts) return symbol.text;
+  return (
+    <span className="bass-chord">
+      {parts.before}
+      <b className="bass-note">{parts.note}</b>
+      {parts.after}
+    </span>
+  );
+}
+
+/** O desenho do acorde no instrumento de quem lê; `null` quando não há desenho conhecido. */
+function useChordFigure(symbol: ChordSymbol, instrument: ReadingInstrument): ReactNode {
+  const t = useMessages();
+  if (symbol.kind !== 'chord') return null;
+  const { text: name, chord } = symbol;
+  if (isBass(instrument)) {
+    return <BassDiagramFigure entry={{ name, diagram: bassDiagram(chord, instrument) }} />;
+  }
+  const diagram = chordDiagram(chord);
+  return (
+    diagram && (
+      <DiagramFigure diagram={diagram} label={describeChordDiagram({ name, diagram }, t)} />
+    )
+  );
+}
+
 /**
  * O acorde com o desenho dele ao passar o mouse, no modo músico. É ajuda visual: o leitor de tela
  * já ouve a linha inteira, e a faixa de desenhos acima da cifra descreve cada acorde.
  */
-function ChordWithPreview({ segment }: { segment: Segment }) {
-  const t = useMessages();
+function ChordWithPreview({
+  symbol,
+  instrument,
+}: {
+  symbol: ChordSymbol;
+  instrument: ReadingInstrument;
+}) {
   const [open, setOpen] = useState(false);
-  const chord = segment.chord;
-  const diagram = chord?.kind === 'chord' ? chordDiagram(chord.chord) : null;
-  if (!chord) return null;
-  if (!diagram) return <span>{chord.text}</span>;
+  const figure = useChordFigure(symbol, instrument);
+  const name = <ChordName symbol={symbol} instrument={instrument} />;
+  if (!figure) return <span>{name}</span>;
   return (
     <span
       className="chord-preview-anchor"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
-      {chord.text}
+      {name}
       {open && (
         <span role="tooltip" className="chord-preview">
-          <span className="chord-diagram-name font-mono font-bold text-chord">{chord.text}</span>
-          <DiagramFigure
-            diagram={diagram}
-            label={describeChordDiagram({ name: chord.text, diagram }, t)}
-          />
+          <span className="chord-diagram-name font-mono font-bold text-chord">{symbol.text}</span>
+          {figure}
         </span>
       )}
     </span>
@@ -82,10 +120,12 @@ function LyricsRow({
   line,
   showChords,
   chordPreview,
+  instrument,
 }: {
   line: LyricsLine;
   showChords: boolean;
   chordPreview: boolean;
+  instrument: ReadingInstrument;
 }) {
   const words = toWords(line.segments);
   const segments = words.flat();
@@ -110,9 +150,11 @@ function LyricsRow({
                   >
                     {segment.chord &&
                       (chordPreview ? (
-                        <ChordWithPreview segment={segment} />
+                        <ChordWithPreview symbol={segment.chord} instrument={instrument} />
                       ) : (
-                        <span>{segment.chord.text}</span>
+                        <span>
+                          <ChordName symbol={segment.chord} instrument={instrument} />
+                        </span>
                       ))}
                   </span>
                 )}
@@ -132,10 +174,16 @@ export function ChordSheet({
   showChords = true,
   fontSize,
   chordPreview = false,
+  instrument = 'guitar',
+  sheetRef,
 }: ChordSheetProps) {
   const style = fontSize ? ({ '--sheet-font-size': `${fontSize}px` } as CSSProperties) : undefined;
   return (
-    <div className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'} style={style}>
+    <div
+      ref={sheetRef}
+      className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'}
+      style={style}
+    >
       {song.sections.map((section, sectionIndex) => (
         <div
           key={sectionIndex}
@@ -157,6 +205,7 @@ export function ChordSheet({
                 line={line}
                 showChords={showChords}
                 chordPreview={chordPreview && showChords}
+                instrument={instrument}
               />
             );
           })}
@@ -170,7 +219,7 @@ interface TransposedChordSheetProps extends Omit<ChordSheetProps, 'song'> {
   readonly source: string;
   readonly originalKey: string;
   readonly displayKey: string;
-  /** Desenhos dos acordes no violão acima da cifra. */
+  /** Desenhos dos acordes acima da cifra, no instrumento de quem lê. */
   readonly showDiagrams?: boolean;
   /** Riffs, dedilhados e tablaturas; escondidos, saem também dos desenhos (BR37). */
   readonly showRiffs?: boolean;
@@ -190,10 +239,15 @@ export function TransposedChordSheet({
   const from = parseKey(originalKey);
   const to = parseKey(displayKey);
   const shown = from && to ? transposeSong(song, { from, to }) : song;
+  const { instrument = 'guitar' } = props;
   if (!showDiagrams) return <ChordSheet song={shown} {...props} />;
   return (
     <div className="grid gap-4">
-      <ChordDiagrams song={shown} />
+      {isBass(instrument) ? (
+        <BassDiagrams song={shown} instrument={instrument} />
+      ) : (
+        <ChordDiagrams song={shown} />
+      )}
       <ChordSheet song={shown} {...props} />
     </div>
   );

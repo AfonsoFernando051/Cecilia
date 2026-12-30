@@ -2,6 +2,8 @@
 
 O servidor diz qual é o plano da conta e o que ele libera. Hoje toda conta está no gratuito, com tudo liberado. Não há cobrança, preço, limite, avaliação nem bloqueio, e nada disso se implementa sem decisão do usuário.
 
+> **30/12/2026:** a tela de Planos, o `useMyPlan` e os textos dela saíram da web e do app, a pedido do usuário ([BR79](../product/BUSINESS_RULES.md)). O servidor, o contrato e `PlansApi.mine()` continuam, para os apps já instalados e para uma decisão futura. O que segue sobre telas descreve a versão até a 1.3.0; elas estão no histórico do Git.
+
 ## Auditoria de 16/12/2026
 
 Situação da `develop` 4737fc8, antes desta entrega, e depois dela.
@@ -88,9 +90,6 @@ Depois dessas decisões, e com um ADR novo:
 pnpm --filter @missa/domain test src/plans
 pnpm --filter @missa/backend exec vitest run src/entitlements
 TEST_DATABASE_URL=... pnpm --filter @missa/backend exec vitest run test/entitlements.integration.test.ts
-pnpm --filter @missa/app-core test src/plans
-pnpm --filter @missa/web test src/features/plans
-pnpm --filter @missa/mobile exec jest src/features/plans
 ```
 
 Nenhum plano pago foi validado, porque nenhum existe.

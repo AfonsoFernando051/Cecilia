@@ -29,16 +29,23 @@ import type {
   SetlistRevision,
   SheetKind,
   RosterEntry,
+  RosterFunction,
   RosterFunctions,
   SongLinks,
+  SongNote,
   SongTagging,
   SongTheme,
   SongReport,
   SongVersion,
   SuggestionReason,
+  TeamNote,
   User,
   MelodyRange,
   VersionChoice,
+  MomentTemplate,
+  MomentTemplateContent,
+  MomentTemplateType,
+  MomentsType,
 } from '@missa/domain';
 
 /**
@@ -426,8 +433,12 @@ export interface OfflineManifestDto {
   readonly revision: number;
   /** Até quando a cópia no aparelho pode ser aberta (ISO 8601, UTC); depois, só revalidando. */
   readonly validUntil: string;
+  /** O que a pessoa faz na escala deste evento (BR71); ausente quando nada. */
+  readonly ownFunctions?: readonly RosterFunction[];
   readonly items: readonly {
     readonly itemKey: string;
+    /** Ausente nas respostas de servidores anteriores às anotações. */
+    readonly songId?: string;
     readonly songVersionId: string;
     readonly hash: string;
     readonly songTitle: string;
@@ -441,6 +452,10 @@ export interface OfflineManifestDto {
     readonly momentName: string | null;
     /** Onde ouvir a música, como estava quando o pacote foi montado (BR19). */
     readonly links: SongLinks;
+    /** Orientações da equipe (BR71). */
+    readonly notes?: readonly TeamNote[];
+    /** O lembrete particular da pessoa (BR72). */
+    readonly personalNote?: string;
   }[];
 }
 
@@ -462,6 +477,26 @@ export interface SavePlaylistInput {
 }
 
 /** Playlists pessoais (BR33, ADR-037): só a dona as lê ou muda; as demais contas recebem `not_found`. */
+export interface CreateMomentTemplateInput extends MomentTemplateContent {
+  readonly type: MomentTemplateType;
+}
+
+export interface SaveMomentTemplateInput extends MomentTemplateContent {
+  /** A revisão que a tela mostra. */
+  readonly revision: number;
+}
+
+/** Templates de momentos da conta (BR73, ADR-059). */
+export interface MomentTemplatesApi {
+  /** Os da conta, do mais recente para o mais antigo. */
+  list(): Promise<MomentTemplate[]>;
+  /** Recusa com `validation` acima de 50 templates. */
+  create(input: CreateMomentTemplateInput): Promise<MomentTemplate>;
+  /** `conflict` se a revisão não é a atual. */
+  save(templateId: string, input: SaveMomentTemplateInput): Promise<MomentTemplate>;
+  remove(templateId: string): Promise<void>;
+}
+
 export interface PlaylistsApi {
   /** As da conta, da mais recente para a mais antiga. */
   list(): Promise<PlaylistSummary[]>;
@@ -612,6 +647,8 @@ export interface SharedSetlistDto {
   };
   readonly revision: number;
   readonly publishedAt: string;
+  /** De um ensaio com momentos, como ele se divide (BR76). */
+  readonly momentsType?: MomentsType;
   readonly items: readonly SharedSetlistItem[];
   /** ChordPro por `songVersionId`. */
   readonly payloads: Readonly<Record<string, string>>;
@@ -806,6 +843,19 @@ export interface EventGuestsApi {
   mine(): Promise<GuestEvent[]>;
 }
 
+/** Lembretes particulares por música (BR72, ADR-058): só a própria conta os lê ou muda. */
+export interface SongNotesApi {
+  list(): Promise<SongNote[]>;
+  /** Grava ou troca; recusa com `validation` o texto vazio. */
+  save(songId: string, text: string): Promise<SongNote>;
+  remove(songId: string): Promise<void>;
+}
+
+/** O manual do usuário em arquivo (BR70), igual para todos, com ou sem conta. */
+export interface ManualApi {
+  pdf(): Promise<ArrayBuffer>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -823,4 +873,8 @@ export interface ApiClient {
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;
+  readonly songNotes: SongNotesApi;
+  readonly momentTemplates: MomentTemplatesApi;
+  /** Só o servidor faz o arquivo: a demonstração não o tem. */
+  readonly manual?: ManualApi;
 }

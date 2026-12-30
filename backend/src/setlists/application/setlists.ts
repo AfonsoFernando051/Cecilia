@@ -1,6 +1,14 @@
 import type { SetlistState } from '@missa/api-client';
-import { checkDraftItems, checkMomentNames, publishRevision, seriesIdOf } from '@missa/domain';
-import type { Capability, MinistryEvent, SetlistItem } from '@missa/domain';
+import {
+  checkDraftItems,
+  checkMomentNames,
+  keepEmptyMoments,
+  keepUnsentNotes,
+  publishRevision,
+  seriesIdOf,
+  tidyMoments,
+} from '@missa/domain';
+import type { Capability, MinistryEvent, SetlistDraft, SetlistItem } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
@@ -58,17 +66,19 @@ export class Setlists {
     });
   }
 
+  /**
+   * Sem `moments` ou `momentsType`, quem grava é um cliente que não os conhece: vale o que o
+   * rascunho já tinha (BR75, BR76).
+   */
   async saveDraft(
     userId: string,
     eventId: string,
     ifMatch: string | undefined,
-    items: readonly SetlistItem[],
+    draft: SetlistDraft,
   ): Promise<SetlistState> {
     const { setlists, transactions } = this.deps;
     await transactions.run(async () => {
       const event = await this.permitted(userId, eventId, 'manage_setlists');
-      const misplaced = checkMomentNames(event.type, items);
-      if (misplaced) throw new ApplicationError('invalid', misplaced);
       if (ifMatch === undefined) {
         throw new ApplicationError('precondition-required', 'precondition-required');
       }
@@ -77,8 +87,18 @@ export class Setlists {
       if (ifMatch !== etagOf(version)) {
         throw new ApplicationError('precondition-failed', 'stale-draft');
       }
-      await this.requireUsable(items, await setlists.draftItems(setlistId));
-      await setlists.replaceDraft(setlistId, items);
+      const saved = await setlists.draft(setlistId);
+      const { momentsType = saved.momentsType, moments } = draft;
+      const misplaced = checkMomentNames(event.type, { ...draft, momentsType });
+      if (misplaced) throw new ApplicationError('invalid', misplaced);
+      await this.requireUsable(draft.items, saved.items);
+      const items = keepUnsentNotes(draft.items, saved.items);
+      await setlists.replaceDraft(
+        setlistId,
+        moments
+          ? tidyMoments({ items, moments, momentsType })
+          : keepEmptyMoments({ ...saved, momentsType }, items),
+      );
     });
     return this.state(userId, eventId);
   }
@@ -91,7 +111,7 @@ export class Setlists {
       await setlists.lock(setlistId);
       if (await setlists.wasPublished(setlistId, idempotencyKey)) return;
       const result = publishRevision({
-        draft: { items: await setlists.draftItems(setlistId) },
+        draft: await setlists.draft(setlistId),
         previous: await setlists.latestRevision(setlistId),
         id: ids.next(),
         publishedAt: clock.now().toISOString(),

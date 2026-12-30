@@ -71,9 +71,11 @@ describe('ProfileScreen', () => {
     for (const [name, href] of [
       ['Calendário', '/calendar'],
       ['Downloads', '/downloads'],
+      ['Templates de momentos', '/moment-templates'],
       ['Afinador', '/tuner'],
       ['Metrônomo', '/metronome'],
-      ['Planos', '/plans'],
+      ['Manual', '/manual'],
+      ['Apoiar o Cecília', '/support'],
     ] as const) {
       await fireEvent.press(link(name));
       expect(router.push).toHaveBeenLastCalledWith(href);
@@ -285,14 +287,28 @@ jest.mock('../../providers/copy-text', () => ({ copyText: (text: string) => mock
 describe('public recommendation', () => {
   afterEach(() => jest.restoreAllMocks());
   const url = 'https://appcecilia.com.br/about';
-  it.each(['ios', 'android'] as const)('shares only the public URL on %s', async (os) => {
-    jest.replaceProperty(Platform, 'OS', os);
-    const share = jest
-      .spyOn(Share, 'share')
-      .mockResolvedValue({ action: 'dismissedAction', activityType: undefined });
+  it.each(['ios', 'android'] as const)(
+    'shares the presentation and the public URL on %s',
+    async (os) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      const share = jest
+        .spyOn(Share, 'share')
+        .mockResolvedValue({ action: 'dismissedAction', activityType: undefined });
+      await renderApp(<ProfileScreen />);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Compartilhar Cecília' }));
+      expect(share).toHaveBeenCalledWith(
+        os === 'ios'
+          ? { message: expect.stringContaining('Conheça o Cecília'), url }
+          : { message: expect.stringMatching(/^Conheça o Cecília[^]*\nhttps:\S+\/about$/) },
+      );
+    },
+  );
+  it('copies the message that presents the app, with the link', async () => {
     await renderApp(<ProfileScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Compartilhar Cecília' }));
-    expect(share).toHaveBeenCalledWith(os === 'ios' ? { url } : { message: url });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Copiar mensagem' }));
+    expect(mockCopy).toHaveBeenLastCalledWith(expect.stringMatching(/^Conheça o Cecília/));
+    expect(mockCopy).toHaveBeenLastCalledWith(expect.stringContaining(url));
+    expect(await screen.findByText('Mensagem copiada.')).toBeTruthy();
   });
   it('copies the presentation and leaves a selectable URL on failure', async () => {
     await renderApp(<ProfileScreen />);

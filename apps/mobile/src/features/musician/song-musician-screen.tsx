@@ -1,11 +1,10 @@
-import { shapeKey } from '@missa/chords';
-import { CapoControl } from '../../ui/capo-control';
 import {
   sheetView,
   useSongArrangement,
   useMessages,
   usePreferences,
   useSong,
+  sheetKey,
 } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
@@ -25,6 +24,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Muted, Title } from '../../ui/text';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
+import { ReadingCapo } from './reading-capo';
 import { FocusControls, ReadingSettings, StageBottomBar, StageTopBar } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
@@ -151,7 +152,7 @@ function Stage({
               gap: spacing[3],
             }}
           >
-            {!lyricsOnly && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
+            {!lyricsOnly && <ReadingCapo soundKey={display.key} value={capo} onChange={setCapo} />}
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
               versionId={latest.id}
@@ -168,10 +169,12 @@ function Stage({
           <Muted>{t.versions.tabFixed(latest.originalKey)}</Muted>
         )}
         {rehearsing && <ListenLinks links={song.links} />}
+        <PersonalNote songId={songId} readOnly={focused} />
         <ChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={shapeKey(display.key, capo)}
+          displayKey={sheetKey({ soundKey: display.key, capo, instrument: preferences.instrument })}
+          instrument={preferences.instrument}
           showChords={preferences.showChords && !lyricsOnly}
           showDiagrams={preferences.showChordDiagrams && !lyricsOnly}
           showRiffs={preferences.showRiffs && !lyricsOnly}

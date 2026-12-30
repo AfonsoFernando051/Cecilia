@@ -43,6 +43,9 @@ export const queryKeys = {
   eventInvitation: (code: string) => ['event-invitation', code] as const,
   setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
   sharedSetlist: (code: string) => ['shared-setlist', code] as const,
+  /** Os lembretes particulares da conta (BR72). */
+  songNotes: ['song-notes'] as const,
+  momentTemplates: ['moment-templates'] as const,
   playlists: ['playlists'] as const,
   playlist: (playlistId: string) => ['playlists', playlistId] as const,
   offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,
@@ -53,5 +56,4 @@ export const queryKeys = {
   adminUsers: (input: UserSearchInput) => ['admin-users', input] as const,
   linkFill: ['link-fill'] as const,
   usage: ['usage'] as const,
-  myPlan: ['plans', 'mine'] as const,
 };

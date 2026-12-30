@@ -30,6 +30,8 @@ import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
 import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
+import { browserChordDiagrams } from './browser-chord-diagrams';
+import { browserReadingInstrument } from './browser-reading-instrument';
 import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
 import { tabMinistryChoice } from './tab-ministry-choice';
@@ -151,6 +153,8 @@ export function AppProviders({
       // Recarregar a demonstração já a recomeça do zero.
       ministryChoice: mode === 'real' ? tabMinistryChoice : undefined,
       // A demonstração não tem serviço de push nem service worker.
+      readingInstrument: browserReadingInstrument,
+      chordDiagrams: browserChordDiagrams,
       pushDevice: pushDevice ?? (mode === 'real' ? createWebPushDevice() : undefined),
     };
     return {
