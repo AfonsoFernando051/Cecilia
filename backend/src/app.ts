@@ -17,6 +17,7 @@ import { clientAddressFrom, IdentityModule } from './identity';
 import { ApplicationErrorFilter } from './kernel/api/application-error-filter';
 import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
+import { ManualModule } from './manual';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
 import { NotificationsModule } from './notifications';
@@ -52,6 +53,7 @@ export async function createApp(
       PlaylistsModule,
       SyncModule,
       LiturgyModule,
+      ManualModule,
       NotificationsModule,
       EntitlementsModule,
       UsageModule,

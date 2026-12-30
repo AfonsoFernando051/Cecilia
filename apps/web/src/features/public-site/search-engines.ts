@@ -26,6 +26,7 @@ export function sitemapEntries({ moments, seasons }: PublicSongLists): MetadataR
     '/about',
     '/transpositor',
     '/capotraste',
+    '/manual',
     ...guides.map((guide) => guide.path),
     ...(lists.length > 0 ? [LISTS_PATH, ...lists] : []),
   ];

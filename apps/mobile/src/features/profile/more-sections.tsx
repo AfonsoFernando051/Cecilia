@@ -2,6 +2,7 @@ import { useFeatures, useIsAdmin, useIsModerator, useMessages } from '@missa/app
 import { useRouter, type Href } from 'expo-router';
 import {
   AudioLines,
+  BookOpen,
   ChartNoAxesColumn,
   CalendarDays,
   Download,
@@ -43,6 +44,8 @@ export function MoreSections() {
     // O afinador e o metrônomo não dependem do servidor: ficam para todos (BR27, BR55).
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
+    // O texto vem com o app: abre sem servidor (BR70).
+    { href: '/manual', label: t.manual.open, icon: BookOpen, available: true },
     { href: '/plans', label: t.navigation.plans, icon: Gem, available: features.plans },
     {
       href: '/moderation',

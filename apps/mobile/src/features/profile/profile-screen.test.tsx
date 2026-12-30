@@ -73,6 +73,7 @@ describe('ProfileScreen', () => {
       ['Downloads', '/downloads'],
       ['Afinador', '/tuner'],
       ['Metrônomo', '/metronome'],
+      ['Manual', '/manual'],
       ['Planos', '/plans'],
     ] as const) {
       await fireEvent.press(link(name));
