@@ -365,7 +365,7 @@ export {
 } from './metronome/use-metronome';
 export { officialProfiles } from './official-profiles';
 export { presentationUrl } from './presentation-url';
-export { supportPix } from './support/support-pix';
+export { partnerPix, supportPix, type PixReceiver } from './support/support-pix';
 export { useRoster, type RosterController } from './rosters/use-roster';
 export { useExpiringAnswers } from './rosters/use-expiring-answers';
 export { useRosterForm } from './rosters/use-roster-form';

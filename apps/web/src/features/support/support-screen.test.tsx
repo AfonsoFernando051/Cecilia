@@ -1,5 +1,5 @@
-import { supportPix } from '@missa/app-core';
-import { screen } from '@testing-library/react';
+import { partnerPix, supportPix } from '@missa/app-core';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
@@ -28,7 +28,7 @@ describe('SupportScreen (BR79)', () => {
     const user = userEvent.setup();
     await renderApp(<SupportScreen />);
 
-    await user.click(await screen.findByRole('button', { name: 'Copiar código Pix' }));
+    await user.click(await screen.findByRole('button', { name: 'Copiar Pix do Cecília' }));
 
     expect(await navigator.clipboard.readText()).toBe(supportPix.code);
     expect((await screen.findByRole('status')).textContent).toContain('Código Pix copiado.');
@@ -39,8 +39,25 @@ describe('SupportScreen (BR79)', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error());
     await renderApp(<SupportScreen />);
 
-    await user.click(await screen.findByRole('button', { name: 'Copiar código Pix' }));
+    await user.click(await screen.findByRole('button', { name: 'Copiar Pix do Cecília' }));
 
     expect((await screen.findByRole('status')).textContent).toContain('use a chave Pix');
+  });
+
+  it('keeps the donation to the partner apart, with its own code (BR81)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<SupportScreen />);
+    const partner = within(
+      await screen.findByRole('region', { name: 'Doar à Aliança de Misericórdia' }),
+    );
+
+    expect(partner.getByText(/vai direto para ela, não para o Cecília/)).toBeTruthy();
+    expect(partner.getByRole('img', { name: /QR Code do Pix da Aliança/ })).toBeTruthy();
+    expect(partner.getByText(partnerPix.key)).toBeTruthy();
+    expect(partner.queryByText(supportPix.key)).toBeNull();
+    await user.click(partner.getByRole('button', { name: 'Copiar Pix da Aliança' }));
+
+    expect(await navigator.clipboard.readText()).toBe(partnerPix.code);
+    expect((await partner.findByRole('status')).textContent).toContain('Código Pix copiado.');
   });
 });

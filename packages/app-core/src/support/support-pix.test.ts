@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { supportPix } from './support-pix';
+import { partnerPix, supportPix } from './support-pix';
 
 /** Os campos do BR Code: dois dígitos de identificação, dois de tamanho e o valor. */
 function fieldsOf(code: string): ReadonlyMap<string, string> {
@@ -11,6 +11,9 @@ function fieldsOf(code: string): ReadonlyMap<string, string> {
   }
   return fields;
 }
+
+/** Sem acento nem caixa: o código do Pix leva só letras simples. */
+const plain = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** CRC-16/CCITT-FALSE, o que o Banco Central pede no fim do código. */
 function checksumOf(text: string): string {
@@ -24,15 +27,18 @@ function checksumOf(text: string): string {
   return crc.toString(16).toUpperCase().padStart(4, '0');
 }
 
-describe('supportPix (BR79)', () => {
-  const fields = fieldsOf(supportPix.code);
+describe.each([
+  ['Cecília', supportPix],
+  ['partner', partnerPix],
+])('the Pix of the %s (BR79, BR81)', (_, pix) => {
+  const fields = fieldsOf(pix.code);
 
   it('pays the key shown on the screen', () => {
     const account = fieldsOf(fields.get('26') ?? '');
 
     expect(account.get('00')).toBe('BR.GOV.BCB.PIX');
-    expect(account.get('01')).toBe(supportPix.key);
-    expect(supportPix.receiver.startsWith(fields.get('59') ?? '-')).toBe(true);
+    expect(account.get('01')).toBe(pix.key);
+    expect(plain(pix.receiver)).toContain(plain(fields.get('59') ?? '-'));
   });
 
   it('leaves the amount to the person and can be paid many times', () => {
@@ -42,6 +48,6 @@ describe('supportPix (BR79)', () => {
   });
 
   it('carries the checksum banks verify', () => {
-    expect(fields.get('63')).toBe(checksumOf(supportPix.code.slice(0, -4)));
+    expect(fields.get('63')).toBe(checksumOf(pix.code.slice(0, -4)));
   });
 });

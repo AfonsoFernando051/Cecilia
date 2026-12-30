@@ -1,4 +1,4 @@
-import { supportPix } from '@missa/app-core';
+import { partnerPix, supportPix } from '@missa/app-core';
 import type { MockApiClient } from '@missa/api-client/mock';
 import { ministryData } from './ministry-data';
 
@@ -13,5 +13,7 @@ export async function homeData(mock: MockApiClient): Promise<string[]> {
     // De quem recebe o Pix (BR79).
     supportPix.key,
     supportPix.receiver,
+    partnerPix.key,
+    partnerPix.receiver,
   ];
 }

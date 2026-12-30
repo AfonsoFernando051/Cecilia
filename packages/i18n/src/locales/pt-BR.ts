@@ -3436,15 +3436,25 @@ export const ptBR = {
     intro:
       'O Cecília é gratuito. Se ele ajuda você, contribua com os custos de mantê-lo no ar: o valor que quiser, quando quiser.',
     voluntary: 'A contribuição é voluntária: nada muda na sua conta, com ou sem ela.',
-    pixTitle: 'Contribuir com Pix',
     scan: 'No aplicativo do seu banco, escolha pagar com Pix e leia o QR Code. Se o banco estiver neste mesmo aparelho, copie o código e cole em “Pix Copia e Cola”.',
-    qrCode: 'QR Code do Pix do Cecília',
-    copy: 'Copiar código Pix',
     copied: 'Código Pix copiado. Cole no aplicativo do seu banco e escolha o valor.',
     copyFailed: 'Não foi possível copiar. No aplicativo do seu banco, use a chave Pix desta tela.',
     key: 'Chave Pix (e-mail)',
     receiver: 'Quem recebe',
-    check: 'Antes de confirmar, confira no banco se o nome é este.',
+    app: {
+      title: 'Ajudar o Cecília',
+      text: 'Sua contribuição ajuda a pagar os custos do app.',
+      qrCode: 'QR Code do Pix do Cecília',
+      copy: 'Copiar Pix do Cecília',
+      check: 'Antes de confirmar, confira no banco se o nome é este.',
+    },
+    partner: {
+      title: 'Doar à Aliança de Misericórdia',
+      text: 'A Aliança de Misericórdia, em Belo Horizonte, é parceira do Cecília. O que você doar aqui vai direto para ela, não para o Cecília.',
+      qrCode: 'QR Code do Pix da Aliança de Misericórdia',
+      copy: 'Copiar Pix da Aliança',
+      check: 'Antes de confirmar, confira no banco se quem recebe é a Aliança de Misericórdia.',
+    },
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {

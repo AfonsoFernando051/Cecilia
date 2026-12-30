@@ -36,7 +36,7 @@ const SCREENS: ReadonlyArray<[string, ReactElement, string, string?]> = [
     messages.songStatuses.pending,
     users.carla,
   ],
-  ['support', <SupportScreen key="support" />, messages.support.copy],
+  ['support', <SupportScreen key="support" />, messages.support.partner.copy],
   ['calendar', <CalendarScreen key="calendar" />, messages.liturgicalColors.purple],
   ['sign in', <SignInScreen key="sign-in" />, messages.auth.demoRoles['user-ana']],
   ['new event', <EventFormScreen key="new-event" />, messages.events.locationHint],

@@ -442,7 +442,7 @@ export const ptBRManual: {
         },
         {
           title: 'Ajudar a manter o app',
-          text: 'O app é gratuito. Quem quiser ajudar com os custos abre “Apoiar o Cecília”, no menu lateral ou em Perfil, e contribui por Pix com qualquer valor. É voluntário e não muda nada na conta.',
+          text: 'O app é gratuito. Quem quiser ajudar com os custos abre “Apoiar o Cecília”, no menu lateral ou em Perfil, e contribui por Pix com qualquer valor. A mesma tela traz, à parte, o Pix da Aliança de Misericórdia, parceira do Cecília. É voluntário e não muda nada na conta.',
         },
       ],
     },
