@@ -132,6 +132,11 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
               <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
             </TourView>
           </CopilotStep>
+          <Button
+            label={t.manual.openFull}
+            variant="ghost"
+            onPress={() => router.push('/manual')}
+          />
           {tour.running && <View testID="home-tour-room" style={{ height }} />}
         </>
       )}

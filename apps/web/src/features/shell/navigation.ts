@@ -3,6 +3,7 @@ import { tunerEnabled } from '../tuner/tuner-enabled';
 import type { Features } from '@missa/app-core';
 import {
   AudioLines,
+  BookOpen,
   ChartNoAxesColumn,
   CalendarDays,
   Church,
@@ -63,6 +64,8 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome },
     { href: '/vocal', label: t.navigation.warmup, icon: Mic },
     profile,
+    // Público e sem servidor: aparece em qualquer modo (BR70).
+    { href: '/manual', label: t.manual.open, icon: BookOpen },
     { href: '/plans', label: t.navigation.plans, icon: Gem },
   ];
 }
@@ -74,7 +77,7 @@ const GROUP_ORDER: readonly SidebarGroupName[] = ['ministry', 'songs', 'account'
 function groupOf(href: string): SidebarGroupName {
   if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
     return 'songs';
-  if (['/profile', '/plans'].includes(href)) return 'account';
+  if (['/profile', '/manual', '/plans'].includes(href)) return 'account';
   if (['/moderation', '/admin', '/usage'].includes(href)) return 'admin';
   return 'ministry';
 }

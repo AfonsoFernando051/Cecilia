@@ -185,6 +185,7 @@ export {
   type ModerationErrors,
 } from './moderation/moderation';
 export { useSongReport } from './moderation/use-song-report';
+export { useManualDownload } from './manual/use-manual-download';
 export {
   useActiveMinistry,
   useSelectMinistry,

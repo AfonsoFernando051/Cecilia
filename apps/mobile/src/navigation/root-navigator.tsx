@@ -47,6 +47,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'vocal/index' },
   { name: 'vocal/span' },
   { name: 'vocal/[id]' },
+  // O manual vem com o app (BR70); só o PDF pede o servidor.
+  { name: 'manual' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */

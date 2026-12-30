@@ -79,6 +79,7 @@ describe('ProfileScreen', () => {
       'Afinador',
       'Metrônomo',
       'Treino vocal',
+      'Manual',
       'Planos',
     ]);
     expect(within(sections).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe(

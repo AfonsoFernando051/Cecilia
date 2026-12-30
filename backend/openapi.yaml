@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.45.1
+  version: 0.46.0
 servers:
   - url: /api/v1
 security:
@@ -1367,6 +1367,26 @@ paths:
           description: Versão da repetição desatualizada (stale-recurrence).
         '428':
           description: Cabeçalho If-Match ausente.
+  /manual/pdf:
+    get:
+      operationId: getManualPdf
+      summary: O manual do usuário em PDF, sem conta.
+      security: []
+      responses:
+        '200':
+          description: PDF do manual, igual para todos
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
   /public-songs/lists:
     get:
       operationId: getPublicSongLists

@@ -806,6 +806,11 @@ export interface EventGuestsApi {
   mine(): Promise<GuestEvent[]>;
 }
 
+/** O manual do usuário em arquivo (BR70), igual para todos, com ou sem conta. */
+export interface ManualApi {
+  pdf(): Promise<ArrayBuffer>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -823,4 +828,6 @@ export interface ApiClient {
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;
+  /** Só o servidor faz o arquivo: a demonstração não o tem. */
+  readonly manual?: ManualApi;
 }
