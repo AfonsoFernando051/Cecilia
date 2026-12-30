@@ -27,6 +27,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
+import { ASKS_ON_ITS_OWN } from './leave-guard';
 import { useSongNavigation } from './song-navigation';
 import { TeamNotesDialog } from './team-notes-dialog';
 
@@ -57,6 +58,7 @@ export function SongHeading({
         <Link
           href={destination.path}
           title={destination.hint}
+          {...ASKS_ON_ITS_OWN}
           onClick={(click) => onLeave(destination.path, click)}
           className="inline-flex min-h-6 items-center text-foreground"
         >
