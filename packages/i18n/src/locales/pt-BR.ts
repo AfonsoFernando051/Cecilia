@@ -171,7 +171,7 @@ export const ptBR = {
   unreviewedCalendar: {
     summary: 'Calculado e ainda não revisado',
     detail:
-      'Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+      'Segue as transferências do Brasil para o domingo, mas não inclui padroeiros nem datas próprias da diocese: a celebração pode ser outra.',
     more: 'Por quê?',
   },
 

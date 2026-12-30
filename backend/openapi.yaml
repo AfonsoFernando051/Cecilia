@@ -2649,7 +2649,7 @@ paths:
             format: date
       responses:
         '200':
-          description: Dia do Calendário Romano Geral, sem revisão editorial
+          description: Dia do calendário do Brasil, calculado e sem revisão editorial
           content:
             application/json:
               schema:
@@ -4104,7 +4104,7 @@ components:
           format: date
         region:
           type: string
-          description: '`geral` enquanto não houver calendário do Brasil ou de diocese.'
+          description: '`BR`: Calendário Romano Geral com as transferências do Brasil. Ainda sem o de diocese.'
         celebration:
           type: string
         season:

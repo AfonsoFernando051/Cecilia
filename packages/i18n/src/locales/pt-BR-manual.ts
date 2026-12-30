@@ -245,7 +245,13 @@ export const ptBRManual: {
         },
         {
           title: 'Tocar baixo',
-          text: 'Em “Ajustes de leitura”, troque “Instrumento” para “Baixo 4 cordas” ou “Baixo 5 cordas”. A cifra destaca a nota do baixo de cada acorde e mostra onde ela fica no braço. O tom é o que soa, mesmo que o violão use capotraste.',
+          steps: [
+            'Em “Ajustes de leitura”, troque “Instrumento” para “Baixo 4 cordas” ou “Baixo 5 cordas”.',
+            'Toque a nota sublinhada de cada acorde. Em C/E, por exemplo, ela é o E.',
+            'Veja nos desenhos onde ficam a tônica (T), a terça, a quinta e a oitava. A nota cheia é a do baixo.',
+            'Para ampliar um desenho, toque no acorde, no aplicativo, ou passe o mouse sobre ele, no computador.',
+          ],
+          tip: 'A cifra aparece no tom que soa, mesmo que o violão use capotraste. O aparelho lembra a escolha; para voltar, escolha “Violão”.',
         },
       ],
     },
@@ -331,6 +337,14 @@ export const ptBRManual: {
           title: 'Mostrar uma música',
           text: 'Na página dela, use “Compartilhar link da música”. Quem recebe precisa ter conta para abrir a cifra.',
         },
+        {
+          title: 'Enviar com a explicação pronta',
+          text: 'Todo link vai com um texto que diz o que é e o que fazer com ele. Envie por “WhatsApp” ou “Telegram”, ou use “Copiar mensagem” para colar onde quiser. No Instagram, toque em “Copiar e abrir Instagram” e cole na conversa.',
+        },
+        {
+          title: 'Indicar o app',
+          text: 'Em Perfil, use “Indicar o Cecília” para enviar a página de apresentação. Esse link não dá acesso ao seu ministério nem aos seus repertórios.',
+        },
       ],
     },
     {
@@ -341,7 +355,11 @@ export const ptBRManual: {
         {
           title: 'Consultar uma data',
           text: 'Toque em um dia para ver a celebração e os eventos. Quem pode criar eventos encontra ali “Criar evento nesta data”.',
-          tip: 'O calendário é calculado pelo app e ainda não passou por revisão litúrgica. Confirme as datas importantes com a sua paróquia.',
+        },
+        {
+          title: 'Festas como no Brasil',
+          text: 'O calendário segue o Brasil: Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos passam para o domingo, e Nossa Senhora Aparecida é celebrada em 12 de outubro. As sugestões de músicas para a missa acompanham essas datas.',
+          tip: 'As datas são calculadas pelo app e ainda não passaram por revisão litúrgica. Padroeiros e festas próprias da diocese não aparecem. Confirme com a sua paróquia.',
         },
       ],
     },
