@@ -1,5 +1,5 @@
 diff --git a/dist/index.d.mts b/dist/index.d.mts
-index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fefcede1020 100644
+index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..e171d7e7f29d3e93ed63f58349adcac61545a691 100644
 --- a/dist/index.d.mts
 +++ b/dist/index.d.mts
 @@ -1,4 +1,4 @@
@@ -8,7 +8,16 @@ index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fef
  import * as React$1 from 'react';
  import React__default, { PropsWithChildren } from 'react';
  import { Emitter } from 'mitt';
-@@ -64,7 +64,7 @@ interface CopilotContextType {
+@@ -24,6 +24,8 @@ type SvgMaskPathFunction = (args: {
+ type Labels = Partial<Record<"skip" | "previous" | "next" | "finish", string>>;
+ interface TooltipProps {
+     labels: Labels;
++    /** The highlighted area, in the coordinates of the screen. */
++    target?: LayoutRectangle | undefined;
+ }
+ interface CopilotOptions {
+     easing?: ((value: number) => number) | undefined;
+@@ -64,7 +66,7 @@ interface CopilotContextType {
      registerStep: (step: Step) => void;
      unregisterStep: (stepName: string) => void;
      currentStep: Step | undefined;
@@ -18,7 +27,7 @@ index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fef
      goToNext: () => Promise<void>;
      goToNth: (n: number) => Promise<void>;
 diff --git a/dist/index.d.ts b/dist/index.d.ts
-index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fefcede1020 100644
+index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..e171d7e7f29d3e93ed63f58349adcac61545a691 100644
 --- a/dist/index.d.ts
 +++ b/dist/index.d.ts
 @@ -1,4 +1,4 @@
@@ -27,7 +36,16 @@ index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fef
  import * as React$1 from 'react';
  import React__default, { PropsWithChildren } from 'react';
  import { Emitter } from 'mitt';
-@@ -64,7 +64,7 @@ interface CopilotContextType {
+@@ -24,6 +24,8 @@ type SvgMaskPathFunction = (args: {
+ type Labels = Partial<Record<"skip" | "previous" | "next" | "finish", string>>;
+ interface TooltipProps {
+     labels: Labels;
++    /** The highlighted area, in the coordinates of the screen. */
++    target?: LayoutRectangle | undefined;
+ }
+ interface CopilotOptions {
+     easing?: ((value: number) => number) | undefined;
+@@ -64,7 +66,7 @@ interface CopilotContextType {
      registerStep: (step: Step) => void;
      unregisterStep: (stepName: string) => void;
      currentStep: Step | undefined;
@@ -37,9 +55,18 @@ index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fef
      goToNext: () => Promise<void>;
      goToNth: (n: number) => Promise<void>;
 diff --git a/dist/index.js b/dist/index.js
-index 3aff2e2030b4f2df810d090d3250b865cf446f02..2859a1a3acdcf53cd5e624ef8996b88d0ef90b95 100644
+index 3aff2e2030b4f2df810d090d3250b865cf446f02..ef7fb0dc3639d88c4ce948a97ffcbad586b698b0 100644
 --- a/dist/index.js
 +++ b/dist/index.js
+@@ -743,7 +743,7 @@ var CopilotModal = (0, import_react5.forwardRef)(
+           key: "tooltip",
+           style: [styles.tooltip, tooltipStyles, tooltipStyle]
+         },
+-        /* @__PURE__ */ import_react5.default.createElement(TooltipComponent, { labels })
++        /* @__PURE__ */ import_react5.default.createElement(TooltipComponent, { labels, target: maskRect })
+       ));
+     }
+   }
 @@ -931,10 +931,10 @@ var CopilotProvider = (_a) => {
        setCurrentStepState(step);
        copilotEvents.emit("stepChange", step);
@@ -55,9 +82,18 @@ index 3aff2e2030b4f2df810d090d3250b865cf446f02..2859a1a3acdcf53cd5e624ef8996b88d
                const yOffset = y > 0 ? y - h / 2 : 0;
                scrollView.scrollTo({ y: yOffset, animated: false });
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 5a1e0a81b152e5a1e37f66637c0fd3b23d26abc6..2ec11bded7a5e5400b8d1b521742de7376765e71 100644
+index 5a1e0a81b152e5a1e37f66637c0fd3b23d26abc6..619037567e9738e43fdc8e886539858359acfe30 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
+@@ -751,7 +751,7 @@ var CopilotModal = forwardRef(
+           key: "tooltip",
+           style: [styles.tooltip, tooltipStyles, tooltipStyle]
+         },
+-        /* @__PURE__ */ React5.createElement(TooltipComponent, { labels })
++        /* @__PURE__ */ React5.createElement(TooltipComponent, { labels, target: maskRect })
+       ));
+     }
+   }
 @@ -939,10 +939,10 @@ var CopilotProvider = (_a) => {
        setCurrentStepState(step);
        copilotEvents.emit("stepChange", step);

@@ -252,7 +252,7 @@ overrides:
   node-forge@<1.5.0: 1.5.0
 
 patchedDependencies:
-  react-native-copilot@3.3.3: b1f0f5d73d29fe3f17125e0fe439d58d2a88bcbee3f0a36d5c454b9300e77434
+  react-native-copilot@3.3.3: 4e0f3a3d6b618c946af1697c779c3386d10c3c7dac76956ef7ead2e08a4eee6d
 
 importers:
 
@@ -371,7 +371,7 @@ importers:
         version: 0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0)
       react-native-copilot:
         specifier: 3.3.3
-        version: 3.3.3(patch_hash=b1f0f5d73d29fe3f17125e0fe439d58d2a88bcbee3f0a36d5c454b9300e77434)(@types/node@22.20.7)(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)
+        version: 3.3.3(patch_hash=4e0f3a3d6b618c946af1697c779c3386d10c3c7dac76956ef7ead2e08a4eee6d)(@types/node@22.20.7)(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)
       react-native-nitro-google-signin:
         specifier: 2.3.1
         version: 2.3.1(expo@58.1.0)(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)(supports-color@7.2.0)(typescript@6.0.3)
@@ -13420,7 +13420,7 @@ snapshots:
 
   react-is@19.3.1: {}
 
-  react-native-copilot@3.3.3(patch_hash=b1f0f5d73d29fe3f17125e0fe439d58d2a88bcbee3f0a36d5c454b9300e77434)(@types/node@22.20.7)(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0):
+  react-native-copilot@3.3.3(patch_hash=4e0f3a3d6b618c946af1697c779c3386d10c3c7dac76956ef7ead2e08a4eee6d)(@types/node@22.20.7)(react-native-svg@15.16.0(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0):
     dependencies:
       '@changesets/changelog-github': 0.5.2
       '@changesets/cli': 2.31.1(@types/node@22.20.7)

@@ -6,7 +6,7 @@ Ao entrar no **Início** pela primeira vez, o tour percorre o Cecília em até d
 
 | Passo | Destaque | O que apresenta |
 |---|---|---|
-| Boas-vindas | Centro da tela | A ideia do tour |
+| Boas-vindas | Nenhum | A ideia do tour |
 | Onde você está | Ministério em uso | Espaço pessoal e ministérios |
 | Eventos | Eventos | Repertório, escala, permissões e exportação |
 | Calendário | Calendário | Dia e cor litúrgica com os eventos |
@@ -17,9 +17,11 @@ Ao entrar no **Início** pela primeira vez, o tour percorre o Cecília em até d
 | Treino vocal | Treino vocal | Aquecimento, trilhas e retorno pela voz |
 | Ministério | Ministério | Membros, convites e permissões |
 | Perfil | Perfil | Tema, avisos e conta |
-| Por onde começar | Centro da tela | Criar evento (para quem pode), buscar músicas, criar ou entrar em um ministério |
+| Por onde começar | Nenhum | Criar evento (para quem pode), buscar músicas, criar ou entrar em um ministério |
 
 Áreas desligadas na fonte de dados ficam fora, e a contagem acompanha. No computador o destaque fica na barra lateral, com o painel ao lado; no celular, nos atalhos e na barra inferior.
+
+No celular e no tablet, o painel fica no pé da tela do primeiro ao último passo, com os botões no mesmo lugar, e a página rola até o destaque ficar acima dele. Com o celular deitado, ele vai para o lado do destaque. A regra é `placeTourPanel`, em `packages/app-core`, a mesma no app; o tamanho da letra do aparelho entra na conta. Quando falta altura, só o texto rola.
 
 Use **Próximo** e **Voltar** para navegar. **Pular**, **Concluir** e a tecla **Esc** fecham o tour. Para vê-lo novamente desde o começo, selecione **Rever tour** abaixo dos atalhos do Início. O tour não cria ministérios, eventos ou repertórios. Essas ações continuam disponíveis nas respectivas telas.
 
@@ -40,7 +42,7 @@ Ao publicar uma revisão que deva aparecer novamente, incremente o sufixo em `ap
 
 ### Implementação e testes
 
-O componente `HomeTour` usa o elemento nativo `dialog` e os textos `homeTour` compartilhados com o mobile. Os passos, a ordem e os alvos ficam em `home-tour-steps.ts`. O atributo `data-home-tour` marca o seletor de ministério, os itens da navegação e os atalhos; vale o primeiro visível. O módulo `tour-position.ts` mede os alvos, acompanha rolagem e mudanças de tamanho e posiciona o painel ao lado, acima ou abaixo do destaque. Não há nova dependência nem consulta à API para acompanhar progresso.
+O componente `HomeTour` usa o elemento nativo `dialog` e os textos `homeTour` compartilhados com o mobile. Os passos, a ordem e os alvos ficam em `home-tour-steps.ts`. O atributo `data-home-tour` marca o seletor de ministério, os itens da navegação e os atalhos; vale o primeiro visível. O módulo `tour-position.ts` mede os alvos, rola a página e aplica a posição de `placeTourPanel`. Não há nova dependência nem consulta à API para acompanhar progresso.
 
 Com PostgreSQL descartável em `TEST_DATABASE_URL` e os navegadores do Playwright instalados, execute na raiz do projeto.
 
@@ -63,6 +65,8 @@ Passaram 908 testes web, 676 de app-core e 16 de i18n, além do lint, da checage
 
 O mobile usa o Copilot no **Início**, em até oito passos sobre controles reais: ministério em uso, **Ver todos os eventos**, Calendário litúrgico, Buscar músicas, Downloads, Afinador, Treino vocal e **Rever tour**. O último fala das abas Playlists, Ministério e Perfil, que o destaque não alcança. A ordem fica em `home-tour-steps.ts`, e os textos são os da web.
 
+O Copilot escurece a tela e mede o destaque; o cartão usa a tela inteira dele e se posiciona por `placeTourPanel`. O patch em `patches/` entrega ao cartão a área medida. O app desenha de borda a borda, e `androidStatusBarVisible` impede o Copilot de descontar a barra de status, o que subiria o destaque em cada aparelho uma altura diferente. Girar ou desdobrar o aparelho mede de novo.
+
 O app espera o layout do seletor e do último atalho antes de abrir o tour. **Pular** e **Concluir** encerram o tour e registram o evento de parada no AsyncStorage. **Rever tour**, abaixo dos atalhos do Início, permite abrir novamente. O registro vale por conta, por instalação e por versão do tour. Sair da conta preserva a preferência.
 
 ### Compatibilidade
@@ -77,7 +81,7 @@ O Copilot v3 usa um identificador numérico para medir o alvo dentro da rolagem.
 (cd apps/mobile && pnpm exec jest --runInBand src/features/home)
 ```
 
-- Abra uma instalação de teste sem a chave `@app:onboarding:home:v1`. Confira os oito destaques, **Próximo**, **Voltar**, **Pular** e **Concluir**. Teste com fonte ampliada, TalkBack ou VoiceOver e em uma tela estreita.
+- Abra uma instalação de teste sem a chave `@app:onboarding:home:v1`. Confira os oito destaques, **Próximo**, **Voltar**, **Pular** e **Concluir**. Teste com fonte ampliada, TalkBack ou VoiceOver, em uma tela estreita, com o aparelho deitado e em um Android com câmera na tela.
 - Após pular, encerre o processo e reabra. O tour não deve iniciar. Use **Rever tour**, conclua e repita o teste de reabertura. Confira se a busca, a troca de ministério e a navegação para Eventos ainda funcionam.
 - Para simular uma revisão sem apagar dados, altere temporariamente a chave para `@app:onboarding:home:v2` em um build de teste. Para testar novamente o primeiro acesso da versão atual, use uma instalação limpa em um emulador dedicado. Limpar os dados do app apaga também a sessão e as cópias locais.
 
