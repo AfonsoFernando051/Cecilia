@@ -8,6 +8,43 @@
 
 Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicação.** Este guia não registra conta criada, aplicativo enviado, assinatura verificada ou publicação aprovada. A preparação documental e os testes locais independem de uma nova inscrição. A [conta Google Play](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) tem taxa de cadastro. Se não houver conta elegível já disponível, pare antes dessa etapa. Não assumir despesas.
 
+## Lançar uma versão com um comando
+
+Pedido do usuário em 30/12/2026 (DEM-171). [`scripts/release-android.sh`](../../scripts/release-android.sh) compila a tag em cópia separada, assina, confere e envia o AAB como **rascunho** ao teste fechado. Publicar continua sendo um passo manual no console. Não usa o EAS (ADR-044) nem dependência nova: fala com a [API da Google Play](https://developers.google.com/android-publisher).
+
+### Preparação única
+
+1. No Google Cloud, num projeto da conta do app, ativar a **Google Play Android Developer API** e criar uma conta de serviço só para isso, sem papel no projeto. Não reaproveitar a do Firebase, que fica no servidor. Criar uma chave JSON.
+2. No Play Console, em **Usuários e permissões**, convidar o e-mail da conta de serviço só para o Cecília, com a permissão de lançar em faixas de teste. Sem permissão de produção.
+3. Baixar o JAR do [bundletool](https://github.com/google/bundletool/releases).
+4. Guardar a chave JSON, a de upload e o bundletool fora do repositório e definir no perfil do shell:
+
+| Variável | Valor |
+|---|---|
+| `ANDROID_HOME` | Pasta do SDK do Android |
+| `CECILIA_UPLOAD_KEYSTORE` e `CECILIA_UPLOAD_KEY_ALIAS` | Arquivo e alias da chave de upload |
+| `CECILIA_PLAY_SERVICE_ACCOUNT` | Arquivo JSON da conta de serviço |
+| `CECILIA_BUNDLETOOL` | JAR do bundletool |
+| `CECILIA_PLAY_TRACK` | Opcional. Nome da faixa; o padrão é `alpha`, o teste fechado inicial |
+
+A senha da chave de upload é pedida na hora. `CECILIA_UPLOAD_KEYSTORE_PASSWORD` também é aceita, de preferência vinda de um cofre, e não chega ao processo de compilação. A senha da chave deve ser a mesma do arquivo, como no PKCS12.
+
+### A cada versão
+
+1. Na `develop`, pôr em `app.json` a versão da release e aumentar `android.versionCode` e `ios.buildNumber`, iguais. A tag deve ser `v` mais essa versão.
+2. Fazer a [release](../development/GIT_FLOW.md#release) e esperar a CI da `main`. Publicar antes o servidor, se o app depender dele.
+3. No commit da tag (`git switch --detach vX.Y.Z`), com as novidades em pt-BR num arquivo fora do repositório, de até 500 caracteres:
+
+   ```sh
+   scripts/release-android.sh ~/novidades.txt
+   ```
+
+4. No console, abrir o rascunho, tratar a proteção automática ([APK no site](#apk-no-site)), revisar e publicar.
+
+O script recusa antes de compilar: tag ausente ou diferente da versão, mudança fora do commit, CI que não está verde, código já usado, faixa de produção ou com outro rascunho e senha errada. O AAB fica em `dist/android/`. Se só o envio falhar, ele mostra o comando para reenviar. `--build-only` compila e assina sem enviar; sem a conta de serviço, informe `CECILIA_LAST_BUILD`.
+
+**Ainda não ensaiado por inteiro.** Em 30/12/2026 passaram os testes com ferramentas simuladas e, separados, o `prebuild`, a assinatura e as leituras do bundletool reais. Faltam a compilação pelo Gradle e o envio à Google Play a partir da máquina de publicação.
+
 ## O que já existe e o que conferir
 
 | Tema | Evidência | Decisão antes do envio |
