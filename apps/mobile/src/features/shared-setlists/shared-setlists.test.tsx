@@ -1,6 +1,7 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
+import { fakeAndroidBack } from '../../test/android-back';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
 import { Screen } from '../../ui/screen';
@@ -95,6 +96,19 @@ describe('SharedSetlistScreen (BR40)', () => {
     expect(screen.getByText('Reunidos à Mesa')).toBeTruthy();
     expect(screen.getByText('Gratidão')).toBeTruthy();
     expect(screen.queryByText(/Capela do bairro/)).toBeNull();
+  });
+
+  it('comes back from the musician mode with the Android button (DEM-174)', async () => {
+    const androidBack = fakeAndroidBack();
+    await openShared();
+    await press('Tocar no modo músico');
+    await screen.findByText('Compartilhado');
+
+    expect(await androidBack.press()).toBe(true);
+
+    expect(await screen.findByText('Compartilhado por Coral Jovem Exemplo')).toBeTruthy();
+    expect(await androidBack.press()).toBe(false);
+    androidBack.restore();
   });
 
   it('plays it in musician mode and comes back', async () => {

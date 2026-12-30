@@ -71,6 +71,7 @@ import { AddEventDate } from './add-event-date';
 import { CalendarPage } from './calendar-page';
 import { EventDates } from './event-dates';
 import { TransferEvent } from './transfer-event';
+import { useConfirmLeaving } from './use-confirm-leaving';
 import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
 export function EventScreen({
@@ -152,6 +153,7 @@ function EventDetails({
   const [panel, setPanel] = useState<EventPanel | null>(null);
   const [dialog, setDialog] = useState<EventDialog | null>(null);
   const [unsaved, setUnsaved] = useState(false);
+  useConfirmLeaving(unsaved);
   const setlistId = seriesIdOf(event);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(setlistId),

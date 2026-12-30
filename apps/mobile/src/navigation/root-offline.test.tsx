@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { addNetworkStateListener, NetworkStateType, type NetworkState } from 'expo-network';
 import { MobileProviders } from '../providers/mobile-providers';
 import { createSecureIdentityStore } from '../providers/secure-identity-store';
+import { fakeAndroidBack } from '../test/android-back';
 import { account, fakeSession } from '../test/render-real-app';
 import { RootNavigator } from './root-navigator';
 
@@ -138,6 +139,43 @@ it('opens the tuner without a connection, from the copies and from a song, and c
 
   expect(await screen.findByText('Segunda música')).toBeVisible();
   expect(screen.getByText('2 de 2')).toBeVisible();
+});
+
+it('comes back with the Android button from each screen opened over the copies (DEM-174)', async () => {
+  const androidBack = fakeAndroidBack();
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  await store.stage(copyOf('valid', 1));
+  await store.commit('valid', 1);
+  await render(
+    <MobileProviders
+      mode="real"
+      session={fakeSession({ me: unreachable, send: unreachable })}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+  const open = async (name: string | RegExp) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+
+  await open('Abrir o metrônomo');
+  await screen.findByRole('header', { name: 'Metrônomo' });
+  expect(await androidBack.press()).toBe(true);
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+
+  await open(/Abrir modo músico/);
+  await screen.findByText('Cópia baixada');
+  await fireEvent.press(screen.getByLabelText('Abrir o afinador'));
+  await screen.findByRole('header', { name: 'Afinador' });
+  expect(await androidBack.press()).toBe(true);
+  expect(await screen.findByText('Cópia baixada')).toBeVisible();
+  expect(await androidBack.press()).toBe(true);
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+
+  expect(await androidBack.press()).toBe(false);
+  androidBack.restore();
 });
 
 it('removes a revoked copy when the device reconnects', async () => {

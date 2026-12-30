@@ -4,6 +4,7 @@ import { Modal, ScrollView, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
+import { KeyboardSpace } from './keyboard-space';
 import { Heading } from './text';
 
 interface BottomSheetProps {
@@ -27,31 +28,33 @@ export function BottomSheet(props: BottomSheetProps) {
   };
   return (
     <Modal transparent animationType="slide" onRequestClose={requestClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
-        <View
-          testID={props.testID}
-          accessibilityViewIsModal
-          style={{
-            maxHeight: props.maxHeight ?? '90%',
-            gap: spacing[3],
-            padding: spacing[4],
-            // A folha vai até a borda da tela, por baixo dos botões de navegação do sistema.
-            paddingBottom: spacing[4] + insets.bottom,
-            backgroundColor: colors.card,
-            borderTopLeftRadius: radius.xl,
-            borderTopRightRadius: radius.xl,
-          }}
-        >
-          <Heading>{props.title}</Heading>
-          <ScrollView>{props.children}</ScrollView>
-          <Button
-            label={props.closeLabel ?? t.common.close}
-            variant="outline"
-            disabled={props.closeDisabled}
-            onPress={requestClose}
-          />
+      <KeyboardSpace>
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <View
+            testID={props.testID}
+            accessibilityViewIsModal
+            style={{
+              maxHeight: props.maxHeight ?? '90%',
+              gap: spacing[3],
+              padding: spacing[4],
+              // A folha vai até a borda da tela, por baixo dos botões de navegação do sistema.
+              paddingBottom: spacing[4] + insets.bottom,
+              backgroundColor: colors.card,
+              borderTopLeftRadius: radius.xl,
+              borderTopRightRadius: radius.xl,
+            }}
+          >
+            <Heading>{props.title}</Heading>
+            <ScrollView>{props.children}</ScrollView>
+            <Button
+              label={props.closeLabel ?? t.common.close}
+              variant="outline"
+              disabled={props.closeDisabled}
+              onPress={requestClose}
+            />
+          </View>
         </View>
-      </View>
+      </KeyboardSpace>
     </Modal>
   );
 }

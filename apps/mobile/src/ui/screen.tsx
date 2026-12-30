@@ -6,6 +6,7 @@ import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
+import { KeyboardSpace } from './keyboard-space';
 import { Body, Rubric, Title } from './text';
 
 const NoticeContext = createContext<(notice: string | null) => void>(() => {});
@@ -56,57 +57,59 @@ export function Screen({ title, eyebrow, header, back, onBack, children, scrollR
   const [notice, setNotice] = useState<string | null>(null);
   const [footer, setFooter] = useState<ReactNode>(null);
   return (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
-      <ScrollView
-        ref={scrollRef}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          width: '100%',
-          maxWidth: 720,
-          alignSelf: 'center',
-          gap: spacing[4],
-          padding: spacing[4],
-          paddingBottom: spacing[12],
-        }}
+    <KeyboardSpace>
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        style={{ flex: 1, backgroundColor: colors.background }}
       >
-        {back && (
-          <View style={{ alignSelf: 'flex-start' }}>
-            <Button
-              label={t.common.back}
-              variant="ghost"
-              icon={ChevronLeft}
-              onPress={onBack ?? router.back}
-            />
-          </View>
-        )}
-        <View style={{ gap: spacing[1] }}>
-          {eyebrow && <Rubric>{eyebrow}</Rubric>}
-          {header ?? <Title>{title}</Title>}
-          <Staff />
-        </View>
-        <NoticeContext.Provider value={setNotice}>
-          <FooterContext.Provider value={setFooter}>{children}</FooterContext.Provider>
-        </NoticeContext.Provider>
-      </ScrollView>
-      {(notice || footer) && (
-        <SafeAreaView
-          edges={['bottom']}
-          style={{
-            gap: spacing[2],
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            width: '100%',
+            maxWidth: 720,
+            alignSelf: 'center',
+            gap: spacing[4],
             padding: spacing[4],
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            backgroundColor: colors.card,
+            paddingBottom: spacing[12],
           }}
         >
-          {footer}
-          {notice && <Body accessibilityLiveRegion="polite">{notice}</Body>}
-        </SafeAreaView>
-      )}
-    </SafeAreaView>
+          {back && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Button
+                label={t.common.back}
+                variant="ghost"
+                icon={ChevronLeft}
+                onPress={onBack ?? router.back}
+              />
+            </View>
+          )}
+          <View style={{ gap: spacing[1] }}>
+            {eyebrow && <Rubric>{eyebrow}</Rubric>}
+            {header ?? <Title>{title}</Title>}
+            <Staff />
+          </View>
+          <NoticeContext.Provider value={setNotice}>
+            <FooterContext.Provider value={setFooter}>{children}</FooterContext.Provider>
+          </NoticeContext.Provider>
+        </ScrollView>
+        {(notice || footer) && (
+          <SafeAreaView
+            edges={['bottom']}
+            style={{
+              gap: spacing[2],
+              padding: spacing[4],
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              backgroundColor: colors.card,
+            }}
+          >
+            {footer}
+            {notice && <Body accessibilityLiveRegion="polite">{notice}</Body>}
+          </SafeAreaView>
+        )}
+      </SafeAreaView>
+    </KeyboardSpace>
   );
 }
 
