@@ -1836,7 +1836,7 @@ export const ptBR = {
       retreat: 'Ex.: Adoração',
       wedding: 'Ex.: Entrada da noiva',
     } satisfies Record<NamedMomentsEvent, string>,
-    /** Abre o momento vazio, para montar a estrutura antes de escolher as músicas (BR73). */
+    /** Abre o momento vazio, para montar a estrutura antes de escolher as músicas (BR75). */
     addMoment: 'Adicionar momento',
     emptyMoment: 'Ainda sem música.',
     chooseFirstSong: 'Escolher a primeira música',

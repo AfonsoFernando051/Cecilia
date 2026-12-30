@@ -79,7 +79,7 @@ describe('setlists over HTTP', () => {
     expect(server.calls[0]?.body).toEqual({ items: [named], moments: [] });
   });
 
-  it('sends and reads the moments still without a song (BR73)', async () => {
+  it('sends and reads the moments still without a song (BR75)', async () => {
     const draft = { items: [], moments: ['Acolhida', 'Envio'] };
     const body = { ...state, draft, published: null };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });

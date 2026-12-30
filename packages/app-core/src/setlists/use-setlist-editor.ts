@@ -42,7 +42,7 @@ export function useSetlistEditor(eventId: string) {
 
   const server = query.data;
   const draft = local?.draft ?? server?.draft ?? { items: [] };
-  // Um rascunho só com momentos já é uma estrutura montada: a cópia a apagaria (BR73).
+  // Um rascunho só com momentos já é uma estrutura montada: a cópia a apagaria (BR75).
   const canReuse =
     !!server?.canEdit && !server.published && !local && draftMoments(draft).length === 0;
   const publicationOutdated = server ? hasUnpublishedChanges(draft, server.published) : false;

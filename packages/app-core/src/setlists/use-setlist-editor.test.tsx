@@ -122,7 +122,7 @@ describe('useSetlistEditor', () => {
     expect(keys).toEqual(['A', 'Cm']);
   });
 
-  describe('moments without songs (BR73)', () => {
+  describe('moments without songs (BR75)', () => {
     const wedding = {
       ministryId: MOCK_IDS.ministries.parish,
       type: 'wedding',

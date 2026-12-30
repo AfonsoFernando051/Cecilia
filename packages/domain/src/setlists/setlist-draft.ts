@@ -150,7 +150,7 @@ function renameMoment(draft: SetlistDraft, from: string, to: string): SetlistDra
   );
 }
 
-/** O momento continua no rascunho sem a última música (BR73). */
+/** O momento continua no rascunho sem a última música (BR75). */
 function removeItem(draft: SetlistDraft, itemKey: string): SetlistDraft {
   if (!draft.items.some((item) => item.itemKey === itemKey)) return draft;
   return draftOfMoments(

@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.47.0
+  version: 0.48.0
 servers:
   - url: /api/v1
 security:
@@ -2266,7 +2266,7 @@ paths:
                   maxItems: 100
                   description: >-
                     Os momentos de nome livre do retiro ou do casamento, na ordem, com os que ainda não
-                    têm música (BR73). Sem repetir nome. O momento de uma música que faltar aqui é
+                    têm música (BR75). Sem repetir nome. O momento de uma música que faltar aqui é
                     acrescentado. Ausente, os momentos vazios já gravados continuam; vazio, eles saem.
                     Nos outros tipos de evento, só vazio ou ausente.
                   items:
@@ -4755,7 +4755,7 @@ components:
               type: array
               description: >-
                 Todos os momentos de nome livre, na ordem, com os que ainda não têm música, que não são
-                publicados (BR73). Ausente quando não há nenhum.
+                publicados (BR75). Ausente quando não há nenhum.
               items:
                 type: string
         draftVersion:

@@ -51,7 +51,7 @@ const saveDraft = (
 const read = async <T>(token: string, path: string) =>
   (await (await api.request(path, token)).json()) as T;
 
-describe('moments without songs (BR73)', () => {
+describe('moments without songs (BR75)', () => {
   it('reopens a wedding saved only with moments, in the same order', async () => {
     const { admin, event } = await weddingOf();
 

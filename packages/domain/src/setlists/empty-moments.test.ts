@@ -30,7 +30,7 @@ const shape = (current: SetlistDraft) =>
     [momentName, ...items.map(({ itemKey }) => itemKey)].join(':'),
   );
 
-describe('draftMoments (BR73)', () => {
+describe('draftMoments (BR75)', () => {
   it('shows the empty moments among the ones with songs, in order', () => {
     expect(shape(draft)).toEqual(['Chegada', 'Acolhida:a', 'Envio', 'Adoração:b']);
   });

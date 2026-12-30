@@ -74,7 +74,7 @@ describe('retreats in the mock', () => {
     ).rejects.toMatchObject({ kind: 'validation', message: 'moment-name-not-allowed' });
   });
 
-  it('keeps the moments without songs in the draft, and out of the publication (BR73)', async () => {
+  it('keeps the moments without songs in the draft, and out of the publication (BR75)', async () => {
     const event = await mock.client.events.create(retreat);
     const moments = ['Acolhida', 'Envio'];
 

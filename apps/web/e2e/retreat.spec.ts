@@ -48,7 +48,7 @@ for (const width of [390, 1440]) {
     await choose(page, 'Adoração', 'Presença');
     await page.getByRole('button', { name: 'Adicionar música em Adoração' }).click();
     await choose(page, 'Adoração', 'Pão e Vinho');
-    // Um momento ainda sem música fica no rascunho e fora da publicação (BR73).
+    // Um momento ainda sem música fica no rascunho e fora da publicação (BR75).
     await page.getByLabel('Nome do novo momento').fill('Partilha');
     await page.getByRole('button', { name: 'Adicionar momento' }).click();
     await expect(page.getByText('Ainda sem música.')).toBeVisible();

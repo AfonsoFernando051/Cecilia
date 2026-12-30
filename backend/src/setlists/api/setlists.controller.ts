@@ -56,7 +56,7 @@ const draftSchema = z.strictObject({
       (items) => new Set(items.map((item) => item.itemKey)).size === items.length,
       'Duplicate item keys',
     ),
-  // Ausente em clientes anteriores aos momentos vazios (BR73).
+  // Ausente em clientes anteriores aos momentos vazios (BR75).
   moments: z.array(momentNameSchema).max(MAX_DRAFT_MOMENTS).optional(),
 });
 

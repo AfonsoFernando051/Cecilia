@@ -328,7 +328,7 @@ describe('Setlists', () => {
     });
   });
 
-  describe('moments without songs (BR73)', () => {
+  describe('moments without songs (BR75)', () => {
     const adoration: SetlistItem = { ...entrance, moment: null, momentName: 'Adoração' };
     const saveDraft = (draft: SetlistDraft) =>
       useCase.saveDraft(COORDINATOR, event.id, etagOf(setlists.draftVersion), draft);

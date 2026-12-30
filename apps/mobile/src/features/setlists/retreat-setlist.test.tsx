@@ -106,7 +106,7 @@ describe('SetlistSection of a retreat', () => {
   });
 });
 
-describe('SetlistSection with moments still without songs (BR73)', () => {
+describe('SetlistSection with moments still without songs (BR75)', () => {
   async function addEmpty(name: string) {
     await fireEvent.changeText(screen.getByLabelText('Nome do novo momento'), name);
     await press('Adicionar momento');

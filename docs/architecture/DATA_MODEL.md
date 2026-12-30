@@ -27,7 +27,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | event_recurrences | id, ministry_id, type (missa, ensaio, louvor e adoração ou resenha/fraternidade), title, timezone, location, location_id, start_time, starts_on, frequency, repeat_interval (1 a 99), weekdays, month_day, month_week e weekday (cada um só na frequência que o usa), until_date ou occurrence_count (1 a 500), generated_until, complete, ended_at, created_by, version (ADR-043) |
 | playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
 | playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist), sound_key e capo (ambos nulos ou tom e casa de 0 a 12). Chave primária (playlist_id, song_id) (ADR-037) |
-| setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id, draft_moments (text[] com os momentos de nome livre do rascunho, na ordem, também os sem música, ADR-058) |
+| setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id, draft_moments (text[] com os momentos de nome livre do rascunho, na ordem, também os sem música, ADR-059) |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_draft_items e setlist_revision_items | Cada ocorrência guarda a versão da música, posição, momento, event_key (tom de execução) e capo (smallint obrigatório de 0 a 12, padrão 0) |
 | setlist_shares | id, event_id (apaga em cascata), ministry_id (o do evento ao gerar; apaga em cascata), code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (ADR-041) |

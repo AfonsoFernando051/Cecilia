@@ -34,7 +34,7 @@ const indexOfMoment = (groups: readonly MomentGroup[], name: string) =>
   groups.findIndex((group) => momentKey(group.momentName) === momentKey(name));
 
 /**
- * Os momentos do rascunho, com os vazios (BR73). Cada vazio vem logo depois do momento que o
+ * Os momentos do rascunho, com os vazios (BR75). Cada vazio vem logo depois do momento que o
  * antecede em `moments`. A ordem das músicas é a dos itens, mesmo que as duas listas discordem.
  */
 export function draftMoments(draft: SetlistDraft): MomentGroup[] {
@@ -60,7 +60,7 @@ export function draftOfMoments(groups: readonly MomentGroup[]): SetlistDraft {
 /** Lista todos os momentos, também os que só aparecem nas músicas. */
 export const tidyMoments = (draft: SetlistDraft) => draftOfMoments(draftMoments(draft));
 
-/** Os momentos ainda sem música: ficam no rascunho e não são publicados (BR73). */
+/** Os momentos ainda sem música: ficam no rascunho e não são publicados (BR75). */
 export const emptyMoments = (draft: SetlistDraft): string[] =>
   draftMoments(draft).flatMap(({ momentName, items }) =>
     momentName !== null && items.length === 0 ? [momentName] : [],

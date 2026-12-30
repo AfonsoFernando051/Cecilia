@@ -65,7 +65,7 @@ export class Setlists {
     });
   }
 
-  /** Sem `moments`, quem grava é um cliente que não conhece os momentos vazios: eles ficam (BR73). */
+  /** Sem `moments`, quem grava é um cliente que não conhece os momentos vazios: eles ficam (BR75). */
   async saveDraft(
     userId: string,
     eventId: string,

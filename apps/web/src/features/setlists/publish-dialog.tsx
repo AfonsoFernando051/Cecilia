@@ -17,7 +17,7 @@ interface PublishDialogProps {
   readonly nextRevision: number;
   /** Repertório de um espaço pessoal: ninguém mais vai vê-lo. */
   readonly alone: boolean;
-  /** Momentos sem música, que ficam só no rascunho (BR73). */
+  /** Momentos sem música, que ficam só no rascunho (BR75). */
   readonly leftOut: readonly string[];
   readonly disabled: boolean;
   readonly onConfirm: (idempotencyKey: string) => void;
