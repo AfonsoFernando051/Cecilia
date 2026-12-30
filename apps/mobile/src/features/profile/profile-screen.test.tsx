@@ -8,6 +8,10 @@ import { ProfileScreen } from './profile-screen';
 const hidden = { includeHiddenElements: true } as const;
 const link = (name: string | RegExp) => screen.getByRole('link', { name });
 
+const mockStoreBuild = jest.fn(() => false);
+jest.mock('../../providers/store-build', () => ({ isStoreBuild: () => mockStoreBuild() }));
+afterEach(() => mockStoreBuild.mockReturnValue(false));
+
 describe('ProfileScreen', () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -81,6 +85,14 @@ describe('ProfileScreen', () => {
       expect(router.push).toHaveBeenLastCalledWith(href);
     }
     expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
+  });
+
+  it('leaves the support by Pix out of the store build (BR84)', async () => {
+    mockStoreBuild.mockReturnValue(true);
+    await renderApp(<ProfileScreen />);
+
+    expect(await screen.findByRole('link', { name: 'Manual' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Apoiar o Cecília' })).toBeNull();
   });
 
   it('adds the moderation area for moderators', async () => {

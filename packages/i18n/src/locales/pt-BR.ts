@@ -2361,7 +2361,7 @@ export const ptBR = {
       {
         question: 'Quanto custa?',
         answer:
-          'Hoje todos os recursos são gratuitos e não há cobrança. Quem quiser pode ajudar com os custos por Pix, dentro do app.',
+          'Hoje todos os recursos são gratuitos e não há cobrança. Quem quiser pode ajudar com os custos por Pix, no Cecília pelo navegador.',
       },
       {
         question: 'Preciso de uma conta?',

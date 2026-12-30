@@ -3,6 +3,7 @@ import type { ManualChapter, ManualTopic } from '@missa/i18n';
 import { ChevronDown, ChevronUp, Download } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { isStoreBuild } from '../../providers/store-build';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -79,9 +80,11 @@ function Chapter({ chapter: { title, intro, topics }, expanded, onToggle }: Chap
       {expanded && (
         <View style={{ gap: spacing[6] }}>
           <Muted style={{ lineHeight: 21 }}>{intro}</Muted>
-          {topics.map((topic) => (
-            <Topic key={topic.title} {...topic} />
-          ))}
+          {topics
+            .filter(({ aboutSupport }) => !(aboutSupport && isStoreBuild()))
+            .map((topic) => (
+              <Topic key={topic.title} {...topic} />
+            ))}
         </View>
       )}
     </Panel>

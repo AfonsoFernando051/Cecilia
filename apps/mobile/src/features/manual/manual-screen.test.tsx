@@ -7,6 +7,10 @@ import { ManualScreen } from './manual-screen';
 
 jest.mock('../../providers/share-file', () => ({ shareFile: jest.fn(async () => {}) }));
 
+const mockStoreBuild = jest.fn(() => false);
+jest.mock('../../providers/store-build', () => ({ isStoreBuild: () => mockStoreBuild() }));
+afterEach(() => mockStoreBuild.mockReturnValue(false));
+
 const [first, second] = t.manual.chapters;
 
 describe('ManualScreen (BR70)', () => {
@@ -23,6 +27,23 @@ describe('ManualScreen (BR70)', () => {
     expect(screen.getByText(second?.topics[0]?.title ?? '')).toBeTruthy();
     expect(screen.getByRole('button', { name: second?.title ?? '', expanded: true })).toBeTruthy();
   });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    'explains the support by Pix unless it is the store build (%s, BR84)',
+    async (store, found) => {
+      mockStoreBuild.mockReturnValue(store);
+      await renderApp(<ManualScreen />);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Perfil, avisos e conta' }));
+
+      expect(screen.getByText('Cuidar do acesso')).toBeTruthy();
+      expect(screen.queryAllByText('Ajudar a manter o app')).toHaveLength(found);
+      expect(screen.queryAllByText(/Pix/).length > 0).toBe(!store);
+    },
+  );
 
   it('hands the PDF to the device', async () => {
     const bytes = new ArrayBuffer(8);
