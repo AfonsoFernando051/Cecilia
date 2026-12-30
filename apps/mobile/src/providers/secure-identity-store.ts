@@ -43,6 +43,13 @@ export function createSecureIdentityStore(): IdentityStore {
       return isIdentity(value) ? identityOf(value) : null;
     },
     write: (user) => SecureStore.setItemAsync(KEY, JSON.stringify(identityOf(user)), options),
-    clear: () => SecureStore.deleteItemAsync(KEY, options),
+    async clear() {
+      try {
+        await SecureStore.deleteItemAsync(KEY, options);
+      } catch {
+        // Quem recusa apagar ainda pode aceitar gravar por cima.
+        await SecureStore.setItemAsync(KEY, 'null', options);
+      }
+    },
   };
 }

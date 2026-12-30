@@ -231,3 +231,125 @@ describe('rememberIdentity and a deleted account (ADR-022)', () => {
     expect(kept()).toBeNull();
   });
 });
+
+describe('rememberIdentity on a shared device', () => {
+  const blocked = async () => {
+    throw new Error('storage blocked');
+  };
+  /** Uma resposta do servidor que chega quando o teste quiser. */
+  function lateAnswer() {
+    let answer: (user: User | null) => void = () => undefined;
+    const me = () =>
+      new Promise<User | null>((resolve) => {
+        answer = resolve;
+      });
+    return { me, answer: (user: User | null) => answer(user) };
+  }
+
+  it('does not bring back whoever signed out when the device fails to erase the account', async () => {
+    const { session, store } = setup(unreachable(), ana);
+    vi.mocked(store.clear).mockImplementationOnce(blocked);
+
+    await session.signOut();
+
+    await expect(session.me()).rejects.toMatchObject({ kind: 'network' });
+  });
+
+  it('does not bring back the previous account when the new one cannot be saved', async () => {
+    const { session, store, kept } = setup(unreachable(), ana);
+    vi.mocked(store.write).mockImplementationOnce(blocked);
+
+    expect(await session.signInWithGoogle('token')).toEqual(bia);
+
+    expect(kept()).toBeNull();
+    await expect(session.me()).rejects.toMatchObject({ kind: 'network' });
+  });
+
+  it('keeps the account usable offline when only refreshing its own record fails', async () => {
+    const { session, inner, store } = setup(async () => ana, ana);
+    vi.mocked(store.write).mockImplementationOnce(blocked);
+    await session.me();
+    inner.me.mockImplementationOnce(unreachable());
+
+    expect(await session.me()).toEqual(ana);
+  });
+
+  it('trusts the device again once an account is saved after a failure', async () => {
+    const { session, store } = setup(unreachable(), ana);
+    vi.mocked(store.clear).mockImplementationOnce(blocked);
+    await session.signOut();
+
+    await session.signIn({ email: 'a@b.c', password: 'x' });
+
+    expect(await session.me()).toEqual(bia);
+  });
+
+  it('ignores an answer about the account that arrives after signing out', async () => {
+    const late = lateAnswer();
+    const { session, kept } = setup(late.me, ana);
+    const asking = session.me();
+    await session.signOut();
+
+    late.answer(ana);
+
+    expect(await asking).toBeNull();
+    expect(kept()).toBeNull();
+  });
+
+  it('ignores an answer about the previous account that arrives after another one enters', async () => {
+    for (const previous of [ana, null]) {
+      const late = lateAnswer();
+      const { session, kept } = setup(late.me, ana);
+      const asking = session.me();
+      await session.signIn({ email: 'a@b.c', password: 'x' });
+
+      late.answer(previous);
+
+      expect(await asking).toEqual(bia);
+      expect(kept()).toEqual(bia);
+    }
+  });
+
+  it('erases the account only after a slow save of it has finished', async () => {
+    const { session, store, kept } = setup(async () => ana);
+    const save = vi.mocked(store.write).getMockImplementation();
+    let finishSaving = () => {};
+    vi.mocked(store.write).mockImplementationOnce(async (user) => {
+      await new Promise<void>((resolve) => {
+        finishSaving = resolve;
+      });
+      await save?.(user);
+    });
+    const asking = session.me();
+    await vi.waitFor(() => expect(store.write).toHaveBeenCalled());
+    const leaving = session.signOut();
+    // Dá à saída a chance de passar à frente da gravação.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    finishSaving();
+    await Promise.all([asking, leaving]);
+
+    expect(kept()).toBeNull();
+  });
+
+  it('forgets a deleted account even when erasing its copies fails', async () => {
+    const { inner, store, kept } = setup(async () => null, ana);
+    let deleted = () => {};
+    const eraseCopies = vi.fn(blocked);
+    rememberIdentity(
+      {
+        ...inner,
+        onAccountDeleted: (listener: () => void) => {
+          deleted = listener;
+          return () => undefined;
+        },
+      },
+      store,
+      { eraseCopies },
+    );
+
+    deleted();
+
+    await vi.waitFor(() => expect(eraseCopies).toHaveBeenCalledWith(ana.id));
+    await vi.waitFor(() => expect(kept()).toBeNull());
+  });
+});
