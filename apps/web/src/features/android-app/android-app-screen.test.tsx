@@ -4,7 +4,7 @@ import { renderApp } from '../../test/render-app';
 import { AndroidAppScreen } from './android-app-screen';
 
 const APK =
-  'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia-1.3.0.apk';
+  'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/v1.3.0/cecilia-1.3.0.apk';
 const STORE = 'https://play.google.com/store/apps/details?id=br.com.cecilia';
 
 async function show(storeUrl: string, apkUrl: string) {
