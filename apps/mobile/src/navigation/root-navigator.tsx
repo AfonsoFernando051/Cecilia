@@ -42,6 +42,9 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'calendar', area: 'liturgy' },
   { name: 'moderation', area: 'moderation' },
   { name: 'moderation/[id]', area: 'moderation' },
+  // Usuários (BR24) e Uso (BR57): a tela confere o papel, e o servidor decide.
+  { name: 'users' },
+  { name: 'usage' },
   { name: 'join' },
   // O afinador funciona no aparelho, sem área do servidor (BR27, ADR-033).
   { name: 'tuner' },
