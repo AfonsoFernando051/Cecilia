@@ -52,6 +52,9 @@ describe('SupportScreen (BR79)', () => {
     );
 
     expect(partner.getByText(/vai direto para ela, não para o Cecília/)).toBeTruthy();
+    expect(
+      partner.getByText(/confira no banco se quem recebe é a Fraternidade de Belo/),
+    ).toBeTruthy();
     expect(partner.getByRole('img', { name: /QR Code do Pix da Aliança/ })).toBeTruthy();
     expect(partner.getByText(partnerPix.key)).toBeTruthy();
     expect(partner.queryByText(supportPix.key)).toBeNull();

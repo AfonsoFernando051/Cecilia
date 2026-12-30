@@ -3462,7 +3462,8 @@ export const ptBR = {
       text: 'A Aliança de Misericórdia, em Belo Horizonte, é parceira do Cecília. O que você doar aqui vai direto para ela, não para o Cecília.',
       qrCode: 'QR Code do Pix da Aliança de Misericórdia',
       copy: 'Copiar Pix da Aliança',
-      check: 'Antes de confirmar, confira no banco se quem recebe é a Aliança de Misericórdia.',
+      check:
+        'Antes de confirmar, confira no banco se quem recebe é a Fraternidade de Belo Horizonte.',
     },
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
