@@ -3,7 +3,9 @@ import {
   type EveningMass,
   type LiturgicalColorName,
   type LiturgicalDay,
+  type LiturgyRef,
   type SuggestionReason,
+  type SundayCycle,
 } from '@missa/domain';
 import type { LiturgyApi, SongSuggestion } from '../ports';
 import { requester, type Send } from './http';
@@ -13,18 +15,33 @@ import { parseSong } from './songs';
 const REASONS: readonly SuggestionReason[] = ['moment', 'season', 'celebration'];
 const COLORS: readonly LiturgicalColorName[] = ['green', 'purple', 'white', 'red', 'rose'];
 
+const CYCLES: readonly SundayCycle[] = ['A', 'B', 'C'];
+
+/** O código não é conferido contra uma lista: um app antigo continua abrindo celebrações novas. */
+function parseLiturgy(value: unknown): { liturgy?: LiturgyRef } {
+  if (value === undefined) return {};
+  const { celebration, cycle } = record(value);
+  return {
+    liturgy: {
+      celebration: text(celebration),
+      cycle: cycle === null ? null : oneOf(CYCLES, cycle),
+    },
+  };
+}
+
 function parseEvening(value: unknown): EveningMass {
-  const { celebration, season, color, gloria } = record(value);
+  const { celebration, season, color, gloria, liturgy } = record(value);
   return {
     celebration: text(celebration),
     season: oneOf(LITURGICAL_SEASONS, season),
     color: oneOf(COLORS, color),
     gloria: flag(gloria),
+    ...parseLiturgy(liturgy),
   };
 }
 
 function parseDay(value: unknown): LiturgicalDay {
-  const { date, region, celebration, season, color, gloria, source, notice, evening } =
+  const { date, region, celebration, season, color, gloria, liturgy, source, notice, evening } =
     record(value);
   const { name, version, isMock, reviewed } = record(source);
   return {
@@ -34,6 +51,7 @@ function parseDay(value: unknown): LiturgicalDay {
     season: oneOf(LITURGICAL_SEASONS, season),
     color: oneOf(COLORS, color),
     gloria: flag(gloria),
+    ...parseLiturgy(liturgy),
     source: {
       name: text(name),
       version: text(version),

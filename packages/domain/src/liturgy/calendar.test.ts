@@ -200,14 +200,28 @@ describe('what the computed calendar says about itself', () => {
 
 describe('Mass on the evening before (Normas Universais, nn. 3 e 61)', () => {
   it.each([
-    ['2026-12-24', 'Natal do Senhor', 'christmas', 'white', true],
-    ['2023-12-24', 'Natal do Senhor', 'christmas', 'white', true],
-    ['2026-12-31', 'Santa Maria, Mãe de Deus', 'christmas', 'white', true],
-    ['2027-06-05', '10º Domingo do Tempo Comum', 'ordinary', 'green', true],
-    ['2026-12-12', '3º Domingo do Advento', 'advent', 'rose', false],
-    ['2027-05-05', 'Ascensão do Senhor', 'easter', 'white', true],
-  ])('on %s already belongs to %s', (date, celebration, season, color, gloria) => {
-    expect(day(date).evening).toEqual({ celebration, season, color, gloria });
+    ['2026-12-24', 'Natal do Senhor', 'christmas', 'white', true, 'christmas', null],
+    ['2023-12-24', 'Natal do Senhor', 'christmas', 'white', true, 'christmas', null],
+    [
+      '2026-12-31',
+      'Santa Maria, Mãe de Deus',
+      'christmas',
+      'white',
+      true,
+      'mary-mother-of-god',
+      null,
+    ],
+    ['2027-06-05', '10º Domingo do Tempo Comum', 'ordinary', 'green', true, 'ordinary-10', 'B'],
+    ['2026-12-12', '3º Domingo do Advento', 'advent', 'rose', false, 'advent-3', 'B'],
+    ['2027-05-05', 'Ascensão do Senhor', 'easter', 'white', true, 'ascension', 'B'],
+  ])('on %s already belongs to %s', (date, celebration, season, color, gloria, id, cycle) => {
+    expect(day(date).evening).toEqual({
+      celebration,
+      season,
+      color,
+      gloria,
+      liturgy: { celebration: id, cycle },
+    });
     expect(day(date).notice).toContain(`À noite, a Missa já é de: ${celebration}.`);
   });
 

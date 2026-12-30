@@ -37,12 +37,28 @@ export interface LiturgicalSource {
   readonly reviewed: boolean;
 }
 
+/** Ano das leituras dominicais. */
+export type SundayCycle = 'A' | 'B' | 'C';
+
+/**
+ * O que identifica uma liturgia de um ano para outro: nem o nome, que muda com a tradução, nem a
+ * data. `cycle` é nulo quando as leituras são as mesmas todos os anos.
+ */
+export interface LiturgyRef {
+  readonly celebration: string;
+  readonly cycle: SundayCycle | null;
+}
+
+/** `geral` é o Calendário Romano Geral; `BR`, o mesmo com as transferências do Brasil. */
+export type CalendarRegion = 'geral' | 'BR';
+
 /** O que a Missa da noite já celebra quando o dia seguinte começa na véspera (NUALC n. 3). */
 export interface EveningMass {
   readonly celebration: string;
   readonly season: LiturgicalSeason;
   readonly color: LiturgicalColorName;
   readonly gloria: boolean;
+  readonly liturgy?: LiturgyRef;
 }
 
 /** Dia litúrgico de fonte versionada. Os clientes leem as regras (ex.: Glória) deste dado. */
@@ -53,6 +69,8 @@ export interface LiturgicalDay {
   readonly season: LiturgicalSeason;
   readonly color: LiturgicalColorName;
   readonly gloria: boolean;
+  /** Ausente no dia de semana sem celebração própria. */
+  readonly liturgy?: LiturgyRef;
   readonly source: LiturgicalSource;
   /** O que a pessoa precisa saber sobre este dia, como uma possível transferência. */
   readonly notice?: string;
