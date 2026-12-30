@@ -34,8 +34,10 @@ import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { TeamNoteList } from '../../components/team-note-list';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import { playPath } from './play-path';
 
@@ -400,6 +402,13 @@ function Player({
           </div>
         )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
+        <TeamNoteList notes={item.notes ?? []} ownFunctions={manifest.ownFunctions} />
+        <PersonalNote
+          key={`note:${item.itemKey}`}
+          songId={item.songId}
+          kept={item.personalNote}
+          readOnly={focused}
+        />
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}

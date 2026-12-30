@@ -11,6 +11,7 @@ import { requester, type Send } from './http';
 import {
   file as parseFile,
   optionalCapo,
+  optionalNotes,
   flag,
   integer,
   listOf,
@@ -30,6 +31,7 @@ function parseItem(value: unknown): SetlistItem {
     momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
     ...optionalCapo(item),
+    ...optionalNotes(item),
   };
 }
 
@@ -65,6 +67,8 @@ const itemBody = (item: SetlistItem) => ({
   momentName: item.momentName,
   eventKey: item.eventKey,
   ...(item.capo ? { capo: item.capo } : {}),
+  // Sem o campo, o servidor mantém as que tem; a lista vazia as apaga (BR71).
+  ...(item.notes ? { notes: item.notes } : {}),
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;

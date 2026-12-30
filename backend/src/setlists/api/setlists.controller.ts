@@ -6,6 +6,8 @@ import {
   LITURGICAL_MOMENTS,
   MOMENT_NAME_MAX_LENGTH,
   normalizeMomentName,
+  NOTE_AUDIENCES,
+  TEAM_NOTE_MAX,
 } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
@@ -29,6 +31,10 @@ import { etagOf, Setlists } from '../application/setlists';
 const MAX_ITEMS = 100;
 const MAX_IDEMPOTENCY_KEY = 100;
 
+const noteSchema = z.strictObject({
+  audience: z.enum(NOTE_AUDIENCES),
+  text: z.string().trim().min(1).max(TEAM_NOTE_MAX),
+});
 const itemSchema = z.strictObject({
   itemKey: z.string().min(1).max(64),
   songId: z.uuid(),
@@ -42,6 +48,15 @@ const itemSchema = z.strictObject({
     .nullable()
     .default(null),
   capo: z.int().min(0).max(MAX_CAPO).optional(),
+  // Ausente em clientes anteriores às anotações: as gravadas ficam (BR71).
+  notes: z
+    .array(noteSchema)
+    .max(NOTE_AUDIENCES.length)
+    .refine(
+      (notes) => new Set(notes.map((note) => note.audience)).size === notes.length,
+      'Duplicate note audiences',
+    )
+    .optional(),
   eventKey: z
     .string()
     .max(8)

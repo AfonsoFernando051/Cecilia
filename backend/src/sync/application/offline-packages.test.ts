@@ -83,7 +83,17 @@ describe('OfflinePackages', () => {
     setlists = new FakeSetlists();
     catalog = new FakeCatalog();
     catalog.deliverable = new Map([content(1), content(2)]);
-    useCase = new OfflinePackages({ setlists, catalog, digest, clock: new FixedClock(NOW) });
+    useCase = new OfflinePackages({
+      setlists,
+      catalog,
+      rosters: { functionsInSeries: async (userId) => (userId === 'ana' ? ['bass'] : []) },
+      songNotes: {
+        listOf: async (userId) =>
+          userId === 'ana' ? [{ songId: 'song-2', text: 'nota longa' }] : [],
+      },
+      digest,
+      clock: new FixedClock(NOW),
+    });
   });
 
   const versionsIn = ({ manifest }: OfflinePackage) =>
@@ -116,6 +126,23 @@ describe('OfflinePackages', () => {
 
     expect(manifest).toMatchObject({ eventTitle: event.title, revision: 3 });
     expect(manifest.items[0]).toMatchObject({ hash: 'sha256([G]Texto fictício 1)' });
+  });
+
+  it('takes the team notes, and only to each person what is theirs (BR71, BR72)', async () => {
+    const notes = [{ audience: 'bass' as const, text: 'entra só no refrão' }];
+    setlists.current = { ...revision, items: [{ ...itemOf(1), notes }, itemOf(2)] };
+
+    const own = (await useCase.of('ana', event.id)).manifest;
+    const other = (await useCase.of('bia', event.id)).manifest;
+
+    expect(own.items.map((item) => [item.notes, item.personalNote])).toEqual([
+      [notes, undefined],
+      [undefined, 'nota longa'],
+    ]);
+    expect(own.ownFunctions).toEqual(['bass']);
+    expect(other.items[0]?.notes).toEqual(notes);
+    expect(other.items[1]).not.toHaveProperty('personalNote');
+    expect(other).not.toHaveProperty('ownFunctions');
   });
 
   it('is valid for seven days from now', async () => {

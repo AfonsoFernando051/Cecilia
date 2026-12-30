@@ -200,5 +200,8 @@ O usuário pediu os links do Instagram e do Facebook e, enquanto o app está em 
 ## Calendário do Brasil (29/12/2026)
 O usuário decidiu ligar o calendário do Brasil sem esperar a conferência no Diretório impresso de 2027, que não está aberto na internet. Substitui, para estas regras, a exigência da DEM-005 aprovada em 07/12/2026: Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos no domingo, e Nossa Senhora Aparecida em 12 de outubro. As nove datas de 2027 que mudam foram comparadas com fontes secundárias. O calendário continua identificado como calculado e não revisado. Datas de diocese e padroeiros seguem fora. Ver [ADR-057](../architecture/ARCHITECTURE.md).
 
+## Anotações por música (29/12/2026)
+O usuário pediu anotações como “entra só no refrão” e “nota longa no ofertório”, ligadas à escala. Escolheu ter as da equipe, dirigidas a uma função, e um lembrete particular (BR71, BR72, ADR-058). Escolhas de Claude ao implementar, ainda sem revisão do usuário: 200 e 500 letras; uma anotação por função; o lembrete ser da música, e não do evento; e as da equipe ficarem fora do link, do PDF e do PowerPoint.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.
