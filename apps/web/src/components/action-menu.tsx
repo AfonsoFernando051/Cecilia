@@ -17,6 +17,15 @@ import { Button } from './ui/button';
 /** Altura da navegação inferior e da barra de publicação no celular. */
 const BOTTOM_BARS = 144;
 
+/** Respiro entre o menu e a borda da tela. */
+const SCREEN_MARGIN = 8;
+
+/** Quanto mover o menu, em px, para ele caber na largura da tela. */
+export function shiftIntoView(left: number, width: number, screenWidth: number): number {
+  const lastLeft = screenWidth - SCREEN_MARGIN - width;
+  return Math.max(SCREEN_MARGIN, Math.min(left, lastLeft)) - left;
+}
+
 const CloseMenu = createContext<() => void>(() => undefined);
 
 interface ActionMenuProps {
@@ -44,6 +53,7 @@ export function ActionMenu({
 }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
+  const [shift, setShift] = useState(0);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -62,6 +72,9 @@ export function ActionMenu({
       const reserved = window.innerWidth < 1024 ? BOTTOM_BARS : 0;
       const below = window.innerHeight - reserved - trigger.bottom;
       setAbove(panel.offsetHeight > below && trigger.top > below);
+      const width = panel.offsetWidth;
+      const left = align === 'end' ? trigger.right - width : trigger.left;
+      setShift(shiftIntoView(left, width, document.documentElement.clientWidth));
     }
     root.current?.querySelector<HTMLButtonElement>('[data-menu-item]')?.focus();
     const outside = (event: PointerEvent) => {
@@ -69,7 +82,7 @@ export function ActionMenu({
     };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
-  }, [open, panelId]);
+  }, [open, panelId, align]);
 
   return (
     <div
@@ -100,6 +113,7 @@ export function ActionMenu({
       {open && (
         <div
           id={panelId}
+          style={{ translate: `${shift}px` }}
           className={cn(
             'absolute z-30 grid min-w-48 gap-0.5 rounded-xl border border-border bg-card p-1 text-foreground shadow-lg',
             align === 'end' ? 'right-0' : 'left-0',
