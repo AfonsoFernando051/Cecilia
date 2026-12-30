@@ -37,6 +37,8 @@ describe('the user manual', () => {
       n.metronome,
       n.warmup,
       n.support,
+      n.androidApp,
+      ptBR.momentTemplates.title,
     ];
 
     expect(sections.filter((section) => !everything.includes(section))).toEqual([]);
