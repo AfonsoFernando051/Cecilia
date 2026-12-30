@@ -26,7 +26,7 @@ describe('the message that goes with an event invitation (BR62)', () => {
         'Missa · Domingo, 6 de dezembro · 10:00',
         'Local: Capela do bairro',
         '',
-        'Abra o link para ver o convite e aceitar. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.',
+        'Abra o link para ver o convite. Para aceitar, entre ou crie uma conta. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.',
       ].join('\n'),
     );
   });
