@@ -69,6 +69,9 @@ export function CalendarPage({ date, size, tone = 'next', blank = false }: Calen
           {date.month}
         </Text>
         <Text
+          // "19–21" fica numa linha só, também com a fonte do aparelho aumentada.
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={{
             paddingTop: card ? 10 : 5,
             textAlign: 'center',
