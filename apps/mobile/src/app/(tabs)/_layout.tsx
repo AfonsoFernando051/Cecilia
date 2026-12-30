@@ -1,7 +1,8 @@
 import { useFeatures, useMessages } from '@missa/app-core';
 import { Tabs } from 'expo-router';
+import { TabLabel } from '../../navigation/tab-label';
 import { allTabs, visibleTabs } from '../../navigation/tabs';
-import { fonts, useTheme } from '../../theme/theme';
+import { useTheme } from '../../theme/theme';
 
 export default function TabsLayout() {
   const t = useMessages();
@@ -14,7 +15,9 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11 },
+        tabBarLabel: TabLabel,
+        // A margem lateral da aba tira espaço do nome.
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       {allTabs.map(({ name, title, icon: Icon }) => (

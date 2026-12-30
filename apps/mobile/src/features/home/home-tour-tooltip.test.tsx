@@ -1,11 +1,15 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { renderApp } from '../../test/render-app';
 import { HomeTourTooltip } from './home-tour-tooltip';
 
 const mockCopilot = {
-  currentStep: { name: 'library', text: 'Texto da etapa' },
+  currentStep: {
+    name: 'library',
+    text: 'Texto da etapa',
+    measure: async () => ({ x: 0, y: 0, width: 0, height: 0 }),
+  },
   currentStepNumber: 1,
   totalStepsNumber: 8,
   isFirstStep: true,
@@ -59,6 +63,36 @@ function Redrawn({
   );
 }
 const redraw = () => fireEvent.press(screen.getByText('redesenhar'));
+
+describe('a highlight measured before the scrolling settled (DEM-175)', () => {
+  const place = { x: 16, y: 300, width: 170, height: 100 };
+  // O Copilot entrega o destaque com dois pontos de folga em volta do controle.
+  const highlight = { x: 14, y: 298, width: 174, height: 104 };
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+  const step = (measure: () => Promise<typeof place>) =>
+    Object.assign(mockCopilot, {
+      currentStep: { name: 'library', text: 'Texto da etapa', measure },
+      currentStepNumber: 3,
+    });
+  const plain = { ...mockCopilot };
+  afterEach(() => void Object.assign(mockCopilot, plain));
+
+  it('is measured again when the control has moved', async () => {
+    step(async () => place);
+    await renderApp(<HomeTourTooltip target={{ ...highlight, y: 700 }} />);
+    await wait(400);
+
+    expect(mockCopilot.goToNth).toHaveBeenCalledWith(3);
+  });
+
+  it('is left alone when it is already on the control', async () => {
+    step(async () => place);
+    await renderApp(<HomeTourTooltip target={highlight} />);
+    await wait(400);
+
+    expect(mockCopilot.goToNth).not.toHaveBeenCalled();
+  });
+});
 
 describe('the place of the card', () => {
   const card = () => StyleSheet.flatten(screen.getByTestId('home-tour-card').props.style);
