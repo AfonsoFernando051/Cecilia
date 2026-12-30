@@ -142,6 +142,32 @@ export function momentTitle(
   return item.momentName ?? (item.moment ? names[item.moment] : null);
 }
 
+/** Um momento no modo músico: as músicas dele são seguidas no repertório. */
+export interface PlayedMoment {
+  readonly moment: LiturgicalMoment | null;
+  readonly momentName: string | null;
+  /** Índice da primeira música no repertório. */
+  readonly start: number;
+  readonly length: number;
+}
+
+/** Os momentos do que se toca, na ordem publicada; sem momento nenhum, um trecho só (BR82). */
+export function playedMoments(
+  items: readonly {
+    readonly moment: SetlistItem['moment'];
+    /** Ausente nas cópias offline gravadas antes dos momentos livres. */
+    readonly momentName?: string | null;
+  }[],
+): PlayedMoment[] {
+  return items.reduce<PlayedMoment[]>((played, { moment, momentName = null }, start) => {
+    const last = played.at(-1);
+    if (last?.moment === moment && momentKey(last.momentName) === momentKey(momentName)) {
+      return [...played.slice(0, -1), { ...last, length: last.length + 1 }];
+    }
+    return [...played, { moment, momentName, start, length: 1 }];
+  }, []);
+}
+
 type MomentNameError =
   | 'moment-name-not-allowed'
   | 'liturgical-moment-not-allowed'

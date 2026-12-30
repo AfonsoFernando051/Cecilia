@@ -284,6 +284,10 @@ export const ptBRManual: {
           ],
         },
         {
+          title: 'Tocar só um momento',
+          text: 'Num repertório com momentos, como o de um retiro, use “Tocar momento” ou toque no título da música: “Próxima” e “Anterior” ficam só nas músicas daquele momento. Na última, o botão vira “Próximo momento”. Para mudar, toque na posição, no alto da tela, e escolha outro momento ou “Todo o repertório”.',
+        },
+        {
           title: 'Ajustar a leitura',
           text: 'Em “Ajustes de leitura” ficam o tamanho da letra, a velocidade da rolagem, o tema claro ou escuro e o que aparece na tela: acordes, desenhos dos acordes, riffs e dedilhados. O “Modo ensaio” mostra os links para ouvir a música. No navegador, a “Tela cheia” também fica ali, e a linha “Desenhos dos acordes”, acima da cifra, abre e recolhe os desenhos.',
         },

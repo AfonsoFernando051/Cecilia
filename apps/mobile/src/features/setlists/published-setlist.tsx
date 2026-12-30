@@ -3,7 +3,7 @@ import type { SongLookup } from '@missa/app-core';
 import { useMessages, useSongDetails } from '@missa/app-core';
 import {
   groupByMassMoment,
-  momentTitle,
+  groupByMoment,
   type EventType,
   type SetlistItem,
   type SetlistRevision,
@@ -12,8 +12,8 @@ import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { ListenSheet } from '../../ui/listen-sheet';
 import { TeamNoteList } from '../../ui/team-note-list';
-import { Rubric } from '../../ui/text';
 import { firstPositions, MomentGroup, MomentsPanel } from './mass-moments';
+import { PlayMoment } from './play-moment';
 import { ItemLine } from './setlist-item';
 import { SongTitle, titleOf } from './song-title';
 
@@ -22,24 +22,19 @@ function PublishedItem({
   position,
   first,
   lookup,
-  showMoment,
 }: {
   item: SetlistItem;
   position: number;
   first: boolean;
   lookup: SongLookup;
-  /** Fora da missa agrupada, o nome do momento (do retiro) vai junto da música. */
-  showMoment: boolean;
 }) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
   const capoSummary = item.capo
     ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
     : null;
-  const moment = showMoment ? momentTitle(item, t.moments) : null;
   return (
     <ItemLine position={position} first={first}>
-      {moment && <Rubric>{moment}</Rubric>}
       <SongTitle lookup={lookup} item={item} />
       <View
         style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[3] }}
@@ -59,7 +54,7 @@ function PublishedItem({
   );
 }
 
-/** Leitura da revisão publicada (RF16); na missa, agrupada pelos momentos do rito. */
+/** Leitura da revisão publicada (RF16); agrupada pelos momentos do rito ou com nome livre. */
 export function PublishedSetlist({
   revision,
   eventType,
@@ -70,26 +65,37 @@ export function PublishedSetlist({
   const t = useMessages();
   const lookup = useSongDetails(revision.items.map((item) => item.songId));
   // O ensaio com momentos da missa se lê como a missa (BR76).
-  if (eventType === 'mass' || revision.momentsType === 'mass') {
-    const groups = groupByMassMoment(revision.items, []);
+  const rite = eventType === 'mass' || revision.momentsType === 'mass';
+  const groups = rite
+    ? groupByMassMoment(revision.items, []).map(({ moment, items }) => ({
+        id: moment,
+        title: moment && t.moments[moment],
+        items,
+      }))
+    : groupByMoment(revision.items).map(({ momentName, items }) => ({
+        id: momentName,
+        title: momentName,
+        items,
+      }));
+  if (rite || groups.some(({ title }) => title !== null)) {
     const starts = firstPositions(groups);
     return (
       <MomentsPanel>
-        {groups.map((group, index) => (
+        {groups.map(({ id, title, items }, index) => (
           <MomentGroup
-            key={group.moment ?? 'none'}
-            moment={group.moment}
+            key={starts[index]}
+            id={id}
             first={index === 0}
-            title={group.moment ? t.moments[group.moment] : t.setlist.noMoment}
+            title={title ?? t.setlist.noMoment}
           >
-            {group.items.map((item, position) => (
+            {!rite && title !== null && <PlayMoment name={title} items={items} />}
+            {items.map((item, position) => (
               <PublishedItem
                 key={item.itemKey}
                 item={item}
                 position={(starts[index] ?? 0) + position + 1}
                 first={position === 0}
                 lookup={lookup(item.songId)}
-                showMoment={false}
               />
             ))}
           </MomentGroup>
@@ -106,7 +112,6 @@ export function PublishedSetlist({
           position={index + 1}
           first={index === 0}
           lookup={lookup(item.songId)}
-          showMoment
         />
       ))}
     </MomentsPanel>

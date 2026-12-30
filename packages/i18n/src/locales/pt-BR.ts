@@ -1826,6 +1826,8 @@ export const ptBR = {
     moment: 'Momento',
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
+    playMoment: 'Tocar momento',
+    playMomentOf: (moment: string) => `Tocar momento: ${moment}`,
     key: 'Tom',
     capoOf: (song: string) => `Capotraste de ${song}`,
     keyNamed: (key: string) => `Tom ${key}`,
@@ -2002,6 +2004,14 @@ export const ptBR = {
     previous: 'Anterior',
     next: 'Próxima',
     position: (item: number, total: number) => `${item} de ${total}`,
+    /** O que "Anterior" e "Próxima" percorrem: tudo ou só um momento (BR82). */
+    choosePlayed: 'Escolher o que tocar',
+    wholeSetlist: 'Todo o repertório',
+    onlyOneMoment: 'Só um momento',
+    songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
+    nextMoment: 'Próximo momento',
+    nextMomentNamed: (moment: string) => `Próximo momento: ${moment}`,
+    upNext: (moment: string) => `A seguir: ${moment}`,
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */

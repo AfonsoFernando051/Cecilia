@@ -3,7 +3,7 @@
 import { useMessages, type MomentsEditor } from '@missa/app-core';
 import { hasMoment, MOMENT_NAME_MAX_LENGTH, momentKey, normalizeMomentName } from '@missa/domain';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Dialog,
@@ -23,19 +23,23 @@ interface MomentHeadingProps {
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly editor: MomentsEditor;
+  /** Antes dos botões de editar, como tocar o momento. */
+  readonly action?: ReactNode;
 }
 
 /** O nome do momento e o que se faz com ele, no repertório e no template. */
 export function MomentHeading(props: MomentHeadingProps) {
-  const { momentName, titleId, songs, isFirst, isLast, editor } = props;
+  const { momentName, titleId, songs, isFirst, isLast, editor, action } = props;
   const t = useMessages();
   const [renaming, setRenaming] = useState(false);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titleId} className="rubric">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id={titleId} className="rubric me-auto">
           {momentName ?? t.setlist.noMoment}
         </h3>
+        {/* No celular, numa linha própria: junto dos botões de editar, não caberia. */}
+        <div className="empty:hidden max-sm:order-last max-sm:basis-full">{action}</div>
         {momentName !== null && (
           <div className="flex gap-1">
             <Button

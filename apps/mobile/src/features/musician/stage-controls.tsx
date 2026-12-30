@@ -10,6 +10,7 @@ import {
   AArrowDown,
   AArrowUp,
   Settings,
+  SkipForward,
   AudioLines,
   ChevronLeft,
   ChevronRight,
@@ -29,7 +30,7 @@ import { fonts, useTheme } from '../../theme/theme';
 import { BottomSheet } from '../../ui/bottom-sheet';
 import { Button } from '../../ui/button';
 import { SwitchRow } from '../../ui/switch-row';
-import { Body, Rubric, Strong } from '../../ui/text';
+import { Body, Muted, Rubric, Strong } from '../../ui/text';
 import { Choices } from '../vocal/choices';
 
 /** Liga e pausa a rolagem automática com um toque (BR38). */
@@ -118,12 +119,14 @@ export function StageBottomBar(props: {
     readonly previous: () => void;
     readonly next: () => void;
   };
+  /** Na última música do momento que se toca, o nome do seguinte (BR82). */
+  readonly nextMoment?: string | null;
   /** Aviso do tom pessoal, acima da linha. */
   readonly notice?: ReactNode;
 }) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
-  const { navigation } = props;
+  const { navigation, nextMoment } = props;
   return (
     <View
       style={{
@@ -135,6 +138,12 @@ export function StageBottomBar(props: {
       }}
     >
       {props.notice}
+      {/* O botão muda de ícone; esta linha diz, sem precisar tocar, que o momento acabou. */}
+      {nextMoment && (
+        <Muted numberOfLines={1} style={{ textAlign: 'right' }}>
+          {t.musician.upNext(nextMoment)}
+        </Muted>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
         {navigation && (
           <Button
@@ -150,8 +159,9 @@ export function StageBottomBar(props: {
         <ScrollButton autoScroll={props.autoScroll} />
         {navigation && (
           <Button
-            label={t.musician.next}
-            icon={ChevronRight}
+            label={nextMoment ? t.musician.nextMomentNamed(nextMoment) : t.musician.next}
+            icon={nextMoment ? SkipForward : ChevronRight}
+            variant={nextMoment ? 'outline' : 'primary'}
             iconOnly
             disabled={navigation.isLast}
             onPress={navigation.next}

@@ -9,6 +9,7 @@ import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import {
   type PlayableRevision,
   type PlayableSetlist,
+  type SetlistOpening,
   useDownloads,
   useMockSettings,
   openingItem,
@@ -39,10 +40,11 @@ import { ChordDiagramsRow } from './chord-diagrams-row';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
 import { KeyPanel } from './key-panel';
+import { MomentPicker } from './moment-picker';
 import { PersonalNoteEditor } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import { SongNotes } from './song-notes';
-import { playPath } from './play-path';
+import { MOMENT_SCOPE, playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -55,6 +57,8 @@ interface MusicianScreenProps {
   readonly initialItem?: number;
   /** A música tocada no repertório do evento (RF46); vale mais que a posição. */
   readonly initialItemKey?: string;
+  /** Começar só pelo momento da música que abre (BR82). */
+  readonly momentOnly?: boolean;
   readonly fromOfflineCopies?: boolean;
 }
 
@@ -79,6 +83,7 @@ export function MusicianScreen({
   openedFrom = eventId,
   initialItem = 1,
   initialItemKey,
+  momentOnly = false,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId, kind, initialItemKey);
@@ -88,6 +93,7 @@ export function MusicianScreen({
       place={{ kind, id: eventId, openedFrom, fromOfflineCopies }}
       initialItem={initialItem}
       initialItemKey={initialItemKey}
+      momentOnly={momentOnly}
     />
   );
 }
@@ -99,10 +105,12 @@ export function MusicianScreen({
 export function SharedMusicianScreen({
   code,
   initialItem = 1,
+  momentOnly = false,
   onExit,
 }: {
   code: string;
   initialItem?: number;
+  momentOnly?: boolean;
   onExit: () => void;
 }) {
   const setlist = useSharedPlayableSetlist(code);
@@ -111,6 +119,7 @@ export function SharedMusicianScreen({
       setlist={setlist}
       place={{ kind: 'shared', code, onExit }}
       initialItem={initialItem}
+      momentOnly={momentOnly}
     />
   );
 }
@@ -120,10 +129,12 @@ function MusicianStage({
   place,
   initialItem,
   initialItemKey,
+  momentOnly,
 }: {
   setlist: PlayableSetlist;
   place: Place;
   initialItem: number;
+  momentOnly: boolean;
   initialItemKey?: string | undefined;
 }) {
   const t = useMessages();
@@ -142,7 +153,7 @@ function MusicianStage({
     return (
       <Player
         place={place}
-        initialItem={opening.position}
+        opening={{ position: opening.position, momentOnly: momentOnly && !opening.missing }}
         chosenMissing={opening.missing}
         setlist={setlist}
         rehearsing={rehearsing}
@@ -237,14 +248,17 @@ const leaveHref = (place: Exclude<Place, { kind: 'shared' }>) =>
  * O endereço desta música, para o afinador voltar a ela. O do repertório compartilhado é a
  * própria página do link, que reabre o modo músico na música do fragmento.
  */
-function hereHref(place: Place, position: number): string {
-  if (place.kind === 'shared') return `/shared-setlist#code=${place.code}&item=${position}`;
+function hereHref(place: Place, position: number, momentOnly: boolean): string {
+  const scope = momentOnly ? `&scope=${MOMENT_SCOPE}` : '';
+  if (place.kind === 'shared') {
+    return `/shared-setlist#code=${place.code}&item=${position}${scope}`;
+  }
   if (place.fromOfflineCopies) {
-    return `/offline?${place.kind}=${encodeURIComponent(place.id)}&item=${position}`;
+    return `/offline?${place.kind}=${encodeURIComponent(place.id)}&item=${position}${scope}`;
   }
   return place.kind === 'playlist'
     ? `/play/playlist/${place.id}?item=${position}`
-    : playPath(place.id, { openedFrom: place.openedFrom, item: position });
+    : playPath(place.id, { openedFrom: place.openedFrom, item: position, momentOnly });
 }
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
@@ -317,14 +331,14 @@ function SheetOrigin({ place, setlist }: { place: Place; setlist: ReadySetlist }
 
 function Player({
   place,
-  initialItem,
+  opening,
   chosenMissing,
   setlist,
   rehearsing,
   onRehearsingChange,
 }: {
   place: Place;
-  initialItem: number;
+  opening: SetlistOpening;
   /** A música escolhida no evento não está nesta lista, e a primeira abriu no lugar. */
   chosenMissing: boolean;
   setlist: ReadySetlist;
@@ -333,7 +347,7 @@ function Player({
 }) {
   const t = useMessages();
   const { manifest, payloads } = setlist.revision;
-  const navigation = useItemNavigation(manifest.items.length, initialItem);
+  const navigation = useItemNavigation(manifest.items, opening);
   const preferences = usePreferences();
   const [focused, setFocused] = useState(false);
   // Outra música começa parada, no topo da leitura (BR38).
@@ -353,7 +367,8 @@ function Player({
   const capo = preferences.capos[readingCapoId] ?? item.capo ?? 0;
   const setReadingCapo = (fret: number) => preferences.setCapo(readingCapoId, fret);
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
-  const position = navigation.index + 1;
+  const backHere = hereHref(place, navigation.index + 1, navigation.momentOnly);
+  const { nextMoment } = navigation;
   const playlist = place.kind === 'playlist';
   const fromOfflineCopies = place.kind !== 'shared' && place.fromOfflineCopies;
 
@@ -371,19 +386,23 @@ function Player({
         }
         // Posição e momento litúrgico ficam sempre visíveis (design).
         summary={
-          <p className="truncate text-sm text-muted-foreground" aria-live="polite">
-            <strong className="text-foreground">
-              {t.musician.position(position, manifest.items.length)}
-            </strong>
-            {momentTitle(item, t.moments) && (
-              <>
-                {' · '}
-                <span>{momentTitle(item, t.moments)}</span>
-              </>
-            )}
-          </p>
+          navigation.moments.length > 1 && !focused ? (
+            <MomentPicker navigation={navigation} songs={manifest.items} />
+          ) : (
+            <p className="truncate text-sm text-muted-foreground" aria-live="polite">
+              <strong className="text-foreground">
+                {t.musician.position(navigation.position, navigation.total)}
+              </strong>
+              {momentTitle(item, t.moments) && (
+                <>
+                  {' · '}
+                  <span>{momentTitle(item, t.moments)}</span>
+                </>
+              )}
+            </p>
+          )
         }
-        tunerBackTo={hereHref(place, position)}
+        tunerBackTo={backHere}
         focused={focused}
         note={<PersonalNoteEditor key={`note:${item.itemKey}`} songId={item.songId} />}
         settings={
@@ -401,7 +420,7 @@ function Player({
       >
         <StageTitle title={item.songTitle} capo={capo} />
         {!focused && <CopyStatus place={place} setlist={setlist} />}
-        {chosenMissing && navigation.isFirst && (
+        {chosenMissing && navigation.index === 0 && (
           <p role="status" className="notice notice-warning">
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </p>
@@ -487,6 +506,7 @@ function Player({
             isLast: navigation.isLast,
             previous: navigation.previous,
             next: navigation.next,
+            nextMoment: nextMoment && (momentTitle(nextMoment, t.moments) ?? t.setlist.noMoment),
           }}
         />
       )}

@@ -7,6 +7,7 @@ import { AuthFrame } from '../auth/auth-frame';
 import { SignInScreen, SignUpScreen } from '../auth/auth-screens';
 import { useLocationFragment } from '../session/use-location-fragment';
 import { SharedMusicianScreen } from '../musician-mode/musician-screen';
+import { MOMENT_SCOPE } from '../musician-mode/play-path';
 import { AppShell } from '../shell/app-shell';
 import { SharedSetlistScreen } from './shared-setlist-screen';
 import { VisitorFrame } from './visitor-frame';
@@ -25,22 +26,32 @@ export function SharedSetlistLanding() {
       </AuthFrame>
     );
   }
-  const item = Number.parseInt(new URLSearchParams(fragment.slice(1)).get('item') ?? '', 10);
+  const params = new URLSearchParams(fragment.slice(1));
+  const item = Number.parseInt(params.get('item') ?? '', 10);
   return (
     <SharedSetlistFlow
       key={fragment}
       code={sharedSetlistCodeFromFragment(fragment)}
       item={Number.isNaN(item) ? null : item}
+      momentOnly={params.get('scope') === MOMENT_SCOPE}
     />
   );
 }
 
-function SharedSetlistFlow({ code, item }: { code: string | null; item: number | null }) {
+function SharedSetlistFlow({
+  code,
+  item,
+  momentOnly,
+}: {
+  code: string | null;
+  item: number | null;
+  momentOnly: boolean;
+}) {
   const t = useMessages();
   const session = useSession();
   const [access, setAccess] = useState<'sign-in' | 'sign-up' | null>(null);
-  // O modo músico abre aqui mesmo; `item` no fragmento é a volta do afinador.
-  const [playing, setPlaying] = useState<number | null>(item);
+  // O modo músico abre aqui mesmo; `item` e `scope` no fragmento são a volta do afinador.
+  const [playing, setPlaying] = useState(item === null ? null : { item, momentOnly });
 
   const visiting = session.status === 'signed-out';
   if (visiting && access) {
@@ -66,14 +77,23 @@ function SharedSetlistFlow({ code, item }: { code: string | null; item: number |
   }
   if (code && playing !== null) {
     return (
-      <SharedMusicianScreen code={code} initialItem={playing} onExit={() => setPlaying(null)} />
+      <SharedMusicianScreen
+        code={code}
+        initialItem={playing.item}
+        momentOnly={playing.momentOnly}
+        onExit={() => setPlaying(null)}
+      />
     );
   }
   const visitor = visiting
     ? { onSignIn: () => setAccess('sign-in'), onCreateAccount: () => setAccess('sign-up') }
     : null;
   const content = code ? (
-    <SharedSetlistScreen code={code} onPlay={() => setPlaying(1)} visitor={visitor} />
+    <SharedSetlistScreen
+      code={code}
+      onPlay={() => setPlaying({ item: 1, momentOnly: false })}
+      visitor={visitor}
+    />
   ) : (
     <EmptyState title={t.sharedSetlist.receivedLink} message={t.sharedSetlist.invalidLink} />
   );

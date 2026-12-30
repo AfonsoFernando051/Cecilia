@@ -54,15 +54,16 @@ export function MomentsPanel({ children }: { children: ReactNode }) {
   );
 }
 
-/** Um momento do rito: a rubrica e, embaixo, as músicas dele. */
+/** Um momento: a rubrica e, embaixo, as músicas dele. */
 export function MomentGroup({
-  moment,
+  id,
   first,
   title,
   action,
   children,
 }: {
-  moment: LiturgicalMoment | null;
+  /** O código do rito ou o nome livre; `null` sem momento. */
+  id: string | null;
   first: boolean;
   title: string;
   action?: ReactNode;
@@ -71,7 +72,7 @@ export function MomentGroup({
   const { colors, spacing } = useTheme();
   return (
     <View
-      testID={`moment-${moment ?? 'none'}`}
+      testID={`moment-${id ?? 'none'}`}
       style={{
         paddingVertical: spacing[3],
         borderTopWidth: first ? 0 : 1,
@@ -135,7 +136,7 @@ function EditedMoment({
   const add = moment && (() => onAddSong(moment));
   return (
     <MomentGroup
-      moment={moment}
+      id={moment}
       first={first}
       title={name}
       action={
