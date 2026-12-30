@@ -1,3 +1,4 @@
+import { ptBRManual } from './pt-BR-manual';
 import type {
   AuditAction,
   Capability,
@@ -2081,6 +2082,8 @@ export const ptBR = {
       'Transponha sua cifra no navegador sem criar conta. O original fica ao lado do resultado.',
     js: 'Ative o JavaScript para transpor sua cifra no navegador.',
   },
+  /** O manual do usuário (BR70), num arquivo próprio pelo tamanho. */
+  manual: ptBRManual,
   guides: {
     title: 'Guias para músicos',
     back: 'Conheça o Cecília',

@@ -7,9 +7,17 @@ import type {
   SetlistsApi,
 } from '../ports';
 import { setlistFileTypes } from '../setlist-files';
-import { ApiError } from '../errors';
 import { requester, type Send } from './http';
-import { optionalCapo, flag, integer, listOf, nullable, record, text } from './responses';
+import {
+  file as parseFile,
+  optionalCapo,
+  flag,
+  integer,
+  listOf,
+  nullable,
+  record,
+  text,
+} from './responses';
 import { parseMoment } from './songs';
 
 function parseItem(value: unknown): SetlistItem {
@@ -60,12 +68,6 @@ const itemBody = (item: SetlistItem) => ({
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
-
-/** Um corpo que não veio em bytes não é o arquivo pedido. */
-function parseFile(body: unknown): ArrayBuffer {
-  if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
-  return body;
-}
 
 export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
