@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
 import { openSong } from './open-song';
+import { openKeyPanel } from './open-key-panel';
 
 async function openInMusicianMode(page: Page, width: number) {
   await useDemoClock(page);
@@ -31,7 +32,10 @@ for (const width of [360, 1440]) {
 
     const notes = stage.getByRole('region', { name: 'Notas do baixo' });
     await expect(notes.getByRole('img', { name: /^D\/F# no baixo: toque a terça/ })).toBeVisible();
-    await expect(stage.getByText('Modo Baixo: a cifra está no tom que soa, G.')).toBeVisible();
+    await expect(stage.getByText('Baixo 4 cordas')).toBeVisible();
+    const keyPanel = await openKeyPanel(page);
+    await expect(keyPanel.getByText('Modo Baixo: a cifra está no tom que soa, G.')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(stage.locator('.chord-sheet .bass-note').first()).toHaveText('G');
     expect(await axeViolations(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -39,6 +43,7 @@ for (const width of [360, 1440]) {
     );
     await page.screenshot({ path: test.info().outputPath(`bass-${width}.png`) });
 
+    await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
     await stage.getByRole('button', { name: 'Usar tema claro' }).click();
     expect(await axeViolations(page)).toEqual([]);
 

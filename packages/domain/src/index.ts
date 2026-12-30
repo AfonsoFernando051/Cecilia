@@ -236,6 +236,7 @@ export {
   cleanNoteText,
   keepUnsentNotes,
   NOTE_AUDIENCES,
+  foldNotes,
   notesForReader,
   setTeamNote,
   TEAM_NOTE_MAX,

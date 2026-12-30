@@ -90,7 +90,10 @@ for (const { app, stage, appBackground, stageBackground, toggle } of [
       .first()
       .click();
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
-    if (toggle) await page.getByRole('button', { name: 'Usar tema claro' }).click();
+    if (toggle) {
+      await page.getByRole('button', { name: 'Ajustes de leitura' }).click();
+      await page.getByRole('button', { name: 'Usar tema claro' }).click();
+    }
 
     await expect.poll(canvas).toEqual({ scheme: stage, background: stageBackground });
 

@@ -4,6 +4,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { chooseCapo } from '../../test/choose-capo';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
+import { openKeyPanel } from '../../test/open-key-panel';
 import { renderApp } from '../../test/render-app';
 import { MusicianScreen } from './musician-screen';
 import { SongMusicianScreen } from './song-musician-screen';
@@ -79,12 +80,14 @@ describe('the Bass mode of the musician mode (BR68)', () => {
     const user = userEvent.setup();
     await renderApp(<MusicianScreen eventId={events.sundayMass} />);
     await title();
+    await openKeyPanel(user);
     await chooseCapo(user, 'Capotraste', 2);
     expect(inChordSheet().getByText('C/E')).toBeTruthy();
 
     await chooseInstrument(user, 'Baixo 4 cordas');
 
     expect(bassNotes()[0]).toBe('G');
+    await openKeyPanel(user);
     expect(screen.queryByRole('button', { name: /^Capotraste/ })).toBeNull();
     expect(
       screen.getByText(

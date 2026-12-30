@@ -1740,6 +1740,10 @@ export const ptBR = {
     writePersonal: 'Anotar para mim',
     editPersonal: 'Mudar minha anotação',
     savePersonal: 'Salvar anotação',
+    /** No modo músico, as que não são da função da pessoa ficam recolhidas. */
+    more: (count: number) => `Mais ${count}`,
+    moreLabel: (count: number) => (count === 1 ? 'Mais 1 anotação' : `Mais ${count} anotações`),
+    less: 'Ver menos',
   },
   setlist: {
     title: 'Repertório',
@@ -1956,6 +1960,8 @@ export const ptBR = {
       `Modo Baixo: a cifra está no tom que soa, ${key}. O capotraste na ${capo}ª casa é só do violão.`,
     showChords: 'Mostrar acordes',
     showChordDiagrams: 'Mostrar desenhos dos acordes',
+    /** A linha acima da cifra que abre e recolhe os desenhos. */
+    chordDiagrams: 'Desenhos dos acordes',
     showRiffs: 'Mostrar riffs e dedilhados',
     autoScroll: 'Rolagem automática',
     slowerScroll: 'Rolagem mais lenta',
@@ -1981,6 +1987,9 @@ export const ptBR = {
     rehearsalMode: 'Modo ensaio',
     focusMode: 'Modo foco',
     key: 'Tom',
+    /** O painel do botão "Tom". */
+    keyPanel: 'Tom e capotraste',
+    keyHint: 'Muda só a sua leitura.',
     personalKey: (eventKey: string) => `Tom pessoal (evento: ${eventKey})`,
     backToEventKey: 'Voltar ao tom do evento',
     openingSong: 'Abrindo a música',

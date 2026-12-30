@@ -45,6 +45,7 @@ for (const width of [360, 1440]) {
     await page.getByRole('button', { name: 'Anotar para mim' }).click();
     await page.getByLabel('Minha anotação').fill('nota longa no fim');
     await page.getByRole('button', { name: 'Salvar anotação' }).click();
+    await page.getByRole('button', { name: 'Mais 2 anotações' }).click();
     await expect(page.getByText('nota longa no fim')).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

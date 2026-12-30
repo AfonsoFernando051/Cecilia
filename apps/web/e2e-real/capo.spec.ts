@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { signUp, SONG } from './journeys';
 import { changeCapo } from './capo';
 import { check } from './accessible';
+import { openKeyPanel } from '../e2e/open-key-panel';
 
 test('keeps the chosen sound and capo across a playlist reload and playback', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -41,5 +42,7 @@ test('keeps the chosen sound and capo across a playlist reload and playback', as
   await page.getByRole('button', { name: 'Salvar ajuste' }).click();
   await expect(page.getByRole('button', { name: 'Tom e capotraste' })).toBeVisible();
   await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+  await expect(page.getByText('Capo 2', { exact: true })).toBeVisible();
+  await openKeyPanel(page);
   await expect(hint).toBeVisible();
 });

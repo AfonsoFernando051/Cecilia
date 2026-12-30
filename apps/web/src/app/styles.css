@@ -6,6 +6,9 @@
  * Design system do handoff. Os valores vêm de @missa/design-tokens (--mm-*), compartilhados
  * com o mobile; aqui eles são expostos com os nomes semânticos do shadcn/ui.
  */
+/* Celular deitado: pouca altura, muita largura. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
   --color-*: initial;
 }
@@ -675,15 +678,131 @@
     color: var(--mm-destructive);
   }
   /* Orientações da equipe (BR71): a da função da pessoa tem rótulo, filete mais largo e fundo. */
+  /* ---------- Palco do modo músico ---------- */
+  .stage-title {
+    font-size: clamp(1.375rem, 3vw, 1.75rem);
+  }
+  .stage-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    border-block-start: 1px solid var(--mm-border);
+    background: var(--mm-background);
+    padding: 0.625rem 0.75rem;
+  }
+  .stage-key,
+  .stage-scroll {
+    flex: 1;
+    min-width: 0;
+  }
+  .stage-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  @media (min-width: 48rem) {
+    .stage-key,
+    .stage-scroll {
+      flex: none;
+    }
+    .stage-key {
+      min-width: 7rem;
+    }
+  }
+  /* Painel que sobe da barra de baixo. */
+  .stage-sheet {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    display: grid;
+    gap: 0.875rem;
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+    border: 1px solid var(--mm-border);
+    border-radius: 1rem 1rem 0 0;
+    background: var(--mm-card);
+    padding: 1rem;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / 0.25);
+  }
+  @media (min-width: 48rem) {
+    .stage-sheet {
+      inset-inline: calc(50% - 14rem);
+      margin-block-end: 0.5rem;
+      border-radius: 1rem;
+    }
+  }
+  /* Painel que desce do cabeçalho. */
+  .stage-drop {
+    position: fixed;
+    inset-inline: 1rem;
+    top: 4rem;
+    z-index: 30;
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    border: 1px solid var(--mm-border);
+    border-radius: 1rem;
+    background: var(--mm-card);
+    padding: 1rem;
+    color: var(--mm-foreground);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+  }
+  @media (min-width: 48rem) {
+    .stage-drop {
+      position: absolute;
+      inset-inline: auto 0;
+      top: calc(100% + 0.5rem);
+      width: 22rem;
+    }
+  }
+  .stage-fold {
+    display: flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-end: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--mm-muted-foreground);
+  }
+  .stage-fold[aria-expanded='true'] svg {
+    rotate: 180deg;
+  }
+  /* Celular deitado: a barra vira uma coluna à direita, perto do polegar. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .stage:has(.stage-controls) {
+      padding-inline-end: 5.5rem;
+    }
+    .stage-controls {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-end: 0;
+      /* O painel do tom abre ao lado, por cima do cabeçalho. */
+      z-index: 21;
+      width: 5.5rem;
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--mm-border);
+      padding: 0.75rem;
+    }
+    .stage-key,
+    .stage-scroll {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+    .stage-sheet {
+      inset: 0 100% 0 auto;
+      align-content: start;
+      width: 22rem;
+      max-height: none;
+      margin: 0;
+      border-radius: 0;
+    }
+  }
   .team-note {
     padding-inline-start: 0.75rem;
     border-inline-start: 2px solid var(--mm-border);
     overflow-wrap: anywhere;
-  }
-  .team-note-own {
-    padding-block: 0.5rem;
-    border-inline-start: 4px solid var(--mm-primary);
-    background: var(--mm-card);
   }
   .notice {
     border: 1px solid var(--mm-border);
