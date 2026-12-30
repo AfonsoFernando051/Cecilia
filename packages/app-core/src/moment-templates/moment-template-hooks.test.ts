@@ -84,6 +84,36 @@ describe('useMomentTemplateForm (BR73)', () => {
     ]);
   });
 
+  it('chooses the moments of the mass among those of the rite', async () => {
+    const { result, mock } = await renderCoreHook(() => useMomentTemplateForm(null));
+    act(() => {
+      result.current.dispatch({ type: 'add-moment', momentName: 'Partilha' });
+      result.current.setType('mass');
+      result.current.setName('Missa de exemplo');
+    });
+    expect(result.current.draft.moments).toEqual([]);
+
+    act(() => result.current.dispatch({ type: 'add-moment', momentName: 'final' }));
+    act(() => result.current.dispatch({ type: 'remove-moment', momentName: 'final' }));
+    act(() => result.current.dispatch({ type: 'add-moment', momentName: 'final' }));
+    act(() => result.current.dispatch({ type: 'add-moment', momentName: 'entrance' }));
+    await act(() => result.current.submit());
+
+    expect(await mock.client.momentTemplates.list()).toMatchObject([
+      { type: 'mass', moments: ['entrance', 'final'] },
+    ]);
+  });
+
+  it('keeps the free names between a retreat and a wedding', async () => {
+    const { result } = await renderCoreHook(() => useMomentTemplateForm(null));
+    act(() => {
+      result.current.dispatch({ type: 'add-moment', momentName: 'Partilha' });
+      result.current.setType('wedding');
+    });
+
+    expect(result.current.draft.moments).toEqual(['Partilha']);
+  });
+
   it('refuses to write over a change made on another device', async () => {
     const rendered = await renderCoreHook(() => ({ list: useMomentTemplates() }));
     const { momentTemplates } = rendered.mock.client;

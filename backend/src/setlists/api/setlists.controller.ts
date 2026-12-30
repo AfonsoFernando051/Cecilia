@@ -5,6 +5,7 @@ import {
   MAX_CAPO,
   LITURGICAL_MOMENTS,
   MAX_DRAFT_MOMENTS,
+  MOMENT_TEMPLATE_TYPES,
   MOMENT_NAME_MAX_LENGTH,
   normalizeMomentName,
   NOTE_AUDIENCES,
@@ -73,6 +74,8 @@ const draftSchema = z.strictObject({
     ),
   // Ausente em clientes anteriores aos momentos vazios (BR75).
   moments: z.array(momentNameSchema).max(MAX_DRAFT_MOMENTS).optional(),
+  // Ausente em clientes anteriores ao ensaio com momentos; `null` o desfaz (BR76).
+  momentsType: z.enum(MOMENT_TEMPLATE_TYPES).nullable().optional(),
 });
 
 @Controller('events/:eventId/setlist')

@@ -8,12 +8,15 @@ import {
 } from '@missa/app-core';
 import {
   draftMoments,
+  LITURGICAL_MOMENTS,
+  liturgicalMomentsOf,
   MOMENT_NAME_MAX_LENGTH,
   MOMENT_TEMPLATE_TYPES,
   TEMPLATE_DESCRIPTION_MAX,
   TEMPLATE_NAME_MAX,
   type MomentTemplate,
   type MomentTemplateType,
+  type NamedMomentsEvent,
 } from '@missa/domain';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -21,6 +24,7 @@ import { useId, type FormEvent } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
+import { TagCheckboxes } from '../../components/tag-checkboxes';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
 import { MomentHeading } from '../setlists/moment-heading';
 
@@ -87,7 +91,11 @@ function TemplateForm({ template }: { template: MomentTemplate | null }) {
           value={form.description}
           onChange={(event) => form.setDescription(event.currentTarget.value)}
         />
-        <TemplateMoments form={form} />
+        {form.type === 'mass' ? (
+          <MassTemplateMoments form={form} />
+        ) : (
+          <TemplateMoments form={form} type={form.type} />
+        )}
         {form.failure !== null && <ErrorState error={form.failure} />}
         <Button type="submit" disabled={!form.canSave} className="justify-self-start">
           {form.pending
@@ -101,7 +109,30 @@ function TemplateForm({ template }: { template: MomentTemplate | null }) {
   );
 }
 
-function TemplateMoments({ form }: { form: ReturnType<typeof useMomentTemplateForm> }) {
+type TemplateFormController = ReturnType<typeof useMomentTemplateForm>;
+
+/** Os momentos do rito, para marcar; a ordem é a dele (BR73). */
+function MassTemplateMoments({ form }: { form: TemplateFormController }) {
+  const t = useMessages();
+  return (
+    <TagCheckboxes
+      legend={t.momentTemplates.moments}
+      hint={t.momentTemplates.chooseMoments}
+      options={LITURGICAL_MOMENTS}
+      labels={t.moments}
+      selected={liturgicalMomentsOf(form.draft.moments)}
+      onChange={form.chooseMoments}
+    />
+  );
+}
+
+function TemplateMoments({
+  form,
+  type,
+}: {
+  form: TemplateFormController;
+  type: NamedMomentsEvent;
+}) {
   const t = useMessages();
   const id = useId();
   const newMoment = useNewMoment(form);
@@ -130,7 +161,7 @@ function TemplateMoments({ form }: { form: ReturnType<typeof useMomentTemplateFo
       )}
       <TextField
         label={t.setlist.newMomentName}
-        placeholder={t.setlist.newMomentExample[form.type]}
+        placeholder={t.setlist.newMomentExample[type]}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={newMoment.name}
         error={newMoment.error}

@@ -1,5 +1,12 @@
-import type { NamedMomentsEvent } from '../events/song-scope';
-import { MOMENT_NAME_MAX_LENGTH, momentKey, normalizeMomentName } from '../setlists/moments';
+import { hasNamedMoments, type MomentsType } from '../events/song-scope';
+import type { EventType } from '../events/types';
+import { LITURGICAL_MOMENTS } from '../liturgy/types';
+import {
+  liturgicalMomentsOf,
+  MOMENT_NAME_MAX_LENGTH,
+  momentKey,
+  normalizeMomentName,
+} from '../setlists/moments';
 import { fail, ok, type Result } from '../shared/result';
 
 /** Limites do template (BR73); o servidor os aplica. */
@@ -10,15 +17,23 @@ export const TEMPLATES_PER_ACCOUNT_MAX = 50;
 
 /** Os tipos de evento que têm template. */
 export const MOMENT_TEMPLATE_TYPES = [
+  'mass',
   'retreat',
   'wedding',
-] as const satisfies readonly NamedMomentsEvent[];
+] as const satisfies readonly MomentsType[];
 export type MomentTemplateType = (typeof MOMENT_TEMPLATE_TYPES)[number];
+
+/** Os templates que um evento aceita: os do tipo dele e, no ensaio, todos (BR74). */
+export function templateTypesOf(type: EventType): readonly MomentTemplateType[] {
+  if (type === 'rehearsal') return MOMENT_TEMPLATE_TYPES;
+  return hasNamedMoments(type) ? [type] : [];
+}
 
 export interface MomentTemplateContent {
   readonly name: string;
   /** Vazia quando a pessoa não escreveu nada. */
   readonly description: string;
+  /** Nomes livres ou, no template de missa, os códigos dos momentos do rito. */
   readonly moments: readonly string[];
 }
 
@@ -41,6 +56,7 @@ const fits = (text: string, max: number) => text.length > 0 && text.length <= ma
 
 /** O conteúdo arrumado, ou por que ele não serve. */
 export function checkMomentTemplate(
+  type: MomentTemplateType,
   content: MomentTemplateContent,
 ): Result<MomentTemplateContent, MomentTemplateError> {
   const name = normalizeMomentName(content.name);
@@ -57,5 +73,8 @@ export function checkMomentTemplate(
   if (new Set(moments.map(momentKey)).size !== moments.length) {
     return fail('duplicate-template-moment');
   }
-  return ok({ name, description, moments });
+  if (type !== 'mass') return ok({ name, description, moments });
+  if (liturgicalMomentsOf(moments).length < moments.length) return fail('invalid-template-moments');
+  const inOrder = LITURGICAL_MOMENTS.filter((moment) => moments.includes(moment));
+  return ok({ name, description, moments: inOrder });
 }

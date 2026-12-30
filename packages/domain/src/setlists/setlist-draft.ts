@@ -1,11 +1,12 @@
+import type { MomentsType } from '../events/song-scope';
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
 import {
   draftMoments,
-  draftOfMoments,
   hasMoment,
   momentKey,
   normalizeMomentName,
+  withMoments,
   type MomentGroup,
 } from './moments';
 import { setTeamNote } from './team-notes';
@@ -21,10 +22,27 @@ export type SetlistDraftAction =
   | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }
   | { readonly type: 'add-to-named-moment'; readonly item: SetlistItem }
   /** Os momentos de um template, num repertório que ainda não tem nenhum (BR74). */
-  | { readonly type: 'apply-moments'; readonly moments: readonly string[] }
+  | {
+      readonly type: 'apply-moments';
+      /** O tipo dos momentos, no ensaio; `null` quando o evento já o decide. */
+      readonly momentsType: MomentsType | null;
+      readonly moments: readonly string[];
+    }
+  /** Volta à lista livre, com as músicas na ordem (BR76). */
+  | { readonly type: 'clear-moments' }
+  /** Para o fim de um momento de nome livre que já existe, ou para nenhum. */
+  | {
+      readonly type: 'move-to-moment';
+      readonly itemKey: string;
+      readonly momentName: string | null;
+    }
   | { readonly type: 'add-moment'; readonly momentName: string }
-  /** Leva junto as músicas do momento. */
-  | { readonly type: 'remove-moment'; readonly momentName: string }
+  /** Leva junto as músicas do momento, a menos que elas fiquem sem momento. */
+  | {
+      readonly type: 'remove-moment';
+      readonly momentName: string;
+      readonly keepSongs?: boolean;
+    }
   | { readonly type: 'move-moment'; readonly momentName: string; readonly offset: -1 | 1 }
   | { readonly type: 'rename-moment'; readonly from: string; readonly to: string }
   | { readonly type: 'remove'; readonly itemKey: string }
@@ -112,7 +130,8 @@ function addToNamedMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft 
   const typed = normalizeMomentName(item.momentName ?? '');
   if (!typed) return draft;
   const isTarget = isNamed(typed);
-  return draftOfMoments(
+  return withMoments(
+    draft,
     draftMoments(addMoment(draft, typed)).map((group) =>
       isTarget(group)
         ? { ...group, items: [...group.items, { ...item, momentName: group.momentName }] }
@@ -125,19 +144,63 @@ function addToNamedMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft 
 function addMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
   const name = normalizeMomentName(momentName);
   if (!name || hasMoment(draft, name)) return draft;
-  return draftOfMoments([...draftMoments(draft), { momentName: name, items: [] }]);
+  return withMoments(draft, [...draftMoments(draft), { momentName: name, items: [] }]);
 }
+
+const withoutMoment = (item: SetlistItem): SetlistItem => ({
+  ...item,
+  moment: null,
+  momentName: null,
+});
 
 /** As músicas que já existiam ficam depois dos momentos, em "Sem momento". */
-function applyMoments(draft: SetlistDraft, moments: readonly string[]): SetlistDraft {
+function applyMoments(
+  draft: SetlistDraft,
+  moments: readonly string[],
+  momentsType: MomentsType | null,
+): SetlistDraft {
   if (draftMoments(draft).some((group) => group.momentName !== null)) return draft;
-  return { items: draft.items, moments };
+  const items = draft.items.map(withoutMoment);
+  return { items, moments, ...(momentsType ? { momentsType } : {}) };
 }
 
-function removeMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
-  if (!hasMoment(draft, momentName)) return draft;
+/** Junta as músicas ao grupo sem momento, que fica no fim. */
+function appendLoose(
+  groups: readonly MomentGroup[],
+  loose: readonly SetlistItem[],
+): readonly MomentGroup[] {
+  const named = groups.filter((group) => group.momentName !== null);
+  const already = groups.filter((group) => group.momentName === null).flatMap(({ items }) => items);
+  return [...named, { momentName: null, items: [...already, ...loose.map(withoutMoment)] }];
+}
+
+function removeMoment(draft: SetlistDraft, momentName: string, keepSongs = false): SetlistDraft {
+  const groups = draftMoments(draft);
   const isTarget = isNamed(momentName);
-  return draftOfMoments(draftMoments(draft).filter((group) => !isTarget(group)));
+  const target = groups.find(isTarget);
+  if (!target) return draft;
+  const others = groups.filter((group) => !isTarget(group));
+  return withMoments(draft, keepSongs ? appendLoose(others, target.items) : others);
+}
+
+function moveToMoment(
+  draft: SetlistDraft,
+  itemKey: string,
+  momentName: string | null,
+): SetlistDraft {
+  const moving = draft.items.find((item) => item.itemKey === itemKey);
+  if (!moving || (momentName !== null && !hasMoment(draft, momentName))) return draft;
+  const rest = draftMoments(removeItem(draft, itemKey));
+  if (momentName === null) return withMoments(draft, appendLoose(rest, [moving]));
+  const isTarget = isNamed(momentName);
+  return withMoments(
+    draft,
+    rest.map((group) =>
+      isTarget(group)
+        ? { ...group, items: [...group.items, { ...moving, momentName: group.momentName }] }
+        : group,
+    ),
+  );
 }
 
 function moveMoment(draft: SetlistDraft, momentName: string, offset: -1 | 1): SetlistDraft {
@@ -148,7 +211,7 @@ function moveMoment(draft: SetlistDraft, momentName: string, offset: -1 | 1): Se
   if (!moving || to < 0 || to >= groups.length) return draft;
   groups.splice(from, 1);
   groups.splice(to, 0, moving);
-  return draftOfMoments(groups);
+  return withMoments(draft, groups);
 }
 
 /** Recusa nome vazio ou de outro momento, que juntaria os dois. */
@@ -157,7 +220,8 @@ function renameMoment(draft: SetlistDraft, from: string, to: string): SetlistDra
   const taken = momentKey(name) !== momentKey(from) && hasMoment(draft, name);
   if (!name || taken) return draft;
   const isTarget = isNamed(from);
-  return draftOfMoments(
+  return withMoments(
+    draft,
     draftMoments(draft).map((group) =>
       isTarget(group)
         ? { momentName: name, items: group.items.map((item) => ({ ...item, momentName: name })) }
@@ -169,7 +233,8 @@ function renameMoment(draft: SetlistDraft, from: string, to: string): SetlistDra
 /** O momento continua no rascunho sem a última música (BR75). */
 function removeItem(draft: SetlistDraft, itemKey: string): SetlistDraft {
   if (!draft.items.some((item) => item.itemKey === itemKey)) return draft;
-  return draftOfMoments(
+  return withMoments(
+    draft,
     draftMoments(draft)
       .map((group) => ({
         ...group,
@@ -198,11 +263,15 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
     case 'add-to-named-moment':
       return addToNamedMoment(draft, action.item);
     case 'apply-moments':
-      return applyMoments(draft, action.moments);
+      return applyMoments(draft, action.moments, action.momentsType);
+    case 'clear-moments':
+      return { items: draft.items.map(withoutMoment) };
+    case 'move-to-moment':
+      return moveToMoment(draft, action.itemKey, action.momentName);
     case 'add-moment':
       return addMoment(draft, action.momentName);
     case 'remove-moment':
-      return removeMoment(draft, action.momentName);
+      return removeMoment(draft, action.momentName, action.keepSongs);
     case 'move-moment':
       return moveMoment(draft, action.momentName, action.offset);
     case 'rename-moment':
@@ -248,6 +317,7 @@ export function publishRevision(input: PublishInput): Result<SetlistRevision, 'e
       id: input.id,
       number: (input.previous?.number ?? 0) + 1,
       items,
+      ...(input.draft.momentsType ? { momentsType: input.draft.momentsType } : {}),
       publishedAt: input.publishedAt,
       publishedBy: input.publishedBy,
     }),
@@ -276,6 +346,7 @@ export function hasUnpublishedChanges(
   published: SetlistRevision | null,
 ): boolean {
   if (!published) return true;
+  if ((draft.momentsType ?? null) !== (published.momentsType ?? null)) return true;
   if (draft.items.length !== published.items.length) return true;
   return draft.items.some((item, index) => !sameItem(item, published.items[index]));
 }

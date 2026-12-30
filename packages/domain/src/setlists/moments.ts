@@ -1,6 +1,6 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { normalizeSearchText } from '../catalog/search';
-import { hasNamedMoments } from '../events/song-scope';
+import { hasNamedMoments, type MomentsType } from '../events/song-scope';
 import type { EventType } from '../events/types';
 import type { SetlistDraft, SetlistItem } from './types';
 
@@ -14,7 +14,23 @@ export const normalizeMomentName = (name: string) => name.trim().replace(/\s+/g,
 export const momentKey = (name: string | null) =>
   name === null ? null : normalizeSearchText(normalizeMomentName(name));
 
+/** Os momentos do repertório: os do tipo do evento ou, no ensaio, os escolhidos (BR76). */
+export function momentsTypeOf(
+  type: EventType,
+  { momentsType }: Pick<SetlistDraft, 'momentsType'>,
+): MomentsType | null {
+  if (type === 'rehearsal') return momentsType ?? null;
+  return type === 'mass' || hasNamedMoments(type) ? type : null;
+}
+
+const isLiturgicalMoment = (name: string): name is LiturgicalMoment =>
+  LITURGICAL_MOMENTS.some((moment) => moment === name);
+
+export const liturgicalMomentsOf = (moments: readonly string[] = []): LiturgicalMoment[] =>
+  moments.filter(isLiturgicalMoment);
+
 export interface MomentGroup {
+  /** `null`: sem momento. Num ensaio com momentos da missa, o código do momento do rito. */
   readonly momentName: string | null;
   readonly items: readonly SetlistItem[];
 }
@@ -38,6 +54,11 @@ const indexOfMoment = (groups: readonly MomentGroup[], name: string) =>
  * antecede em `moments`. A ordem das músicas é a dos itens, mesmo que as duas listas discordem.
  */
 export function draftMoments(draft: SetlistDraft): MomentGroup[] {
+  if (draft.momentsType === 'mass') {
+    return groupByMassMoment(draft.items, liturgicalMomentsOf(draft.moments)).map(
+      ({ moment, items }) => ({ momentName: moment, items }),
+    );
+  }
   const groups = groupByMoment(draft.items);
   let previous: string | null = null;
   for (const name of draft.moments ?? []) {
@@ -50,15 +71,19 @@ export function draftMoments(draft: SetlistDraft): MomentGroup[] {
   return groups;
 }
 
-/** O rascunho que mostra os momentos dados, na ordem deles. */
-export function draftOfMoments(groups: readonly MomentGroup[]): SetlistDraft {
+/** O rascunho com os momentos dados, na ordem deles. Sem nenhum, volta a ser uma lista livre. */
+export function withMoments(
+  { momentsType }: Pick<SetlistDraft, 'momentsType'>,
+  groups: readonly MomentGroup[],
+): SetlistDraft {
   const items = groups.flatMap((group) => group.items);
   const moments = groups.flatMap((group) => group.momentName ?? []);
-  return moments.length > 0 ? { items, moments } : { items };
+  if (moments.length === 0) return { items };
+  return { items, moments, ...(momentsType ? { momentsType } : {}) };
 }
 
 /** Lista todos os momentos, também os que só aparecem nas músicas. */
-export const tidyMoments = (draft: SetlistDraft) => draftOfMoments(draftMoments(draft));
+export const tidyMoments = (draft: SetlistDraft) => withMoments(draft, draftMoments(draft));
 
 /** Os momentos ainda sem música: ficam no rascunho e não são publicados (BR75). */
 export const emptyMoments = (draft: SetlistDraft): string[] =>
@@ -74,11 +99,12 @@ export const hasMoment = (draft: SetlistDraft, name: string) =>
  * tinha. O momento que perdeu as músicas nesse cliente não volta: nele, a pessoa o viu sumir.
  */
 export function keepEmptyMoments(saved: SetlistDraft, items: readonly SetlistItem[]): SetlistDraft {
+  const { momentsType } = saved;
   const empty = emptyMoments(saved);
   const moments = (saved.moments ?? []).filter(
-    (name) => empty.includes(name) || hasMoment({ items }, name),
+    (name) => empty.includes(name) || hasMoment({ items, momentsType }, name),
   );
-  return tidyMoments({ items, moments });
+  return tidyMoments({ items, moments, momentsType });
 }
 
 export interface MassMomentGroup {
@@ -116,22 +142,33 @@ export function momentTitle(
   return item.momentName ?? (item.moment ? names[item.moment] : null);
 }
 
-type MomentNameError = 'moment-name-not-allowed' | 'liturgical-moment-not-allowed' | 'split-moment';
+type MomentNameError =
+  | 'moment-name-not-allowed'
+  | 'liturgical-moment-not-allowed'
+  | 'split-moment'
+  | 'unknown-moment'
+  | 'moments-type-not-allowed';
 
 const isUnique = (names: readonly string[]) => new Set(names).size === names.length;
 
 /** Nomes livres são do retiro e do casamento, que não usam os momentos da missa (ADR-025, BR63). */
-export function checkMomentNames(
-  type: EventType,
-  { items, moments = [] }: SetlistDraft,
-): MomentNameError | null {
-  if (!hasNamedMoments(type)) {
-    return moments.length > 0 || items.some((item) => item.momentName !== null)
-      ? 'moment-name-not-allowed'
-      : null;
-  }
+function checkNamed({ items, moments = [] }: SetlistDraft): MomentNameError | null {
   if (items.some((item) => item.moment !== null)) return 'liturgical-moment-not-allowed';
   const ofSongs = groupByMoment(items).flatMap((group) => momentKey(group.momentName) ?? []);
   const listed = moments.flatMap((name) => momentKey(name) ?? []);
   return isUnique(ofSongs) && isUnique(listed) ? null : 'split-moment';
+}
+
+/** Os momentos do repertório servem ao tipo do evento e, no ensaio, ao tipo escolhido (BR76). */
+export function checkMomentNames(type: EventType, draft: SetlistDraft): MomentNameError | null {
+  const { items, moments = [] } = draft;
+  if (draft.momentsType && type !== 'rehearsal') return 'moments-type-not-allowed';
+  const chosen = momentsTypeOf(type, draft);
+  if (chosen === 'retreat' || chosen === 'wedding') return checkNamed(draft);
+  if (items.some((item) => item.momentName !== null)) return 'moment-name-not-allowed';
+  if (type !== 'rehearsal' || chosen === null) {
+    return moments.length > 0 ? 'moment-name-not-allowed' : null;
+  }
+  if (!moments.every(isLiturgicalMoment)) return 'unknown-moment';
+  return isUnique(moments) ? null : 'split-moment';
 }

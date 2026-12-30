@@ -1,3 +1,4 @@
+import type { MomentsType } from '../events/song-scope';
 import type { LiturgicalMoment } from '../liturgy/types';
 import type { RosterFunction } from '../rosters/roster';
 
@@ -29,10 +30,13 @@ export interface SetlistItem {
 export interface SetlistDraft {
   readonly items: readonly SetlistItem[];
   /**
-   * Os momentos de nome livre, na ordem, com os que ainda não têm música (BR75). Ausente quando não
-   * há nenhum e em respostas de servidores anteriores; lê-se com `draftMoments`.
+   * Os momentos, na ordem, com os que ainda não têm música (BR75): nomes livres ou, num ensaio com
+   * momentos da missa, os códigos do rito. Ausente quando não há nenhum e em respostas de servidores
+   * anteriores; lê-se com `draftMoments`.
    */
   readonly moments?: readonly string[] | undefined;
+  /** Só no ensaio (BR76): nos outros eventos, o tipo do evento decide. `momentsTypeOf` o lê. */
+  readonly momentsType?: MomentsType | null | undefined;
 }
 
 /** Revisão publicada e imutável (BR10). */
@@ -40,6 +44,8 @@ export interface SetlistRevision {
   readonly id: string;
   readonly number: number;
   readonly items: readonly SetlistItem[];
+  /** Num ensaio com momentos (BR76). */
+  readonly momentsType?: MomentsType | undefined;
   readonly publishedAt: string;
   readonly publishedBy: string;
 }

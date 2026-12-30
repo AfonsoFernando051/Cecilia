@@ -73,6 +73,24 @@ describe('MomentTemplateScreen (BR73)', () => {
     );
   });
 
+  it('marks the moments of a mass, in the order of the rite', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<MomentTemplateScreen templateId={null} />);
+    await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Missa');
+    await user.type(screen.getByLabelText('Nome do template'), 'Missa de exemplo');
+    expect(screen.queryByLabelText('Nome do novo momento')).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Final' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Entrada' }));
+    await user.click(screen.getByRole('button', { name: 'Criar template' }));
+
+    await waitFor(async () =>
+      expect(await mock.client.momentTemplates.list()).toMatchObject([
+        { type: 'mass', moments: ['entrance', 'final'] },
+      ]),
+    );
+  });
+
   it('edits one that exists, without changing its type', async () => {
     const user = userEvent.setup();
     let id = '';

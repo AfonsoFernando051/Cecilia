@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 
-const HAS_CONTENT = `(EXISTS (SELECT 1 FROM setlist_draft_items i WHERE i.event_id = s.event_id)
+// Os momentos ainda sem música já são trabalho de alguém (BR76).
+const HAS_CONTENT = `(cardinality(s.draft_moments) > 0
+  OR EXISTS (SELECT 1 FROM setlist_draft_items i WHERE i.event_id = s.event_id)
   OR EXISTS (SELECT 1 FROM setlist_revisions r WHERE r.event_id = s.event_id))`;
 
 /**

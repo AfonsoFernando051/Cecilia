@@ -59,6 +59,15 @@ describe('the moment templates of an account (BR73)', () => {
     expect(await list(ana.token)).toEqual([]);
   });
 
+  it('keeps a template of mass moments in the order of the rite', async () => {
+    const ana = await account();
+
+    const response = await create(ana.token, { type: 'mass', moments: ['final', 'entrance'] });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ type: 'mass', moments: ['entrance', 'final'] });
+  });
+
   it('is out of reach for other accounts and for who has none', async () => {
     const [ana, bruno] = [await account(), await account()];
     const template = await created(ana.token);
@@ -75,7 +84,8 @@ describe('the moment templates of an account (BR73)', () => {
   });
 
   it.each([
-    ['a type without free moments', { type: 'mass' }],
+    ['a type without templates', { type: 'novena' }],
+    ['a mass template with a moment outside the rite', { type: 'mass' }],
     ['a blank name', { name: ' ' }],
     ['no moments', { moments: [] }],
     ['repeated moments', { moments: ['Momento', 'momento '] }],

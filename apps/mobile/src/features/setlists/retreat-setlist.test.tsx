@@ -87,6 +87,23 @@ describe('SetlistSection of a retreat', () => {
     ]);
   });
 
+  it('moves a song to another moment or to none (BR74)', async () => {
+    await openRetreat();
+    await addMoment('Acolhida', 'Presença');
+    await addMoment('Envio', 'Envio');
+    const change = async (to: string) => {
+      await press('Mais ações de Presença');
+      await press('Mudar momento de Presença');
+      await fireEvent.press(await screen.findByRole('radio', { name: to }));
+    };
+
+    await change('Envio');
+    expect(songsOf('Envio')).toEqual(['Envio', 'Presença']);
+
+    await change('Sem momento');
+    expect(songsOf('Sem momento')).toEqual(['Presença']);
+  });
+
   it('reorders whole moments and renames one, refusing a name in use', async () => {
     await openRetreat();
     await addMoment('Acolhida', 'Presença');
@@ -148,9 +165,21 @@ describe('SetlistSection with moments still without songs (BR75)', () => {
     expect(moments()).toEqual(['Acolhida']);
 
     await press('Remover o momento Acolhida');
-    expect(screen.getByText('A música dele também sai do repertório.')).toBeTruthy();
-    await press('Remover');
+    expect(screen.getByText(/tem 1 música\. O que fazer com ela/)).toBeTruthy();
+    await press('Remover também a música');
     expect(screen.queryByTestId('moment-title')).toBeNull();
+  });
+
+  it('can keep the songs of a removed moment', async () => {
+    await openRetreat();
+    await addMoment('Acolhida', 'Presença');
+    await addEmpty('Envio');
+
+    await press('Remover o momento Acolhida');
+    await press('Manter em "Sem momento"');
+
+    expect(moments()).toEqual(['Envio', 'Sem momento']);
+    expect(songsOf('Sem momento')).toEqual(['Presença']);
   });
 
   it('says which moments stay out when publishing', async () => {

@@ -1,6 +1,11 @@
 'use client';
 
-import { useMessages, useMomentTemplateActions, useMomentTemplates } from '@missa/app-core';
+import {
+  momentLabel,
+  useMessages,
+  useMomentTemplateActions,
+  useMomentTemplates,
+} from '@missa/app-core';
 import type { MomentTemplate } from '@missa/domain';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/page-header';
@@ -76,7 +81,9 @@ function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) 
           {`${t.eventTypes[type]} · ${t.momentTemplates.momentCount(moments.length)}`}
         </span>
         {description && <span className="text-sm wrap-anywhere">{description}</span>}
-        <span className="text-sm wrap-anywhere text-muted-foreground">{moments.join(' · ')}</span>
+        <span className="text-sm wrap-anywhere text-muted-foreground">
+          {moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}
+        </span>
       </div>
       <div className="flex gap-1">
         <ButtonLink

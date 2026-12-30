@@ -49,4 +49,18 @@ describe('the moment templates of the simulated server (BR73)', () => {
       message: 'template-limit',
     });
   });
+
+  it('gives its moments to a rehearsal, and publishes the kind of moments (BR76)', async () => {
+    const { setlists } = mock.client;
+    const { rehearsal } = MOCK_IDS.events;
+    const { draftVersion } = await setlists.get(rehearsal);
+    const draft = { items: [], momentsType: 'mass', moments: ['final', 'entrance'] } as const;
+
+    const saved = await setlists.saveDraft(rehearsal, draft, draftVersion);
+
+    expect(saved.draft).toEqual({ ...draft, moments: ['entrance', 'final'] });
+    await expect(
+      setlists.saveDraft(rehearsal, { ...draft, moments: ['Entrada'] }, draftVersion + 1),
+    ).rejects.toMatchObject({ message: 'unknown-moment' });
+  });
 });

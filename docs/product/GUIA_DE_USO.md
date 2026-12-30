@@ -33,7 +33,7 @@ No repertório publicado, toque no título de uma música para abrir o modo mús
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
 | Retiro | Informe o término e dê nomes aos momentos conforme a programação. "Adicionar momento" monta a estrutura antes de escolher as músicas; o momento vazio fica só no rascunho. |
 | Casamento | Dê nomes aos momentos da cerimônia, como a entrada da noiva e as alianças, e escolha as músicas de cada um, na hora ou depois. O momento vazio fica só no rascunho. |
-| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
+| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. No ensaio, dá para dividir em momentos com um template. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
 
 ### Repetir datas ou copiar a lista?
 
@@ -62,10 +62,13 @@ Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. C
 
 ## Use templates de momentos
 
-Um template é uma lista de momentos para começar o repertório de um retiro ou de um casamento. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê.
+Um template é uma lista de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê.
 
 - **No evento sem momentos,** toque em **Começar com um template** e escolha um. Ajuste o que quiser e salve o rascunho.
 - **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
+
+- **No ensaio,** servem os templates de missa, retiro e casamento. O de missa usa os momentos do rito. Para voltar à lista única, toque em **Tirar a divisão em momentos**: as músicas ficam.
+- **Para passar uma música a outro momento,** use **Mudar momento**, nas reticências dela.
 
 Mudar ou excluir o template depois não altera os eventos que já o usaram.
 

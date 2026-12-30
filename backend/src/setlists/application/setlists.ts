@@ -66,7 +66,10 @@ export class Setlists {
     });
   }
 
-  /** Sem `moments`, quem grava é um cliente que não conhece os momentos vazios: eles ficam (BR75). */
+  /**
+   * Sem `moments` ou `momentsType`, quem grava é um cliente que não os conhece: vale o que o
+   * rascunho já tinha (BR75, BR76).
+   */
   async saveDraft(
     userId: string,
     eventId: string,
@@ -76,8 +79,6 @@ export class Setlists {
     const { setlists, transactions } = this.deps;
     await transactions.run(async () => {
       const event = await this.permitted(userId, eventId, 'manage_setlists');
-      const misplaced = checkMomentNames(event.type, draft);
-      if (misplaced) throw new ApplicationError('invalid', misplaced);
       if (ifMatch === undefined) {
         throw new ApplicationError('precondition-required', 'precondition-required');
       }
@@ -87,11 +88,16 @@ export class Setlists {
         throw new ApplicationError('precondition-failed', 'stale-draft');
       }
       const saved = await setlists.draft(setlistId);
+      const { momentsType = saved.momentsType, moments } = draft;
+      const misplaced = checkMomentNames(event.type, { ...draft, momentsType });
+      if (misplaced) throw new ApplicationError('invalid', misplaced);
       await this.requireUsable(draft.items, saved.items);
       const items = keepUnsentNotes(draft.items, saved.items);
       await setlists.replaceDraft(
         setlistId,
-        draft.moments ? tidyMoments({ ...draft, items }) : keepEmptyMoments(saved, items),
+        moments
+          ? tidyMoments({ items, moments, momentsType })
+          : keepEmptyMoments({ ...saved, momentsType }, items),
       );
     });
     return this.state(userId, eventId);

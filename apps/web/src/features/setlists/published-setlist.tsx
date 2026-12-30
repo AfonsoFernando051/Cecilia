@@ -102,7 +102,8 @@ export function PublishedSetlist({
 }) {
   const t = useMessages();
   const lookup = useSongDetails(revision.items.map((item) => item.songId));
-  if (eventType === 'mass') {
+  // O ensaio com momentos da missa se lê como a missa (BR76).
+  if (eventType === 'mass' || revision.momentsType === 'mass') {
     const groups = groupByMassMoment(revision.items, []);
     let next = 1;
     return (

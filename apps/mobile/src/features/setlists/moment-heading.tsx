@@ -23,10 +23,6 @@ export function MomentHeading({ momentName, songs, isFirst, isLast, editor }: Mo
   const t = useMessages();
   const { spacing } = useTheme();
   const [renaming, setRenaming] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const remove = () => {
-    if (momentName !== null) editor.dispatch({ type: 'remove-moment', momentName });
-  };
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
@@ -58,12 +54,12 @@ export function MomentHeading({ momentName, songs, isFirst, isLast, editor }: Mo
               disabled={isLast}
               onPress={() => editor.dispatch({ type: 'move-moment', momentName, offset: 1 })}
             />
-            <Button
-              label={t.setlist.removeMoment(momentName)}
-              variant="outline"
-              icon={Trash2}
-              iconOnly
-              onPress={() => (songs === 0 ? remove() : setRemoving(true))}
+            <RemoveMoment
+              name={momentName}
+              songs={songs}
+              onRemove={(keepSongs) =>
+                editor.dispatch({ type: 'remove-moment', momentName, keepSongs })
+              }
             />
           </>
         )}
@@ -71,15 +67,42 @@ export function MomentHeading({ momentName, songs, isFirst, isLast, editor }: Mo
       {renaming && momentName !== null && (
         <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
       )}
-      {/* Com músicas, pergunta antes: elas saem junto com o momento. */}
-      {removing && momentName !== null && (
+    </>
+  );
+}
+
+/** Com músicas, pergunta antes se elas ficam sem momento ou saem junto (BR74). */
+export function RemoveMoment({
+  name,
+  songs,
+  onRemove,
+}: {
+  /** Como aparece na tela. */
+  name: string;
+  songs: number;
+  onRemove: (keepSongs: boolean) => void;
+}) {
+  const t = useMessages();
+  const [asking, setAsking] = useState(false);
+  const label = t.setlist.removeMoment(name);
+  return (
+    <>
+      <Button
+        label={label}
+        variant="outline"
+        icon={Trash2}
+        iconOnly
+        onPress={() => (songs === 0 ? onRemove(false) : setAsking(true))}
+      />
+      {asking && (
         <ConfirmDialog
-          title={t.setlist.removeMoment(momentName)}
+          title={label}
           message={t.setlist.removeMomentSongs(songs)}
-          confirmLabel={t.setlist.actions.remove}
+          alternative={{ label: t.setlist.keepSongs, onPress: () => onRemove(true) }}
+          confirmLabel={t.setlist.removeSongsToo(songs)}
           confirmVariant="destructive"
-          onConfirm={remove}
-          onClose={() => setRemoving(false)}
+          onConfirm={() => onRemove(false)}
+          onClose={() => setAsking(false)}
         />
       )}
     </>

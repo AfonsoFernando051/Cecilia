@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   readonly confirmLabel: string;
   readonly confirmVariant?: ButtonVariant;
   readonly onConfirm: () => void;
+  /** Outra saída, ao lado da confirmação. */
+  readonly alternative?: { readonly label: string; readonly onPress: () => void };
   readonly onClose: () => void;
 }
 
@@ -18,6 +20,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const t = useMessages();
   const { colors, spacing, radius } = useTheme();
+  const { alternative } = props;
   return (
     <Modal transparent animationType="fade" onRequestClose={props.onClose}>
       <View
@@ -39,6 +42,15 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         >
           <Heading>{props.title}</Heading>
           <Body>{props.message}</Body>
+          {alternative && (
+            <Button
+              label={alternative.label}
+              onPress={() => {
+                props.onClose();
+                alternative.onPress();
+              }}
+            />
+          )}
           <Button
             label={props.confirmLabel}
             variant={props.confirmVariant}

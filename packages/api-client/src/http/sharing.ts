@@ -12,6 +12,7 @@ import {
   nullable,
   oneOf,
   record,
+  optionalMomentsType,
   text,
 } from './responses';
 import { parseLinks, parseMoment } from './songs';
@@ -41,6 +42,7 @@ function parseShared(value: unknown): SharedSetlistDto {
     },
     revision: integer(shared.revision),
     publishedAt: instant(shared.publishedAt),
+    ...optionalMomentsType(shared),
     items: listOf((entry) => {
       const item = record(entry);
       return {

@@ -124,7 +124,7 @@ export const ptBRManual: {
         },
         {
           title: 'Começar com um template',
-          text: 'Para não digitar os mesmos momentos a cada retiro ou casamento, guarde-os em “Templates de momentos”, no Perfil, ou toque em “Salvar momentos como template” no repertório de um evento. No próximo, toque em “Começar com um template” e ajuste o que quiser. Só você vê os seus.',
+          text: 'Para não digitar os mesmos momentos a cada retiro ou casamento, ou para dividir um ensaio como a missa, guarde-os em “Templates de momentos”, no Perfil, ou toque em “Salvar momentos como template” no repertório de um evento. No próximo, toque em “Começar com um template” e ajuste o que quiser. No ensaio, “Tirar a divisão em momentos” volta à lista única, com as músicas. Só você vê os seus templates.',
         },
         {
           title: 'Finalizar ou cancelar',

@@ -1157,7 +1157,7 @@ export const ptBR = {
     /** As duas partes da tela na web: o que acompanha a pessoa e o que fica no aparelho. */
     yourAccount: 'Sua conta',
     yourLists: 'Suas listas',
-    momentTemplatesDetail: 'Listas prontas para retiro e casamento',
+    momentTemplatesDetail: 'Listas prontas para retiro, casamento e ensaio',
     thisDevice: 'Neste aparelho',
     platformRoles: {
       title: 'Papéis na Cecília',
@@ -1874,8 +1874,15 @@ export const ptBR = {
     removeMoment: (moment: string) => `Remover o momento ${moment}`,
     removeMomentSongs: (count: number) =>
       count === 1
-        ? 'A música dele também sai do repertório.'
-        : `As ${count} músicas dele também saem do repertório.`,
+        ? 'Este momento tem 1 música. O que fazer com ela?'
+        : `Este momento tem ${count} músicas. O que fazer com elas?`,
+    keepSongs: 'Manter em "Sem momento"',
+    removeSongsToo: (count: number) =>
+      count === 1 ? 'Remover também a música' : 'Remover também as músicas',
+    /** Ensaio com momentos (BR76). */
+    clearMoments: 'Tirar a divisão em momentos',
+    clearMomentsQuestion: 'Os momentos saem, e as músicas ficam na mesma ordem, numa lista só.',
+    massMomentToAdd: 'Momento da missa',
     momentsLeftOut: (moments: readonly string[]) =>
       `Sem música, ${moments.length === 1 ? 'não será publicado' : 'não serão publicados'}: ${moments.join(', ')}.`,
     songsOf: (moment: string) => `Músicas de ${moment}`,
@@ -2860,7 +2867,7 @@ export const ptBR = {
   momentTemplates: {
     title: 'Templates de momentos',
     intro:
-      'Listas de momentos para começar o repertório de um retiro ou de um casamento. Só você vê os seus.',
+      'Listas de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Só você vê os seus.',
     loading: 'Carregando os templates',
     listLabel: 'Seus templates',
     emptyTitle: 'Nenhum template ainda',
@@ -2880,7 +2887,7 @@ export const ptBR = {
     removeQuestion: (name: string) =>
       `Excluir "${name}"? Os eventos que já o usaram continuam como estão.`,
     typeLabel: 'Tipo de evento',
-    typeHint: 'O tipo não muda depois de criado.',
+    typeHint: 'O tipo não muda depois de criado. O de missa serve para ensaios.',
     nameLabel: 'Nome do template',
     namePlaceholder: 'Ex.: Retiro de um dia',
     descriptionLabel: 'Descrição (opcional)',
@@ -2893,6 +2900,8 @@ export const ptBR = {
     /** No repertório do evento. */
     start: 'Começar com um template',
     startHint: 'Os momentos são copiados. Depois, você adiciona, renomeia ou remove o que quiser.',
+    none: 'Você ainda não tem templates.',
+    chooseMoments: 'Marque os momentos da missa. Eles seguem a ordem do rito.',
     noneForType: (type: string) => `Você ainda não tem template de ${type}.`,
     use: 'Usar template',
     useNamed: (name: string) => `Usar template ${name}`,

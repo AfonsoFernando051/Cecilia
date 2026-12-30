@@ -63,10 +63,13 @@ const dayBefore = (date: string) =>
 const dateOf = (event: MinistryEvent) => localDateOf(event.startsAt, ZONE);
 
 /** Ministério com a coordenação, um músico e a missa semanal já criada. */
-async function weeklyMass() {
+async function weeklyMass(type: 'mass' | 'rehearsal' = 'mass') {
   const context = await ministryWith('Músicos');
   const { admin, ministry } = context;
-  const { recurrence, firstOccurrence } = await created(admin.token, ministry.id, recurring);
+  const { recurrence, firstOccurrence } = await created(admin.token, ministry.id, {
+    ...recurring,
+    type,
+  });
   const occurrences = await occurrencesOf(admin.token, ministry.id, recurrence.id);
   const nth = (index: number) => {
     const found = occurrences[index];
@@ -302,6 +305,22 @@ describe('ending a recurrence (BR43)', () => {
     expect((await change(admin.token, ended.recurrence, { fromDate: start.date })).status).toBe(
       409,
     );
+  });
+
+  it('keeps the rehearsal already divided in moments, even without songs (BR76)', async () => {
+    const { admin, ministry, recurrence, nth } = await weeklyMass('rehearsal');
+    const divided = await api.request(`/events/${nth(3).id}/setlist/draft`, admin.token, {
+      method: 'PUT',
+      body: { items: [], moments: ['entrance'], momentsType: 'mass' },
+      headers: { 'if-match': '"1"' },
+    });
+    expect(divided.status).toBe(200);
+
+    await end(admin.token, recurrence, dateOf(nth(2)));
+
+    const kept = (await events(admin.token, ministry.id)).map(({ id }) => id);
+    expect(kept).toContain(nth(3).id);
+    expect(kept).not.toContain(nth(4).id);
   });
 });
 
