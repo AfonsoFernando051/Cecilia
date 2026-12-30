@@ -42,7 +42,7 @@ overrides:
   # GHSA-wp8c-jm64-5g84. Unifica o parser HTML do jsdom de testes na versão corrigida.
   'parse5@<8.1.1': 8.1.1
   'test-exclude@6': 7.0.2
-  # GHSA-c2rc-mfgr-7g6v e GHSA-ph72-6qx5-m2gq. Só o Jest e a cobertura de testes usam.
+  # GHSA-c2rc-mfgr-7g6v e GHSA-ph72-6qx5-m2gq. O Jest e as migrações do backend (node-pg-migrate) usam.
   'glob@<15.0.5': 15.0.5
   # GHSA-p9q2-3w37-w9wr. Só o ESLint e as ferramentas de teste e de build usam.
   'minimatch@10': 11.0.25
