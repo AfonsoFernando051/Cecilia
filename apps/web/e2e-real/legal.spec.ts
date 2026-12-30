@@ -13,7 +13,7 @@ for (const [path, title, detail] of [
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main).toContainText('Em vigor desde 28 de dezembro de 2026');
+    await expect(main).toContainText('Em vigor desde 29 de dezembro de 2026');
     await expect(main).toContainText('Fernando Afonso de Souza Dias');
     await expect(main).toContainText('13 anos ou mais');
     await expect(main.getByRole('link', { name: 'appcecilia2027@gmail.com' })).toHaveAttribute(

@@ -1,5 +1,11 @@
 import type { SetlistState } from '@missa/api-client';
-import { checkDraftItems, checkMomentNames, publishRevision, seriesIdOf } from '@missa/domain';
+import {
+  checkDraftItems,
+  checkMomentNames,
+  keepUnsentNotes,
+  publishRevision,
+  seriesIdOf,
+} from '@missa/domain';
 import type { Capability, MinistryEvent, SetlistItem } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
@@ -77,8 +83,9 @@ export class Setlists {
       if (ifMatch !== etagOf(version)) {
         throw new ApplicationError('precondition-failed', 'stale-draft');
       }
-      await this.requireUsable(items, await setlists.draftItems(setlistId));
-      await setlists.replaceDraft(setlistId, items);
+      const saved = await setlists.draftItems(setlistId);
+      await this.requireUsable(items, saved);
+      await setlists.replaceDraft(setlistId, keepUnsentNotes(items, saved));
     });
     return this.state(userId, eventId);
   }

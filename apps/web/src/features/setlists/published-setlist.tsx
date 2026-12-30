@@ -10,6 +10,7 @@ import {
 } from '@missa/domain';
 import { useId } from 'react';
 import { ListenMenu } from '../../components/listen-menu';
+import { TeamNoteList } from '../../components/team-note-list';
 import { type SongLookup, useMessages, useSongDetails } from '@missa/app-core';
 import { ItemNumber, SongHeading, titleOf } from './setlist-item-row';
 
@@ -52,6 +53,7 @@ function PublishedItem({
           )}
         </span>
       </div>
+      <TeamNoteList notes={item.notes ?? []} className="ms-10 basis-full" />
     </li>
   );
 }

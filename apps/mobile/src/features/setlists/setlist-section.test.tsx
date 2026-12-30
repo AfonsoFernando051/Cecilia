@@ -161,6 +161,7 @@ describe('SetlistSection for editors', () => {
         .getAllByRole('button')
         .map((item) => [item.props.accessibilityLabel, item.props.accessibilityState?.disabled]),
     ).toEqual([
+      ['Anotações de Luz da Manhã', false],
       ['Subir Luz da Manhã', true],
       ['Descer Luz da Manhã', true],
       ['Repetir Luz da Manhã', false],

@@ -83,6 +83,14 @@ Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a p
 
 A cifra aparece no tom que soa, mesmo que o violão use capotraste. O aparelho lembra o instrumento; para voltar, escolha **Violão**.
 
+### Anote o que cada um faz na música
+
+1. No repertório do evento, abra **Mais ações** (…) da música e toque em **Anotações**. Em **Para quem**, escolha **Todos** ou uma função, como **Baixo**, e escreva: “entra só no refrão”.
+2. Toque em **Guardar no rascunho**, depois salve e publique o repertório. Só então a equipe lê.
+3. No modo músico, quem está na escala naquela função vê a sua anotação primeiro, em **Para você**.
+
+Para um lembrete só seu, toque em **Anotar para mim** no modo músico. Ele acompanha a música em qualquer repertório ou playlist, e ninguém mais o lê.
+
 ## Leia e ensaie
 
 - Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.

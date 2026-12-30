@@ -1628,3 +1628,26 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 **Fora.** Calendários de diocese, padroeiros, memórias e festas próprias de santos no Brasil.
 
 **Compatibilidade.** Campo novo e opcional na OpenAPI 0.45.0. App antigo o ignora; app novo aceita resposta sem ele e códigos que ainda não conhece.
+
+## ADR-058 — Anotações por música: da equipe no repertório, particulares na conta (BR71, BR72, DEM-161)
+**Aceita** em 29/12/2026: o usuário escolheu ter as duas e dirigir as da equipe às funções da escala; o desenho é de Claude.
+
+**Contexto.** O músico precisava anotar no papel ou no WhatsApp o que faz em cada música. O repertório já leva tom e capotraste por item até a revisão publicada e a cópia offline.
+
+**Decisão.**
+- As da equipe ficam no item do repertório, em `notes` (jsonb) do rascunho e da revisão. Assim seguem a publicação, a concorrência por versão e a cópia offline que já existem.
+- Cada uma aponta `everyone` ou um código de `ROSTER_FUNCTIONS`, não uma pessoa: trocar quem toca não exige reescrevê-las.
+- Item gravado sem o campo mantém as anotações salvas dele; a lista vazia as apaga. Um app instalado antes desta versão não as perde.
+- As particulares ficam no módulo novo `song-notes`, tabela `song_notes` (pessoa e música como chave), em `/me/song-notes`, sem cache.
+- O pacote offline de evento leva `notes`, o `personalNote` da própria pessoa e `ownFunctions`, o que ela faz na escala; o de playlist, só o `personalNote`. Nada disso muda a revisão: a conferência das cópias reinstala o pacote e atualiza esses campos.
+- O pacote do link compartilhado não leva as da equipe.
+
+**Alternativas.** Tabela à parte para as da equipe: exigiria versão, publicação e cópia próprias. Guardar as particulares só no aparelho: seriam perdidas ao reinstalar e ficariam à vista de outra conta. Dirigir a uma pessoa: exporia um recado pessoal a toda a equipe.
+
+**Limites.**
+- Funções criadas pelo ministério não são público de anotação; vale escrever para todos, começando pelo nome da função.
+- Depois de mudar o lembrete, a cópia baixada só o recebe na próxima conferência com rede.
+- Duas telas mudando o mesmo lembrete: vale a última gravação.
+- Um servidor desfeito para antes desta migração perde as anotações.
+
+OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.

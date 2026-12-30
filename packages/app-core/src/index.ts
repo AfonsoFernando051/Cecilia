@@ -365,3 +365,5 @@ export { useExpiringAnswers } from './rosters/use-expiring-answers';
 export { useRosterForm } from './rosters/use-roster-form';
 export { useRosterInvitations } from './rosters/use-roster-invitations';
 export { placeTourPanel, TOUR_PANEL_GAP, type TourPanelPlace } from './home-tour/place-tour-panel';
+export { useTeamNoteForm } from './setlists/use-team-note-form';
+export { usePersonalNote } from './song-notes/use-personal-note';

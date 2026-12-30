@@ -50,6 +50,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET, PUT, DELETE | `/api/v1/playlists/{playlistId}` | Consulta, atualiza ou exclui a lista da conta |
 | POST | `/api/v1/playlists/{playlistId}/songs` | Adiciona música à playlist |
 | GET | `/api/v1/playlists/{playlistId}/offline-manifest` | Obtém a cópia da playlist com as versões publicadas atuais |
+| GET, PUT, DELETE | `/api/v1/me/song-notes` e `/api/v1/me/song-notes/{songId}` | Lembretes particulares por música, só da própria conta |
 | GET | `/api/v1/liturgy/days/{date}` e `/api/v1/liturgy/months/{month}` | Calendário do Brasil calculado, não revisado |
 | GET | `/api/v1/liturgy/suggestions` | Parâmetros `date` e `moment`. Sugestões por momento e tempo litúrgico da data |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, artista (`artistId`), momento, tempo litúrgico e categoria |

@@ -18,6 +18,7 @@ import { createRostersApi } from './modules/rosters';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSharingApi } from './modules/sharing';
+import { createSongNotesApi } from './modules/song-notes';
 import { createSongsApi } from './modules/songs';
 
 export type { MockSettings } from './context';
@@ -92,6 +93,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     admin: createAdminApi(ctx),
     notifications: createNotificationsApi(ctx),
     rosters: createRostersApi(ctx),
+    songNotes: createSongNotesApi(ctx),
   };
 
   const controls: MockControls = {
