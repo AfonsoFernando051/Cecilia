@@ -76,5 +76,18 @@ for (const width of [390, 1440]) {
     await expect(stage.getByText('Adoração')).toBeVisible();
     await page.getByRole('button', { name: 'Próxima' }).click();
     await expect(stage.getByRole('heading', { level: 1, name: 'Envio' })).toBeVisible();
+
+    // Só um momento (BR82): a última música dele diz o que vem, e o cabeçalho troca o que se toca.
+    await page.getByRole('link', { name: 'Sair do modo músico' }).click();
+    await check('published');
+    await page.getByRole('link', { name: 'Tocar momento: Adoração' }).click();
+    await expect(stage.getByText('1 de 2')).toBeVisible();
+    await page.getByRole('button', { name: 'Próxima' }).click();
+    await expect(stage.getByText('A seguir: Envio')).toBeVisible();
+    await check('moment-end');
+    await page.getByRole('button', { name: /Escolher o que tocar$/ }).click();
+    await check('moment-picker');
+    await page.getByRole('button', { name: /^Todo o repertório/ }).click();
+    await expect(stage.getByText('2 de 3')).toBeVisible();
   });
 }

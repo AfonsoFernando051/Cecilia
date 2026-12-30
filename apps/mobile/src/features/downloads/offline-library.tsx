@@ -20,6 +20,8 @@ interface Playing {
   readonly eventId: string;
   readonly kind: OfflineKind;
   readonly item: number;
+  /** Só o momento da música, e não o repertório inteiro (BR82). */
+  readonly momentOnly: boolean;
 }
 
 /**
@@ -49,15 +51,19 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
     );
   }
   if (showing.kind === 'playing') {
-    const { eventId, kind, item } = showing.playing;
+    const { eventId, kind, item, momentOnly } = showing.playing;
     return (
       <MusicianScreen
         eventId={eventId}
         kind={kind}
         initialItem={item}
+        momentOnly={momentOnly}
         onExit={showCopies}
-        onOpenTuner={(current) =>
-          show({ kind: 'tuner', returnTo: { eventId, kind, item: current } })
+        onOpenTuner={(current, onlyMoment) =>
+          show({
+            kind: 'tuner',
+            returnTo: { eventId, kind, item: current, momentOnly: onlyMoment },
+          })
         }
       />
     );
@@ -107,7 +113,7 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
                   onPress={() =>
                     show({
                       kind: 'playing',
-                      playing: { eventId, kind: copy.kind ?? 'event', item: 1 },
+                      playing: { eventId, kind: copy.kind ?? 'event', item: 1, momentOnly: false },
                     })
                   }
                 />

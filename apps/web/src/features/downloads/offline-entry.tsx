@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { MusicianScreen } from '../musician-mode/musician-screen';
+import { MOMENT_SCOPE } from '../musician-mode/play-path';
 import { OfflineVocalScreen } from './offline-vocal';
 import { OfflineCopiesScreen } from './offline-copies-screen';
 
@@ -19,6 +20,7 @@ export function OfflineEntry() {
       eventId={eventId}
       kind={playlistId ? 'playlist' : 'event'}
       fromOfflineCopies
+      momentOnly={params.get('scope') === MOMENT_SCOPE}
       {...(Number.isNaN(item) ? {} : { initialItem: item })}
     />
   );

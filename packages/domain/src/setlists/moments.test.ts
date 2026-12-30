@@ -5,6 +5,7 @@ import {
   groupByMassMoment,
   groupByMoment,
   momentTitle,
+  playedMoments,
   normalizeMomentName,
 } from './moments';
 import { hasUnpublishedChanges, setlistDraftReducer } from './setlist-draft';
@@ -210,5 +211,36 @@ describe('groupByMassMoment', () => {
       'offertory:a',
     ]);
     expect(LITURGICAL_MOMENTS).toContain('entrance');
+  });
+});
+
+describe('playedMoments', () => {
+  const played = (moment: LiturgicalMoment | null, momentName?: string | null) => ({
+    moment,
+    ...(momentName === undefined ? {} : { momentName }),
+  });
+
+  it('gives each named moment the stretch of the setlist it takes', () => {
+    const items = [played(null, 'Animação'), played(null, 'animacao'), played(null, 'Envio')];
+
+    expect(playedMoments(items)).toEqual([
+      { moment: null, momentName: 'Animação', start: 0, length: 2 },
+      { moment: null, momentName: 'Envio', start: 2, length: 1 },
+    ]);
+  });
+
+  it('separates the moments of the Mass, also in copies kept before the free names', () => {
+    const items = [played('entrance'), played('communion'), played('communion'), played(null)];
+
+    expect(playedMoments(items).map(({ start, length }) => [start, length])).toEqual([
+      [0, 1],
+      [1, 2],
+      [3, 1],
+    ]);
+  });
+
+  it('is a single stretch when the setlist has no moments', () => {
+    expect(playedMoments([played(null, null), played(null, null)])).toHaveLength(1);
+    expect(playedMoments([])).toEqual([]);
   });
 });
