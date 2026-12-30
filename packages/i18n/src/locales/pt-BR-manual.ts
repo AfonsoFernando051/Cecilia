@@ -71,7 +71,7 @@ export const ptBRManual: {
         },
         {
           title: 'Onde fica cada coisa',
-          text: 'Início mostra o próximo evento e os atalhos. Eventos guarda a agenda e os repertórios. Biblioteca tem as cifras. Playlists são as suas listas. Ministério mostra a equipe. Perfil tem a conta, os avisos e a aparência. Calendário, Downloads, Afinador, Metrônomo e Treino vocal ficam em “Atalhos”, no Início. No computador, estão também no menu lateral.',
+          text: 'Início mostra o próximo evento e os atalhos. Eventos guarda a agenda e os repertórios. Biblioteca tem as cifras. Playlists são as suas listas. Ministério mostra a equipe. Perfil tem a conta, os avisos e a aparência. Calendário, Downloads, Afinador, Metrônomo e Treino vocal ficam em “Atalhos”, no Início. No computador, estão também no menu lateral. No celular, o que não está na barra de baixo aparece em Perfil, na parte “Mais seções”.',
         },
         {
           title: 'Trocar de ministério',
@@ -79,7 +79,7 @@ export const ptBRManual: {
         },
         {
           title: 'Usar no celular e no computador',
-          text: 'O Cecília abre no navegador, em appcecilia.com.br, sem instalar nada. No Android há também o aplicativo. A conta é a mesma, e o que você salva em um aparece no outro.',
+          text: 'O Cecília abre no navegador, em appcecilia.com.br, sem instalar nada. No Android há também o aplicativo: no navegador, abra “Baixar o app”, no menu lateral ou em Perfil. No iPhone, no iPad e no computador, continue pelo navegador. A conta é a mesma, e o que você salva em um aparece no outro.',
         },
         {
           title: 'Fazer o passeio guiado',
@@ -104,7 +104,7 @@ export const ptBRManual: {
         },
         {
           title: 'Escolher o tipo certo',
-          text: 'Na missa, o repertório já vem com os momentos, da entrada ao canto final. No retiro e no casamento, você dá nome aos momentos: toque em “Adicionar momento” para montar a ordem antes de escolher as músicas. O momento sem música fica só no rascunho. Nos outros tipos, a lista é livre.',
+          text: 'Na missa, o repertório já vem com os momentos, da entrada ao canto final. No retiro e no casamento, você dá nome aos momentos. O ensaio é uma lista livre, que também pode ser dividida em momentos. Nos outros tipos, a lista é sempre livre.',
         },
         {
           title: 'Mesmo repertório em mais de uma data',
@@ -121,10 +121,6 @@ export const ptBRManual: {
             'Escolha a nova data e crie. O repertório vem junto; a escala, não.',
             'Revise, salve e publique o repertório da cópia.',
           ],
-        },
-        {
-          title: 'Começar com um template',
-          text: 'Para não digitar os mesmos momentos a cada retiro ou casamento, ou para dividir um ensaio como a missa, guarde-os em “Templates de momentos”, no Perfil, ou toque em “Salvar momentos como template” no repertório de um evento. No próximo, toque em “Começar com um template” e ajuste o que quiser. No ensaio, “Tirar a divisão em momentos” volta à lista única, com as músicas. Só você vê os seus templates.',
         },
         {
           title: 'Finalizar ou cancelar',
@@ -157,6 +153,7 @@ export const ptBRManual: {
             'Escreva, por exemplo, que o baixo entra só no refrão, e toque em “Guardar no rascunho”.',
             'Salve e publique o repertório. Só então a equipe lê.',
           ],
+          tip: 'Cada anotação tem até 200 letras. Ela aparece também na cópia baixada, mas não no link do repertório, no PDF nem no PowerPoint.',
         },
         {
           title: 'Começar de uma lista pronta',
@@ -170,6 +167,44 @@ export const ptBRManual: {
             'Escolha “Com cifra”, para os músicos, ou “Somente letra”, para a assembleia.',
           ],
           tip: 'O arquivo não acompanha mudanças. Exporte de novo se republicar o repertório.',
+        },
+      ],
+    },
+    {
+      id: 'momentos-e-templates',
+      title: 'Momentos e templates',
+      intro:
+        'Os momentos dividem o repertório em partes, como a entrada e a comunhão. Um template guarda essa divisão para você usar de novo.',
+      topics: [
+        {
+          title: 'Montar os momentos antes das músicas',
+          text: 'No repertório do retiro ou do casamento, toque em “Adicionar momento”, dê um nome e repita até completar a ordem. As músicas podem vir depois. O momento sem música fica só no rascunho: a equipe não o vê, e a tela avisa disso ao publicar.',
+        },
+        {
+          title: 'Criar um template',
+          steps: [
+            'Em Perfil, abra “Templates de momentos” e toque em “Novo template”.',
+            'Dê um nome e escolha o tipo: retiro, casamento ou missa. O de missa serve para ensaios. O tipo não muda depois.',
+            'Adicione os momentos na ordem e toque em “Criar template”.',
+          ],
+          tip: 'Já tem um evento montado? No repertório dele, toque em “Salvar momentos como template”. Só os nomes dos momentos são guardados, sem as músicas.',
+        },
+        {
+          title: 'Usar um template',
+          steps: [
+            'Abra o repertório de um retiro, casamento ou ensaio que ainda não tem momentos.',
+            'Toque em “Começar com um template” e escolha um dos seus.',
+            'Ajuste o que quiser e salve o rascunho.',
+          ],
+          tip: 'Só você vê os seus templates. Mudar ou excluir um deles não altera os eventos que já o usaram.',
+        },
+        {
+          title: 'Dividir um ensaio em momentos',
+          text: 'No ensaio, “Começar com um template” aceita os de missa, retiro e casamento. As músicas que já estavam na lista ficam em “Sem momento”, o que serve também para o aquecimento. Para voltar à lista única, toque em “Tirar a divisão em momentos”: as músicas ficam.',
+        },
+        {
+          title: 'Mudar uma música de lugar',
+          text: 'Nas reticências da música, toque em “Mudar momento” e escolha o destino. Ao remover um momento que tem músicas, você decide se elas ficam em “Sem momento” ou saem junto.',
         },
       ],
     },
@@ -245,20 +280,24 @@ export const ptBRManual: {
           steps: [
             'Use “Próxima” e “Anterior” para trocar de música.',
             'Toque em “Rolar” para a cifra andar sozinha e em “Pausar” para parar.',
-            'Se precisar, mude o tom. Só a sua tela muda. Use “Voltar ao tom do evento” para desfazer.',
+            'Se precisar, mude o tom; no navegador, pelo botão “Tom”. Só a sua tela muda. Use “Voltar ao tom do evento” para desfazer.',
           ],
         },
         {
           title: 'Ajustar a leitura',
-          text: 'Em “Ajustes de leitura” ficam o tamanho da letra, a velocidade da rolagem, o tema claro ou escuro e o que aparece na tela: acordes, desenhos dos acordes, riffs e dedilhados. O “Modo ensaio” mostra os links para ouvir a música.',
+          text: 'Em “Ajustes de leitura” ficam o tamanho da letra, a velocidade da rolagem, o tema claro ou escuro e o que aparece na tela: acordes, desenhos dos acordes, riffs e dedilhados. O “Modo ensaio” mostra os links para ouvir a música. No navegador, a “Tela cheia” também fica ali, e a linha “Desenhos dos acordes”, acima da cifra, abre e recolhe os desenhos.',
         },
         {
           title: 'Cantar no tom certo',
           text: '“Dar o tom” toca o acorde do tom, para entrar à capela. “Tom para a minha voz” sugere os tons em que a melodia cabe na sua voz. No navegador, os dois e o capotraste ficam no botão “Tom”.',
         },
         {
-          title: 'Ler e fazer anotações',
-          text: 'As anotações da equipe aparecem acima da cifra. A da sua função na escala vem primeiro, em “Para você”; no navegador, as outras abrem num toque. Para um lembrete que só você lê, toque em “Anotar para mim”, que no navegador é o lápis do alto: ele acompanha a música em qualquer repertório ou playlist. Escrever e mudar pedem internet.',
+          title: 'Ler as anotações da equipe',
+          text: 'As anotações da equipe aparecem acima da cifra. Se você está na escala, a da sua função vem primeiro, em “Para você”. No navegador, as outras abrem com um toque.',
+        },
+        {
+          title: 'Guardar um lembrete só seu',
+          text: 'Toque em “Anotar para mim”; no navegador, é o lápis no alto da tela. Escreva e toque em “Salvar anotação”. Só você lê, e o lembrete acompanha a música em qualquer repertório ou playlist. Escrever e mudar pedem internet.',
         },
         {
           title: 'Tocar baixo',
@@ -442,7 +481,12 @@ export const ptBRManual: {
         },
         {
           title: 'Ajudar a manter o app',
-          text: 'O app é gratuito. Quem quiser ajudar com os custos abre “Apoiar o Cecília”, no menu lateral ou em Perfil, e contribui por Pix com qualquer valor. A mesma tela traz, à parte, o Pix da Aliança de Misericórdia, parceira do Cecília. É voluntário e não muda nada na conta.',
+          steps: [
+            'Abra “Apoiar o Cecília”, no menu lateral ou em Perfil.',
+            'No aplicativo do seu banco, leia o QR Code. Se o banco estiver no mesmo aparelho, toque em “Copiar Pix do Cecília” e cole em Pix Copia e Cola.',
+            'Escolha o valor e confira o nome de quem recebe antes de confirmar.',
+          ],
+          tip: 'O Cecília é gratuito, e contribuir é voluntário: nada muda na sua conta. A mesma tela traz, à parte, o Pix da Aliança de Misericórdia, parceira do Cecília. Essa doação vai direto para ela.',
         },
       ],
     },
@@ -458,6 +502,14 @@ export const ptBRManual: {
         {
           title: 'A equipe não vê o repertório',
           text: 'Salvar guarda só o rascunho. Toque também em “Publicar repertório”.',
+        },
+        {
+          title: 'A anotação da equipe não aparece',
+          text: 'Ela só chega à equipe depois de salvar e publicar o repertório. Quem baixou a cópia antes precisa tocar em “Atualizar download”.',
+        },
+        {
+          title: 'O momento sumiu depois de publicar',
+          text: 'Momento sem música não é publicado. Escolha ao menos uma música para ele e publique de novo. No rascunho, ele continua lá.',
         },
         {
           title: 'Não consigo editar ou publicar',
