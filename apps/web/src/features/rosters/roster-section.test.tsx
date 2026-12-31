@@ -1,7 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { DashboardScreen } from '../dashboard/dashboard-screen';
 import { EventScreen } from '../events/event-screen';
@@ -132,5 +132,34 @@ describe('the roster on the home page', () => {
     await screen.findByRole('heading', { name: 'Agenda a seguir' });
 
     expect(screen.queryByRole('region', { name: 'Responda à escala' })).toBeNull();
+  });
+});
+
+describe('while the roster of the event loads', () => {
+  const openLoading = (userId: string) =>
+    renderApp(<EventScreen eventId={events.nextSundayMass} />, {
+      userId,
+      setup: async ({ client }) => {
+        vi.spyOn(client.rosters, 'get').mockReturnValue(new Promise(() => {}));
+      },
+    });
+
+  it('keeps its place for who can build it: the repertoire does not move under a click', async () => {
+    await openLoading(users.ana);
+    await screen.findByRole('region', { name: 'Repertório' });
+
+    expect(await screen.findByText('Carregando a escala')).toBeTruthy();
+    // O espaço é o da escala vazia, sem oferecer o que ainda não dá para fazer.
+    expect(screen.getByText(/^Ninguém na escala ainda/).closest('[aria-hidden]')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Escalar alguém' })).toBeNull();
+  });
+
+  it('announces nothing to who may never see it', async () => {
+    await openLoading(users.bruno);
+    // O nome do ministério chega junto com o papel da pessoa nele.
+    await screen.findByRole('region', { name: 'Repertório' });
+    await screen.findByText('Ministério de Música Exemplo');
+
+    expect(screen.queryByText('Carregando a escala')).toBeNull();
   });
 });
