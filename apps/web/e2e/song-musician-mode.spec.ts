@@ -116,7 +116,8 @@ for (const width of [390, 1440]) {
       await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
     };
     await openStage();
-    const diagrams = page.getByRole('region', { name: 'Acordes da música' });
+    // A página da Biblioteca, que fica à vista até o palco abrir, também tem os desenhos.
+    const diagrams = page.getByTestId('stage').getByRole('region', { name: 'Acordes da música' });
     const reference = diagrams.getByRole('img', { name: /^G: corda 6 na casa 3/ });
     await expect(reference).toBeVisible();
 
