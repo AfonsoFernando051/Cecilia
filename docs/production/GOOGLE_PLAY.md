@@ -43,7 +43,9 @@ A senha da chave de upload é pedida na hora. `CECILIA_UPLOAD_KEYSTORE_PASSWORD`
 
 O script recusa antes de compilar: tag ausente ou diferente da versão, mudança fora do commit, CI que não está verde, código já usado, faixa de produção ou com outro rascunho e senha errada. O AAB fica em `dist/android/`. Se só o envio falhar, ele mostra o comando para reenviar. `--build-only` compila e assina sem enviar; sem a conta de serviço, informe `CECILIA_LAST_BUILD`.
 
-**Ainda não ensaiado por inteiro.** Em 30/12/2026 passaram os testes com ferramentas simuladas e, separados, o `prebuild`, a assinatura e as leituras do bundletool reais. Faltam a compilação pelo Gradle e o envio à Google Play a partir da máquina de publicação.
+O pacote sai só para `arm64-v8a` e `armeabi-v7a`, os processadores de celular. A 1.5.1 levou também `x86` e `x86_64`, de emulador, e o APK do site passou de 63 MB para 121 MB. O script recusa um pacote com outros processadores.
+
+**Ensaio.** Em 31/12/2026 a 1.5.1 (8) foi compilada e assinada com `--build-only` e enviada como rascunho com `tooling/release/play-store.mjs send`, na máquina de publicação. Falta rodar as duas partes num só comando.
 
 ## O que já existe e o que conferir
 
