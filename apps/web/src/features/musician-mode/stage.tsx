@@ -12,6 +12,7 @@ import {
   AArrowDown,
   AArrowUp,
   Settings,
+  SkipForward,
   AudioLines,
   ChevronLeft,
   ChevronRight,
@@ -183,6 +184,8 @@ interface StageControlsProps {
     readonly isLast: boolean;
     readonly previous: () => void;
     readonly next: () => void;
+    /** Na última música do momento que se toca, o nome do seguinte (BR82). */
+    readonly nextMoment: string | null;
   };
 }
 
@@ -237,6 +240,12 @@ export function StageControls({ keyPanel, onFocus, autoScroll, navigation }: Sta
   return (
     <footer className="stage-controls">
       <div className="mx-auto w-full max-w-6xl short:h-full">
+        {/* O botão muda de ícone; esta linha diz, sem precisar tocar, que o momento acabou. */}
+        {navigation?.nextMoment && (
+          <p className="truncate pb-2 text-end text-sm text-muted-foreground short:hidden">
+            {t.musician.upNext(navigation.nextMoment)}
+          </p>
+        )}
         {navigation ? (
           <nav
             aria-label={navigation.label}
@@ -252,10 +261,22 @@ export function StageControls({ keyPanel, onFocus, autoScroll, navigation }: Sta
               <span className={stepLabel}>{t.musician.previous}</span>
             </Button>
             {controls}
-            <Button className={step} disabled={navigation.isLast} onClick={navigation.next}>
-              <span className={stepLabel}>{t.musician.next}</span>
-              <ChevronRight aria-hidden strokeWidth={1.75} />
-            </Button>
+            {navigation.nextMoment ? (
+              <Button
+                variant="secondary"
+                className={step}
+                aria-label={t.musician.nextMomentNamed(navigation.nextMoment)}
+                onClick={navigation.next}
+              >
+                <span className={cn(stepLabel, 'max-lg:sr-only')}>{t.musician.nextMoment}</span>
+                <SkipForward aria-hidden strokeWidth={1.75} />
+              </Button>
+            ) : (
+              <Button className={step} disabled={navigation.isLast} onClick={navigation.next}>
+                <span className={stepLabel}>{t.musician.next}</span>
+                <ChevronRight aria-hidden strokeWidth={1.75} />
+              </Button>
+            )}
           </nav>
         ) : (
           controls

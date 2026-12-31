@@ -194,7 +194,7 @@ describe('MusicianScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
     await press('Abrir o afinador');
 
-    expect(onOpenTuner).toHaveBeenCalledWith(2);
+    expect(onOpenTuner).toHaveBeenCalledWith(2, false);
     expect(router.push).not.toHaveBeenCalled();
   });
 

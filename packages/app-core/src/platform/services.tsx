@@ -107,6 +107,11 @@ export interface PushDevice {
    * Devolve o cancelamento.
    */
   onOpenEvent(listener: (eventId: string) => void): () => void;
+  /**
+   * Só o app: avisa quando a pessoa toca num aviso de contas novas (BR85). Na web, o service worker
+   * abre a área sozinho.
+   */
+  readonly onOpenAccounts?: ((listener: () => void) => () => void) | undefined;
   /** Abre as configurações do app, quando o sistema não pergunta mais. */
   readonly openSettings?: (() => Promise<void>) | undefined;
 }

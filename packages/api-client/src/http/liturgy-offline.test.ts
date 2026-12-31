@@ -10,7 +10,7 @@ const song = {
   artist: 'Autor fictício',
   artists: [],
   status: 'published',
-  tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: ['entrance'], seasons: [], themes: [], genres: [], celebrations: [] },
   links: { youtube: null, spotify: null },
 };
 const manifest = {

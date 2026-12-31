@@ -38,4 +38,16 @@ describe('createSecureIdentityStore', () => {
 
     expect(await createSecureIdentityStore().read()).toBeNull();
   });
+
+  it('overwrites the account when the device refuses to delete it', async () => {
+    stored(ana);
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('blocked'));
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(async (_key, value) => {
+      jest.mocked(SecureStore.getItemAsync).mockResolvedValue(value);
+    });
+
+    await createSecureIdentityStore().clear();
+
+    expect(await createSecureIdentityStore().read()).toBeNull();
+  });
 });

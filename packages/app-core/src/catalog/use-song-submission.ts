@@ -7,6 +7,7 @@ import {
   cleanArtistNames,
   type LiturgicalMoment,
   type LiturgicalSeason,
+  type SongGenre,
   type SongTheme,
 } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
@@ -37,6 +38,8 @@ export interface SongDraft {
   readonly seasons: readonly LiturgicalSeason[];
   /** Categorias para além da missa, como Animação e Adoração; vazio significa nenhuma. */
   readonly themes: readonly SongTheme[];
+  /** Só em Resenha/Fraternidade (BR83); vazio significa nenhum. */
+  readonly genres: readonly SongGenre[];
   /**
    * Na música nova, valem ao publicar; numa nova versão, só quando a moderação a aprova (BR19).
    * Em branco, o link da música não muda.
@@ -79,7 +82,7 @@ export function useSongSubmission(target: SongTarget) {
       if (target.kind === 'new') {
         const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
         if (!links.ok) return null;
-        const { title, artists, chordPro, originalKey, moments, seasons, themes } = draft;
+        const { title, artists, chordPro, originalKey, moments, seasons, themes, genres } = draft;
         const versionOf = versionChoiceOf(draft.versionOf);
         const song = {
           title,
@@ -90,6 +93,7 @@ export function useSongSubmission(target: SongTarget) {
           moments,
           seasons,
           themes,
+          genres,
           links: links.value,
           ...(versionOf ? { versionOf } : {}),
         };
@@ -97,14 +101,14 @@ export function useSongSubmission(target: SongTarget) {
       }
       const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
       if (!links.ok) return null;
-      const { moments, seasons, themes } = draft;
+      const { moments, seasons, themes, genres } = draft;
       await api.songs.proposeVersion(target.songId, {
         artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
         ...melodyOf(draft),
         links: links.value,
-        tags: { moments, seasons, themes },
+        tags: { moments, seasons, themes, genres },
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.song(target.songId) });
       return target.songId;

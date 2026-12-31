@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
+import { KeyboardSpace } from '../../ui/keyboard-space';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted, Strong, Title } from '../../ui/text';
@@ -249,19 +250,21 @@ export function SongPicker({ date, moment, momentName, theme, onPick, onClose }:
 
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: spacing[4], padding: spacing[4] }}
-        >
-          <Title>{label ? t.setlist.addSongTitle(label) : t.setlist.addSong}</Title>
-          <Muted>{t.songPicker.onlyPublished}</Muted>
-          {failure !== null && <ErrorState error={failure} />}
-          {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
-          <CatalogSearch browseWithoutQuery={!moment} theme={theme} onChoose={onChoose} />
-          <Button label={t.common.cancel} variant="outline" onPress={onClose} />
-        </ScrollView>
-      </SafeAreaView>
+      <KeyboardSpace>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: spacing[4], padding: spacing[4] }}
+          >
+            <Title>{label ? t.setlist.addSongTitle(label) : t.setlist.addSong}</Title>
+            <Muted>{t.songPicker.onlyPublished}</Muted>
+            {failure !== null && <ErrorState error={failure} />}
+            {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
+            <CatalogSearch browseWithoutQuery={!moment} theme={theme} onChoose={onChoose} />
+            <Button label={t.common.cancel} variant="outline" onPress={onClose} />
+          </ScrollView>
+        </SafeAreaView>
+      </KeyboardSpace>
     </Modal>
   );
 }

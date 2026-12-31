@@ -1,14 +1,15 @@
 import {
   formatInstant,
   type PlayableSetlist,
+  type SetlistOpening,
   useApiMode,
   useDownloads,
   useFeatures,
-  useItemIndex,
   useMockSettings,
   openingItem,
   usePlayableSetlist,
   usePreferences,
+  useSetlistNavigation,
   useSharedPlayableSetlist,
   useMessages,
   sheetKey,
@@ -32,6 +33,7 @@ import { ListenLinks } from '../../ui/listen-links';
 import { TeamNoteList } from '../../ui/team-note-list';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { MomentPicker } from './moment-picker';
 import { PersonalNote } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import {
@@ -43,6 +45,8 @@ import {
 } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
+type OpenTuner = (item: number, momentOnly: boolean) => void;
+
 interface MusicianScreenProps {
   /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
@@ -50,12 +54,14 @@ interface MusicianScreenProps {
   readonly initialItem?: number;
   /** A música tocada no repertório do evento (RF46); vale mais que a posição. */
   readonly initialItemKey?: string;
+  /** Começar só pelo momento da música que abre (BR82). */
+  readonly momentOnly?: boolean;
   readonly onExit?: (() => void) | undefined;
   /**
-   * Abre o afinador fora da pilha do roteador, com o item em tela (a partir de 1) para voltar a
-   * ele; sem isto, o afinador é empilhado sobre esta tela.
+   * Abre o afinador fora da pilha do roteador, com o item em tela (a partir de 1) e se só o momento
+   * dele está tocando, para voltar ao mesmo ponto; sem isto, o afinador é empilhado sobre esta tela.
    */
-  readonly onOpenTuner?: ((item: number) => void) | undefined;
+  readonly onOpenTuner?: OpenTuner | undefined;
 }
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -76,6 +82,7 @@ export function MusicianScreen({
   kind = 'event',
   initialItem = 1,
   initialItemKey,
+  momentOnly = false,
   onExit,
   onOpenTuner,
 }: MusicianScreenProps) {
@@ -86,6 +93,7 @@ export function MusicianScreen({
       place={{ kind, id: eventId }}
       initialItem={initialItem}
       initialItemKey={initialItemKey}
+      momentOnly={momentOnly}
       onExit={onExit}
       onOpenTuner={onOpenTuner}
     />
@@ -118,6 +126,7 @@ function MusicianStage({
   place,
   initialItem,
   initialItemKey,
+  momentOnly = false,
   onExit,
   onOpenTuner,
 }: {
@@ -125,8 +134,9 @@ function MusicianStage({
   place: Place;
   initialItem: number;
   initialItemKey?: string | undefined;
+  momentOnly?: boolean;
   onExit?: (() => void) | undefined;
-  onOpenTuner?: ((item: number) => void) | undefined;
+  onOpenTuner?: OpenTuner | undefined;
 }) {
   const t = useMessages();
   const playlist = place.kind === 'playlist';
@@ -146,7 +156,7 @@ function MusicianStage({
       <ThemeScope name={preferences.stageTheme}>
         <Stage
           place={place}
-          initialItem={opening.position}
+          opening={{ position: opening.position, momentOnly: momentOnly && !opening.missing }}
           chosenMissing={opening.missing}
           setlist={setlist}
           onExit={onExit}
@@ -264,7 +274,7 @@ function SourceStatus({ place, setlist }: { place: Place; setlist: ReadySetlist 
 
 function Stage({
   place,
-  initialItem,
+  opening,
   chosenMissing,
   setlist,
   onExit,
@@ -273,12 +283,12 @@ function Stage({
   onRehearsingChange,
 }: {
   place: Place;
-  initialItem: number;
+  opening: SetlistOpening;
   /** A música escolhida no evento não está nesta lista, e a primeira abriu no lugar. */
   chosenMissing: boolean;
   setlist: ReadySetlist;
   onExit?: (() => void) | undefined;
-  onOpenTuner?: ((item: number) => void) | undefined;
+  onOpenTuner?: OpenTuner | undefined;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
@@ -287,7 +297,7 @@ function Stage({
   const { colors, spacing, name } = useTheme();
   const preferences = usePreferences();
   const { manifest, payloads } = setlist.revision;
-  const navigation = useItemIndex(manifest.items.length, initialItem);
+  const navigation = useSetlistNavigation(manifest.items, opening);
   const [focused, setFocused] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Outra música começa parada, do topo (BR38).
@@ -315,12 +325,16 @@ function Stage({
   const visiting = place.kind === 'shared' && !place.signedIn;
   const openTuner = onOpenTuner ?? (() => router.push('/tuner'));
 
-  const position = (
-    <StagePosition
-      position={t.musician.position(navigation.index + 1, manifest.items.length)}
-      moment={momentTitle(item, t.moments)}
-    />
-  );
+  const position =
+    navigation.moments.length > 1 && !focused ? (
+      <MomentPicker navigation={navigation} songs={manifest.items} />
+    ) : (
+      <StagePosition
+        position={t.musician.position(navigation.position, navigation.total)}
+        moment={momentTitle(item, t.moments)}
+      />
+    );
+  const { nextMoment } = navigation;
   const personal = display.source === 'personal' && (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}>
       <Badge
@@ -355,7 +369,9 @@ function Stage({
       ) : (
         <StageTopBar
           onExit={leave}
-          onOpenTuner={visiting ? undefined : () => openTuner(navigation.index + 1)}
+          onOpenTuner={
+            visiting ? undefined : () => openTuner(navigation.index + 1, navigation.momentOnly)
+          }
           onOpenSettings={() => setSettingsOpen(true)}
         >
           {position}
@@ -373,7 +389,7 @@ function Stage({
       >
         <Title>{item.songTitle}</Title>
         {!focused && <SourceStatus place={place} setlist={setlist} />}
-        {chosenMissing && navigation.isFirst && (
+        {chosenMissing && navigation.index === 0 && (
           <Body accessibilityRole="alert">
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </Body>
@@ -427,6 +443,7 @@ function Stage({
           notice={personal}
           autoScroll={autoScroll}
           navigation={navigation}
+          nextMoment={nextMoment && (momentTitle(nextMoment, t.moments) ?? t.setlist.noMoment)}
           keyStepper={
             <KeyStepper
               label={t.musician.key}

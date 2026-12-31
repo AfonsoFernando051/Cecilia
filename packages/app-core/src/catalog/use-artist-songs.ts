@@ -9,7 +9,7 @@ import { LIBRARY_PAGE_SIZE } from './use-library-results';
 /** Um artista e as suas músicas publicadas, com a busca e os filtros da Biblioteca (RF06). */
 export function useArtistSongs(
   artistId: string,
-  { query, theme, moment, season, page }: LibraryFilters,
+  { query, theme, moment, season, genre, page }: LibraryFilters,
 ) {
   const api = useApi();
   const artist = useQuery({
@@ -23,6 +23,7 @@ export function useArtistSongs(
     pageSize: LIBRARY_PAGE_SIZE,
     ...(moment ? { moment } : {}),
     ...(season ? { season } : {}),
+    ...(genre ? { genre } : {}),
     ...(theme ? { theme } : {}),
   };
   const results = useQuery({

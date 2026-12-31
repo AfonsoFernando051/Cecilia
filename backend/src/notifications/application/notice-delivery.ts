@@ -5,6 +5,7 @@ import type {
   DeviceOfRecipient,
   NoticeKind,
   PushChannels,
+  PushNotice,
   PushPlatform,
   PushSubscriptionRepository,
   ReminderNotice,
@@ -34,31 +35,49 @@ export interface NoticeDeliveryDependencies {
   readonly channels: PushChannels;
 }
 
+type DeviceDeliveryDependencies = Omit<NoticeDeliveryDependencies, 'deliveries'>;
+
+/** Leva um aviso a cada aparelho de uma pessoa, um por vez, e guarda o que o serviço respondeu. */
+export class DeviceDelivery {
+  constructor(private readonly deps: DeviceDeliveryDependencies) {}
+
+  /** Os aparelhos das plataformas com serviço de push configurado. */
+  reachable(devices: readonly DeviceOfRecipient[]): readonly DeviceOfRecipient[] {
+    const enabled = this.deps.channels.enabled();
+    return devices.filter(({ platform }) => enabled.includes(platform));
+  }
+
+  async send(
+    devices: readonly DeviceOfRecipient[],
+    notice: PushNotice,
+  ): Promise<DeliveryOutcome[]> {
+    const outcomes: DeliveryOutcome[] = [];
+    for (const device of devices) {
+      const result = await this.deps.channels.send(device, notice);
+      if (result === 'gone') await this.deps.subscriptions.markExpired(device.id);
+      if (result === 'sent') await this.deps.subscriptions.markUsed(device.id);
+      outcomes.push({ platform: device.platform, kind: notice.kind, result });
+    }
+    return outcomes;
+  }
+}
+
 /** Leva um aviso aos aparelhos de uma pessoa, gravando o envio antes para ele sair uma vez só. */
 export class NoticeDelivery {
-  constructor(private readonly deps: NoticeDeliveryDependencies) {}
+  private readonly devices: DeviceDelivery;
+
+  constructor(private readonly deps: NoticeDeliveryDependencies) {
+    this.devices = new DeviceDelivery(deps);
+  }
 
   async deliver(
     delivery: Delivery,
     recipientDevices: readonly DeviceOfRecipient[],
     notice: ReminderNotice,
   ): Promise<DeliveryOutcome[]> {
-    const enabled = this.deps.channels.enabled();
-    const devices = recipientDevices.filter(({ platform }) => enabled.includes(platform));
+    const devices = this.devices.reachable(recipientDevices);
     if (devices.length === 0) return [];
     if (!(await this.deps.deliveries.claim(delivery))) return [];
-    const outcomes: DeliveryOutcome[] = [];
-    for (const device of devices) {
-      const result = await this.send(device, notice);
-      outcomes.push({ platform: device.platform, kind: delivery.kind, result });
-    }
-    return outcomes;
-  }
-
-  private async send(device: DeviceOfRecipient, notice: ReminderNotice) {
-    const result = await this.deps.channels.send(device, notice);
-    if (result === 'gone') await this.deps.subscriptions.markExpired(device.id);
-    if (result === 'sent') await this.deps.subscriptions.markUsed(device.id);
-    return result;
+    return this.devices.send(devices, notice);
   }
 }

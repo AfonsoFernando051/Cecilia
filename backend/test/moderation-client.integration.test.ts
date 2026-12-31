@@ -205,14 +205,14 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
 
     expect(proposed.proposedArtists).toEqual(artists);
     expect((await author.client.songs.get(submitted.id)).song.artist).toEqual(submitted.artist);
-    expect(proposed.proposedTags).toEqual(tags);
+    expect(proposed.proposedTags).toEqual({ ...tags, genres: [] });
     expect((await author.client.songs.get(submitted.id)).song.tags).toMatchObject({
       moments: ['entrance'],
       seasons: [],
     });
     const pending = await judge.client.moderation.get(submitted.id);
     expect(pending.pending?.proposedArtists).toEqual(artists);
-    expect(pending.pending?.proposedTags).toEqual(tags);
+    expect(pending.pending?.proposedTags).toEqual({ ...tags, genres: [] });
 
     await judge.client.moderation.review(submitted.id, proposed.id, approve());
 
@@ -246,10 +246,20 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
       chordPro: '[D]Segunda versão fictícia',
       originalKey: 'D',
       artists: [unique()],
-      tags: { moments: ['entrance'], seasons: ['lent'], themes: ['mass', 'fellowship'] },
+      tags: {
+        moments: ['entrance'],
+        seasons: ['lent'],
+        themes: ['mass', 'fellowship'],
+        genres: ['rock'],
+      },
     });
     // A categoria Resenha/Fraternidade é exclusiva também na proposta (BR29).
-    expect(proposed.proposedTags).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+    expect(proposed.proposedTags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+      genres: ['rock'],
+    });
 
     await judge.client.moderation.review(submitted.id, proposed.id, {
       kind: 'reject',

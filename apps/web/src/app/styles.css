@@ -753,6 +753,10 @@
       top: calc(100% + 0.5rem);
       width: 22rem;
     }
+    /* Aberto pelo começo do cabeçalho, e não pelos botões da ponta. */
+    .stage-drop-start {
+      inset-inline: 0 auto;
+    }
   }
   .stage-fold {
     display: flex;

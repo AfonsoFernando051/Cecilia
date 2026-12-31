@@ -8,6 +8,7 @@ export {
   type UsageMetric,
   type UsageRow,
 } from './administration/usage';
+export { useSignupNotices } from './administration/signup-notices';
 export { useLinkFill, type LinkFillController } from './administration/link-fill';
 export {
   useIsAdmin,
@@ -57,7 +58,7 @@ export {
   isFiltered,
   MAX_QUERY_LENGTH,
   NO_FILTERS,
-  onlyMassMarks,
+  onlyThemeMarks,
   SEARCH_IN,
   showsResults,
   type LibraryFilters,
@@ -66,6 +67,7 @@ export {
 export {
   LIBRARY_SELECTION_SIZE,
   useLibraryDiscovery,
+  useFellowshipGenres,
   useMassMoments,
 } from './catalog/use-library-discovery';
 export {
@@ -193,7 +195,11 @@ export {
   type ActiveMinistry,
 } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
-export { useItemIndex } from './musician/use-item-index';
+export {
+  useSetlistNavigation,
+  type SetlistNavigation,
+  type SetlistOpening,
+} from './musician/use-setlist-navigation';
 export { AUTO_SCROLL_SPEEDS } from './musician/auto-scroll';
 export {
   useAutoScroll,

@@ -100,7 +100,7 @@ async function propose(sheet: Parameters<Songs['propose']>[2]) {
     status: 'published',
     submittedBy: viewer.userId,
     links: { youtube: null, spotify: null },
-    tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: [] },
+    tags: { moments: ['entrance'], seasons: [], themes: ['mass'], genres: [], celebrations: [] },
   };
   const songs = {
     lock: async () => published,
@@ -155,6 +155,7 @@ describe('proposing new tags with a version (BR21)', () => {
       moments: ['entrance', 'communion'],
       seasons: ['lent'],
       themes: ['mass'],
+      genres: [],
     });
   });
 
@@ -242,5 +243,23 @@ describe('reading one artist', () => {
     const catalog = catalogWith({ publishedArtist: async () => null });
 
     await expect(catalog.artist('a1')).rejects.toMatchObject({ kind: 'not-found' });
+  });
+});
+
+describe('genres of a submission (BR83)', () => {
+  it('stores them once each, in the order of the catalog, in a Resenha/Fraternidade song', async () => {
+    expect(
+      await submit({
+        ...submission,
+        themes: ['fellowship'],
+        genres: ['reggae', 'rock', 'reggae'],
+      }),
+    ).toMatchObject({ themes: ['fellowship'], genres: ['rock', 'reggae'] });
+  });
+
+  it('drops them from any other song', async () => {
+    expect(await submit({ ...submission, themes: ['mass'], genres: ['rock'] })).toMatchObject({
+      genres: [],
+    });
   });
 });

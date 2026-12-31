@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 import type { SetlistEditorController, SongLookup } from '@missa/app-core';
 import { MomentHeading } from './moment-heading';
+import { PlayMoment } from './play-moment';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
@@ -114,6 +115,7 @@ function Moment({ group, names, isFirst, isLast, onPick, editor, date, lookup }:
         isFirst={isFirst}
         isLast={isLast}
         editor={editor}
+        action={<PlayMoment name={title} items={group.items} />}
       />
       {group.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t.setlist.emptyMoment}</p>

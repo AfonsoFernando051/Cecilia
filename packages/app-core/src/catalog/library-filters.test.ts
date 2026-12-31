@@ -3,21 +3,35 @@ import {
   changeFilters,
   isFiltered,
   NO_FILTERS,
-  onlyMassMarks,
+  onlyThemeMarks,
   showsResults,
 } from './library-filters';
 
-describe('onlyMassMarks', () => {
+describe('onlyThemeMarks', () => {
   it('keeps the moment and the season of the Mass', () => {
     const mass = { ...NO_FILTERS, theme: 'mass', moment: 'final', season: 'lent' } as const;
 
-    expect(onlyMassMarks(mass)).toEqual(mass);
+    expect(onlyThemeMarks(mass)).toEqual(mass);
   });
 
   it('drops the moment and the season outside the Mass category (BR23)', () => {
     expect(
-      onlyMassMarks({ ...NO_FILTERS, theme: 'adoration', moment: 'final', season: 'lent' }),
+      onlyThemeMarks({ ...NO_FILTERS, theme: 'adoration', moment: 'final', season: 'lent' }),
     ).toEqual({ ...NO_FILTERS, theme: 'adoration' });
+  });
+});
+
+describe('genre (BR83)', () => {
+  const rock = { ...NO_FILTERS, theme: 'fellowship', genre: 'rock' } as const;
+
+  it('exists only in Resenha/Fraternidade', () => {
+    expect(onlyThemeMarks(rock)).toEqual(rock);
+    expect(onlyThemeMarks({ ...rock, theme: 'mass', moment: 'final' })).toEqual({
+      ...NO_FILTERS,
+      theme: 'mass',
+      moment: 'final',
+    });
+    expect(changeFilters(rock, { theme: '' })).toEqual(NO_FILTERS);
   });
 });
 
@@ -74,6 +88,7 @@ describe('isFiltered', () => {
     { theme: 'mass' as const },
     { theme: 'mass' as const, moment: 'final' as const },
     { theme: 'mass' as const, season: 'lent' as const },
+    { theme: 'fellowship' as const, genre: 'rock' as const },
   ])('is true for %o', (change) => {
     expect(isFiltered({ ...NO_FILTERS, ...change })).toBe(true);
   });

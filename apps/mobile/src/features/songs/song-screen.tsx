@@ -69,6 +69,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       {song.tags.themes.length > 0 && (
         <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>
       )}
+      {song.tags.genres.length > 0 && (
+        <Muted>{song.tags.genres.map((genre) => t.genres[genre]).join(' · ')}</Muted>
+      )}
       <Muted>{t.song.revisionCount(versions.length)}</Muted>
       {options.length > 1 && (
         <SelectField

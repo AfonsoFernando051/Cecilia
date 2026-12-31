@@ -12,11 +12,14 @@ import {
   DialogDescription,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { ASKS_ON_ITS_OWN } from './leave-guard';
 import { playPath } from '../musician-mode/play-path';
 
 interface SongNavigation {
   /** Aonde o título da música leva (RF46). */
   destinationOf(item: SetlistItem): { readonly path: string; readonly hint: string };
+  /** O modo músico só com o momento destas músicas (BR82); sem nenhuma publicada, `null`. */
+  momentPath(items: readonly SetlistItem[]): string | null;
   /** Pergunta antes de perder a edição; senão, deixa o link seguir. */
   onLeave(path: string, click: MouseEvent): void;
   openInLibrary(item: SetlistItem): void;
@@ -27,7 +30,8 @@ const librarySongPath = ({ songId }: SetlistItem) => `/songs/${songId}`;
 const Navigation = createContext<SongNavigation | null>(null);
 
 /**
- * O título de cada música do evento leva ao modo músico do evento, naquela música (RF46). A que os
+ * O título de cada música do evento leva ao modo músico do evento, naquela música (RF46). A de um
+ * momento com nome livre fica só nele; a missa segue o rito inteiro (BR82). A que os
  * músicos ainda não veem, por estar só no rascunho, abre na Biblioteca. Sair desta tela descarta o
  * repertório editado e não salvo: pergunta antes.
  */
@@ -48,11 +52,17 @@ export function SongNavigationProvider({
   const t = useMessages();
   const router = useRouter();
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  const musicianPath = ({ itemKey, momentName }: SetlistItem) =>
+    playPath(setlistId, { openedFrom: eventId, itemKey, momentOnly: momentName !== null });
   const navigation: SongNavigation = {
+    momentPath: (items) => {
+      const first = items.find((item) => isItemPublished(published, item));
+      return first ? musicianPath(first) : null;
+    },
     destinationOf: (item) =>
       isItemPublished(published, item)
         ? {
-            path: playPath(setlistId, { openedFrom: eventId, itemKey: item.itemKey }),
+            path: musicianPath(item),
             hint: t.setlist.titleOpensMusician,
           }
         : { path: librarySongPath(item), hint: t.setlist.titleOpensLibrary },
@@ -76,7 +86,7 @@ export function SongNavigationProvider({
             <DialogClose asChild>
               <Button>{t.common.back}</Button>
             </DialogClose>
-            <ButtonLink variant="outline" href={leavingTo ?? ''}>
+            <ButtonLink {...ASKS_ON_ITS_OWN} variant="outline" href={leavingTo ?? ''}>
               {t.setlist.leaveUnsaved}
             </ButtonLink>
           </div>

@@ -20,6 +20,49 @@ function useMeasureAgainOnResize(measure: () => void) {
   }, [measure, size]);
 }
 
+type Step = ReturnType<typeof useCopilot>['currentStep'];
+
+const CHECK_EVERY_MS = 150;
+const CHECKS = 10;
+/** O Copilot deixa dois pontos de folga em volta do controle; o resto é arredondamento. */
+const TOLERANCE = 4;
+
+/**
+ * O Copilot rola a tela e mede o controle uma vez, logo depois. No aparelho a medida pode ainda ser
+ * a de antes da rolagem: confere-se por um instante se o controle está mesmo no destaque.
+ */
+function useMeasureAgainWhenMoved(
+  step: Step,
+  target: TooltipProps['target'] | undefined,
+  measureAgain: () => void,
+) {
+  const latest = useRef({ step, target, measureAgain });
+  useEffect(() => {
+    latest.current = { step, target, measureAgain };
+  });
+  const name = step?.name;
+  useEffect(() => {
+    let checks = 0;
+    let watching = true;
+    const timer = setInterval(() => {
+      checks += 1;
+      if (checks >= CHECKS) clearInterval(timer);
+      void latest.current.step?.measure().then((control) => {
+        const { target: highlight, measureAgain: again } = latest.current;
+        if (!watching || !highlight) return;
+        const moved =
+          Math.abs(highlight.y - control.y) > TOLERANCE ||
+          Math.abs(highlight.x - control.x) > TOLERANCE;
+        if (moved) again();
+      });
+    }, CHECK_EVERY_MS);
+    return () => {
+      watching = false;
+      clearInterval(timer);
+    };
+  }, [name]);
+}
+
 /**
  * O cartão do passo. Ocupa a tela inteira do Copilot, sem cor, e põe o cartão onde a regra comum à
  * web diz: o Copilot o encolheria conforme o lugar do destaque, até esconder os botões.
@@ -40,7 +83,9 @@ export function HomeTourTooltip({ target }: Partial<TooltipProps>) {
     goToNth,
     stop,
   } = useCopilot();
-  useMeasureAgainOnResize(() => void goToNth(currentStepNumber));
+  const measureAgain = () => void goToNth(currentStepNumber);
+  useMeasureAgainOnResize(measureAgain);
+  useMeasureAgainWhenMoved(currentStep, target, measureAgain);
 
   const name = currentStep?.name;
   const title = isHomeTourStep(name) ? t.steps[name].title : null;

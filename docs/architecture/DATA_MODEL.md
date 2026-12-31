@@ -16,10 +16,10 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | ministry_roles | id, ministry_id, name |
 | role_permissions | role_id, capability |
 | invitations | id, ministry_id, role_id, token_hash, created_at, status, expires_at (nulo no link de grupo; só os convites antigos têm prazo) |
-| songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026), main_song_id (a principal; nulo na própria principal) e version_kind (complete, simplified ou riff) (ADR-051) |
+| songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026), main_song_id (a principal; nulo na própria principal) e version_kind (complete, simplified ou riff) (ADR-051), genres (só com a categoria `fellowship`, BR83) |
 | artists | id, name, search_key (único) (ADR-030) |
 | song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
-| song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039), proposed_artists (text[] opcional com os nomes na ordem proposta) |
+| song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039), proposed_genres (BR83; nulo nas propostas anteriores), proposed_artists (text[] opcional com os nomes na ordem proposta) |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
@@ -45,6 +45,9 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | notification_preferences | user_id (chave primária), setlist_enabled, setlist_lead_days (1, 2, 3, 5 ou 7), setlist_repeat_hours (12, 24, 48 ou nulo, uma vez), start_enabled, start_lead_minutes (15, 30, 60, 120, 180 ou 1440), roster_enabled, updated_at; sem linha, valem os padrões (BR44, ADR-044) |
 | push_subscriptions | id, user_id, session_id (única; apaga em cascata), platform (android, ios ou web), token (único por plataforma; só no app), endpoint (único), p256dh e auth (só no navegador), created_at, last_used_at, expired_at (o serviço de push recusou o endereço; espera a renovação); a rodada dos avisos apaga as de sessões encerradas (BR45, ADR-044) |
 | notification_deliveries | user_id, event_id (apaga em cascata), kind (setlist, start, roster-assigned, roster-rescheduled, roster-reminder ou roster-declined), due_at (o instante previsto), sent_at; chave primária (user_id, event_id, kind, due_at), gravada antes do envio (ADR-044) |
+| signup_notice_preferences | user_id (chave primária), push_enabled, email_enabled, updated_at; sem linha, os dois ligados (BR85, ADR-060) |
+| signup_notices | recipient_id, user_id (a conta nova), claimed_at; chave primária (recipient_id, user_id), gravada antes do envio e apagada depois de um dia (ADR-060) |
+| signup_digests | recipient_id, day, claimed_at; chave primária (recipient_id, day) (ADR-060) |
 
 Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N event_recurrences; event_recurrence 1:N events (as ocorrências, cada uma com repertório próprio); ministry 1:N locations; location 1:N events; event N:1 setlist (as datas do mesmo evento dividem um, ADR-040); event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
 

@@ -4,6 +4,8 @@ export interface ManualTopic {
   readonly text?: string;
   readonly steps?: readonly string[];
   readonly tip?: string;
+  /** Trata do apoio por Pix, que o app da loja não tem (BR84). */
+  readonly aboutSupport?: true;
 }
 
 export interface ManualChapter {
@@ -235,7 +237,7 @@ export const ptBRManual: {
       topics: [
         {
           title: 'Encontrar uma música',
-          text: 'Busque pelo título ou pelo artista. Você também pode filtrar por “Momento”, “Tempo litúrgico” e “Categoria”.',
+          text: 'Busque pelo título ou pelo artista. Você também pode filtrar por “Momento”, “Tempo litúrgico” e “Categoria”. Em Resenha/Fraternidade, o filtro é por “Gênero”, como rock, sertanejo ou reggae.',
         },
         {
           title: 'Mudar o tom e usar capotraste',
@@ -282,6 +284,10 @@ export const ptBRManual: {
             'Toque em “Rolar” para a cifra andar sozinha e em “Pausar” para parar.',
             'Se precisar, mude o tom; no navegador, pelo botão “Tom”. Só a sua tela muda. Use “Voltar ao tom do evento” para desfazer.',
           ],
+        },
+        {
+          title: 'Tocar só um momento',
+          text: 'Num repertório com momentos, como o de um retiro, use “Tocar momento” ou toque no título da música: “Próxima” e “Anterior” ficam só nas músicas daquele momento. Na última, o botão vira “Próximo momento”. Para mudar, toque na posição, no alto da tela, e escolha outro momento ou “Todo o repertório”.',
         },
         {
           title: 'Ajustar a leitura',
@@ -481,6 +487,7 @@ export const ptBRManual: {
         },
         {
           title: 'Ajudar a manter o app',
+          aboutSupport: true,
           steps: [
             'Abra “Apoiar o Cecília”, no menu lateral ou em Perfil.',
             'No aplicativo do seu banco, leia o QR Code. Se o banco estiver no mesmo aparelho, toque em “Copiar Pix do Cecília” e cole em Pix Copia e Cola.',

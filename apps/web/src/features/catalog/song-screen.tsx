@@ -95,6 +95,11 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                 {t.themes[theme]}
               </span>
             ))}
+            {song.tags.genres.map((genre) => (
+              <span key={genre} className="badge">
+                {t.genres[genre]}
+              </span>
+            ))}
             <span className="text-sm">{t.song.revisionCount(versions.length)}</span>
           </div>
         }

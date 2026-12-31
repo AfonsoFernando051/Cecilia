@@ -3,7 +3,7 @@
 import { shapeKey } from '@missa/chords';
 import {
   groupByMassMoment,
-  momentTitle,
+  groupByMoment,
   type EventType,
   type SetlistItem,
   type SetlistRevision,
@@ -12,6 +12,7 @@ import { useId } from 'react';
 import { ListenMenu } from '../../components/listen-menu';
 import { TeamNoteList } from '../../components/team-note-list';
 import { type SongLookup, useMessages, useSongDetails } from '@missa/app-core';
+import { PlayMoment } from './play-moment';
 import { ItemNumber, SongHeading, titleOf } from './setlist-item-row';
 
 function PublishedItem({
@@ -19,25 +20,20 @@ function PublishedItem({
   position,
   lookup,
   headingLevel,
-  showMoment,
 }: {
   item: SetlistItem;
   position: number;
   lookup: SongLookup;
   headingLevel: 'h3' | 'h4';
-  /** Fora da missa agrupada, o nome do momento (do retiro) vai junto da música. */
-  showMoment: boolean;
 }) {
   const t = useMessages();
   const capoSummary = item.capo
     ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
     : null;
-  const moment = showMoment ? momentTitle(item, t.moments) : null;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
       <ItemNumber position={position} />
       <div className="min-w-[10rem] flex-1">
-        {moment && <p className="rubric">{moment}</p>}
         <SongHeading lookup={lookup} item={item} as={headingLevel} />
       </div>
       <div className="ms-10 flex flex-wrap items-center gap-3 sm:ms-0">
@@ -63,19 +59,25 @@ function PublishedMoment({
   items,
   firstPosition,
   lookup,
+  playable = false,
 }: {
   title: string;
   items: readonly SetlistItem[];
   firstPosition: number;
   lookup: (songId: string) => SongLookup;
+  /** Momento com nome livre, que se toca sozinho (BR82). */
+  playable?: boolean;
 }) {
   const t = useMessages();
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="grid gap-1 py-4">
-      <h3 id={titleId} className="rubric">
-        {title}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={titleId} className="rubric">
+          {title}
+        </h3>
+        {playable && <PlayMoment name={title} items={items} />}
+      </div>
       <ol aria-label={t.setlist.songsOf(title)} className="divided">
         {items.map((item, index) => (
           <PublishedItem
@@ -84,7 +86,6 @@ function PublishedMoment({
             position={firstPosition + index}
             lookup={lookup(item.songId)}
             headingLevel="h4"
-            showMoment={false}
           />
         ))}
       </ol>
@@ -92,7 +93,7 @@ function PublishedMoment({
   );
 }
 
-/** Leitura da revisão publicada (RF16); na missa, agrupada pelos momentos do rito. */
+/** Leitura da revisão publicada (RF16); agrupada pelos momentos do rito ou com nome livre. */
 export function PublishedSetlist({
   revision,
   eventType,
@@ -103,21 +104,28 @@ export function PublishedSetlist({
   const t = useMessages();
   const lookup = useSongDetails(revision.items.map((item) => item.songId));
   // O ensaio com momentos da missa se lê como a missa (BR76).
-  if (eventType === 'mass' || revision.momentsType === 'mass') {
-    const groups = groupByMassMoment(revision.items, []);
+  const rite = eventType === 'mass' || revision.momentsType === 'mass';
+  const groups = rite
+    ? groupByMassMoment(revision.items, []).map(({ moment, items }) => ({
+        title: moment && t.moments[moment],
+        items,
+      }))
+    : groupByMoment(revision.items).map(({ momentName, items }) => ({ title: momentName, items }));
+  if (rite || groups.some(({ title }) => title !== null)) {
     let next = 1;
     return (
       <div className="panel divided px-4">
-        {groups.map((group) => {
+        {groups.map(({ title, items }) => {
           const first = next;
-          next += group.items.length;
+          next += items.length;
           return (
             <PublishedMoment
-              key={group.moment ?? 'none'}
-              title={group.moment ? t.moments[group.moment] : t.setlist.noMoment}
-              items={group.items}
+              key={first}
+              title={title ?? t.setlist.noMoment}
+              items={items}
               firstPosition={first}
               lookup={lookup}
+              playable={!rite && title !== null}
             />
           );
         })}
@@ -133,7 +141,6 @@ export function PublishedSetlist({
           position={index + 1}
           lookup={lookup(item.songId)}
           headingLevel="h3"
-          showMoment
         />
       ))}
     </ol>

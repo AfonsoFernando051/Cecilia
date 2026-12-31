@@ -181,3 +181,22 @@ describe('mock usage', () => {
     await expect(client.admin.usage()).rejects.toMatchObject({ kind: 'forbidden' });
   });
 });
+
+describe('mock sign-up notices (BR85)', () => {
+  it('keeps the choice of each administrator, starting with both on', async () => {
+    const { client } = await signedIn(users.carla);
+
+    expect(await client.admin.signupNotices()).toEqual({ push: true, email: true });
+    await client.admin.changeSignupNotices({ push: true, email: false });
+    expect(await client.admin.signupNotices()).toEqual({ push: true, email: false });
+  });
+
+  it('is refused to the others', async () => {
+    const { client } = await signedIn(users.ana);
+
+    await expect(client.admin.signupNotices()).rejects.toMatchObject({ kind: 'forbidden' });
+    await expect(
+      client.admin.changeSignupNotices({ push: true, email: true }),
+    ).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+});

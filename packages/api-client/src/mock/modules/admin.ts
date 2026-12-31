@@ -1,5 +1,6 @@
 import {
   addDays,
+  DEFAULT_SIGNUP_NOTICE_PREFERENCES,
   leavesPlatformWithoutAdmin,
   localDateOf,
   mondayOf,
@@ -110,6 +111,16 @@ export function createAdminApi(ctx: MockContext): AdminApi {
         };
       }
       return snapshot();
+    },
+    async signupNotices() {
+      await requireAdmin();
+      return ctx.db().signupNotices.get(ctx.requireUser().id) ?? DEFAULT_SIGNUP_NOTICE_PREFERENCES;
+    },
+    /** Demonstração: guarda a escolha, e nenhum aviso sai. */
+    async changeSignupNotices(preferences) {
+      await requireAdmin();
+      ctx.db().signupNotices.set(ctx.requireUser().id, preferences);
+      return preferences;
     },
     /** Demonstração: números inventados, só para a tela ter o que mostrar. */
     async usage() {

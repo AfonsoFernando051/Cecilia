@@ -1,7 +1,8 @@
 import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
 import { isValidAt, type OfflineKind } from '@missa/sync';
 import { AudioLines, Metronome } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { onAndroidBack } from '../../navigation/android-back';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -20,6 +21,8 @@ interface Playing {
   readonly eventId: string;
   readonly kind: OfflineKind;
   readonly item: number;
+  /** Só o momento da música, e não o repertório inteiro (BR82). */
+  readonly momentOnly: boolean;
 }
 
 /**
@@ -32,32 +35,40 @@ type Showing =
   | { readonly kind: 'playing'; readonly playing: Playing }
   | { readonly kind: 'tuner'; readonly returnTo: Playing | null };
 
+/** O afinador aberto de uma música volta a ela; as outras telas, às cópias. */
+const previousOf = (showing: Showing): Showing =>
+  showing.kind === 'tuner' && showing.returnTo
+    ? { kind: 'playing', playing: showing.returnTo }
+    : { kind: 'copies' };
+
 export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
   const t = useMessages();
   const downloads = useDownloads();
   const now = useClock()();
   const [showing, show] = useState<Showing>({ kind: 'copies' });
   const showCopies = () => show({ kind: 'copies' });
+  // O voltar do Android faz o mesmo que o da tela; nas cópias, fica com o sistema.
+  useEffect(
+    () => (showing.kind === 'copies' ? undefined : onAndroidBack(() => show(previousOf(showing)))),
+    [showing],
+  );
 
   if (showing.kind === 'metronome') return <MetronomeScreen onBack={showCopies} />;
-  if (showing.kind === 'tuner') {
-    const { returnTo } = showing;
-    return (
-      <TunerScreen
-        onBack={() => show(returnTo ? { kind: 'playing', playing: returnTo } : { kind: 'copies' })}
-      />
-    );
-  }
+  if (showing.kind === 'tuner') return <TunerScreen onBack={() => show(previousOf(showing))} />;
   if (showing.kind === 'playing') {
-    const { eventId, kind, item } = showing.playing;
+    const { eventId, kind, item, momentOnly } = showing.playing;
     return (
       <MusicianScreen
         eventId={eventId}
         kind={kind}
         initialItem={item}
+        momentOnly={momentOnly}
         onExit={showCopies}
-        onOpenTuner={(current) =>
-          show({ kind: 'tuner', returnTo: { eventId, kind, item: current } })
+        onOpenTuner={(current, onlyMoment) =>
+          show({
+            kind: 'tuner',
+            returnTo: { eventId, kind, item: current, momentOnly: onlyMoment },
+          })
         }
       />
     );
@@ -107,7 +118,7 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
                   onPress={() =>
                     show({
                       kind: 'playing',
-                      playing: { eventId, kind: copy.kind ?? 'event', item: 1 },
+                      playing: { eventId, kind: copy.kind ?? 'event', item: 1, momentOnly: false },
                     })
                   }
                 />

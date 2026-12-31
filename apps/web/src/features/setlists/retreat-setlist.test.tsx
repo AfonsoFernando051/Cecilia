@@ -149,6 +149,8 @@ describe('SetlistSection of a retreat', () => {
   it('shows the published retreat with the name of each moment', async () => {
     const { user } = await openRetreat();
     await addMoment(user, 'Adoração', 'Presença');
+    // Os músicos ainda não têm o que tocar neste momento.
+    expect(screen.queryByRole('link', { name: /^Tocar momento/ })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
     await screen.findByText('Rascunho salvo.');
@@ -156,6 +158,11 @@ describe('SetlistSection of a retreat', () => {
     await user.click(await screen.findByRole('button', { name: 'Publicar (simulado)' }));
 
     expect(await screen.findByText('Publicado: revisão 1')).toBeTruthy();
+    const playing = screen.getByRole('link', { name: 'Tocar momento: Adoração' });
+    expect(playing.getAttribute('href')).toMatch(/&scope=moment$/);
+    expect(screen.getByRole('link', { name: 'Presença' }).getAttribute('href')).toBe(
+      playing.getAttribute('href'),
+    );
   });
 
   it('shows a member the name of each moment in the publication', async () => {
@@ -177,7 +184,12 @@ describe('SetlistSection of a retreat', () => {
       },
     });
 
-    expect(await screen.findAllByText('Adoração')).toHaveLength(2);
+    await screen.findByRole('heading', { level: 3, name: 'Adoração' });
+    await waitFor(() => expect(songsOf('Adoração')).toHaveLength(2));
+    // Quem só toca também abre o modo músico direto no momento (BR82).
+    expect(screen.getByRole('link', { name: 'Tocar momento: Adoração' }).getAttribute('href')).toBe(
+      `/play/${eventId}?itemKey=sm-1&scope=moment`,
+    );
   });
 });
 

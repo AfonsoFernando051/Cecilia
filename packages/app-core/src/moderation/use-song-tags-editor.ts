@@ -1,25 +1,26 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { editSongTags, type SongTagging } from '@missa/domain';
+import { editSongTags, type SongTagging, type SongTags } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../platform/services';
 
-/** Momentos, tempos e categorias de uma música, corrigidos pela moderação (BR21). */
-export function useSongTagsEditor(songId: string, current: SongTagging) {
+/** Momentos, tempos, categorias e gêneros de uma música, corrigidos pela moderação (BR21). */
+export function useSongTagsEditor(songId: string, current: SongTags) {
   const api = useApi();
   const queryClient = useQueryClient();
-  const [tags, setTags] = useState<SongTagging>({
+  const [tags, setTags] = useState<Required<SongTagging>>({
     moments: current.moments,
     seasons: current.seasons,
     themes: current.themes,
+    genres: current.genres,
   });
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const change = (next: Partial<SongTagging>) => {
+  const change = (next: Partial<Required<SongTagging>>) => {
     setSaved(false);
     setTags((marked) => editSongTags(marked, next));
   };

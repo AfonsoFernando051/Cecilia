@@ -3,6 +3,7 @@ import {
   LITURGICAL_SEASONS,
   NO_LINKS,
   SHEET_KINDS,
+  SONG_GENRES,
   SONG_THEMES,
   type ArtistRef,
   type ArtistSummary,
@@ -34,6 +35,7 @@ import {
 } from './responses';
 
 export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
+const parseGenre = (value: unknown) => oneOf(SONG_GENRES, value);
 const parseTheme = (value: unknown) => oneOf(SONG_THEMES, value);
 
 /** Respostas e cópias anteriores aos links não trazem o campo. */
@@ -50,6 +52,7 @@ function parseTagging(value: unknown): SongTagging {
     seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
     // Respostas e cópias anteriores às categorias não trazem o campo.
     themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
+    ...(tags.genres === undefined ? {} : { genres: listOf(parseGenre)(tags.genres) }),
   };
 }
 
@@ -65,7 +68,8 @@ export function parseSong(value: unknown): CatalogSong {
     status: oneOf(['published', 'pending', 'rejected', 'removed'], song.status),
     // Só quem enviou a música e os moderadores recebem este campo.
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
-    tags: { ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
+    // Respostas e cópias anteriores aos gêneros não trazem o campo.
+    tags: { genres: [], ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
     links: parseLinks(song.links),
     ...(song.versionOf === undefined ? {} : { versionOf: parseVersionOf(song.versionOf) }),
   };
@@ -183,11 +187,11 @@ const songPath = (songId: string) => `/songs/${segment(songId)}`;
 export function createHttpSongsApi(send: Send): SongsApi {
   const ask = requester(send);
   return {
-    search: ({ query, artistId, moment, season, theme, page, pageSize }) =>
+    search: ({ query, artistId, moment, season, theme, genre, page, pageSize }) =>
       ask(
         `/songs?query=${segment(query)}${moment ? `&moment=${moment}` : ''}${
           season ? `&season=${season}` : ''
-        }${theme ? `&theme=${theme}` : ''}${
+        }${theme ? `&theme=${theme}` : ''}${genre ? `&genre=${genre}` : ''}${
           artistId ? `&artistId=${segment(artistId)}` : ''
         }&page=${page}&pageSize=${pageSize}`,
         parsePage,
@@ -207,6 +211,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
       moments,
       seasons = [],
       themes = [],
+      genres = [],
       links = NO_LINKS,
       versionOf,
     }) =>
@@ -224,6 +229,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
             moments,
             seasons,
             themes,
+            genres,
             links,
             ...(versionOf ? { versionOf: { songId: versionOf.songId, kind: versionOf.kind } } : {}),
           },

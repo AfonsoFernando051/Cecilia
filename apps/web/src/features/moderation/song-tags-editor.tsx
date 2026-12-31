@@ -1,7 +1,13 @@
 'use client';
 
 import { useMessages, useSongTagsEditor } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES, type SongTags } from '@missa/domain';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  SONG_GENRES,
+  SONG_THEMES,
+  type SongTags,
+} from '@missa/domain';
 import type { FormEvent } from 'react';
 import { ErrorState, StatusMessage } from '../../components/states';
 import { TagCheckboxes } from '../../components/tag-checkboxes';
@@ -47,6 +53,17 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
               onChange={(seasons) => editor.change({ seasons })}
             />
           </>
+        )}
+        {/* Gênero só existe na música de Resenha/Fraternidade. */}
+        {editor.tags.themes.includes('fellowship') && (
+          <TagCheckboxes
+            legend={t.editor.genres}
+            hint={t.editor.genresHint}
+            options={SONG_GENRES}
+            labels={t.genres}
+            selected={editor.tags.genres}
+            onChange={(genres) => editor.change({ genres })}
+          />
         )}
         <Button
           type="submit"

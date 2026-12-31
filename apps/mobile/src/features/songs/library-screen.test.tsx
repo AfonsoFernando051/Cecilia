@@ -1,5 +1,5 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { fakeAndroidBack } from '../../test/android-back';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { LibraryScreen } from './library-screen';
@@ -283,6 +283,21 @@ describe('LibraryScreen: results', () => {
     expect(moments.getByRole('togglebutton', { name: 'Cordeiro de Deus' })).toBeTruthy();
   });
 
+  it('offers the genres that have songs in Resenha/Fraternidade, as the moments in Mass (BR83)', async () => {
+    await renderApp(<LibraryScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Resenha/Fraternidade' }));
+    await screen.findByTestId('library-filter-genre');
+
+    expect(labels(toggles('library-filter-genre'))).toEqual(['MPB']);
+    await fireEvent.press(toggle('library-filter-genre', 'MPB'));
+
+    await waitFor(() => expect(checked('library-filter-genre')).toEqual(['MPB']));
+    expect(await screen.findByLabelText(/^Roda de Violão de Exemplo,.*MPB/)).toBeTruthy();
+
+    await fireEvent.press(toggle('library-filter-theme', 'Missa'));
+    await waitFor(() => expect(screen.queryByTestId('library-filter-genre')).toBeNull());
+  });
+
   it('keeps the Resenha/Fraternidade songs out of every other category (BR29)', async () => {
     await renderApp(<LibraryScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Resenha/Fraternidade' }));
@@ -384,21 +399,11 @@ describe('LibraryScreen: results', () => {
 });
 
 describe('LibraryScreen: Android back button', () => {
-  type Listener = Parameters<typeof BackHandler.addEventListener>[1];
-  let listeners: Listener[] = [];
-  /** O botão voltar do Android: o último a se inscrever responde primeiro. */
-  const pressBack = () =>
-    [...listeners].reverse().some((listener) => listener({} as Parameters<Listener>[0]) === true);
-
+  let androidBack: ReturnType<typeof fakeAndroidBack>;
   beforeEach(() => {
-    listeners = [];
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
-      listeners.push(listener);
-      return { remove: () => (listeners = listeners.filter((each) => each !== listener)) };
-    });
+    androidBack = fakeAndroidBack();
   });
-
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => androidBack.restore());
 
   it('goes from the results back to the discovery', async () => {
     await renderApp(<LibraryScreen />);
@@ -406,12 +411,7 @@ describe('LibraryScreen: Android back button', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Próxima página' }));
     await screen.findByText('Página 2 de 2');
 
-    let handled = false;
-    await act(async () => {
-      handled = pressBack();
-    });
-
-    expect(handled).toBe(true);
+    expect(await androidBack.press()).toBe(true);
     expect(await screen.findByTestId('library-categories')).toBeTruthy();
   });
 
@@ -419,6 +419,6 @@ describe('LibraryScreen: Android back button', () => {
     await renderApp(<LibraryScreen />);
     await screen.findByTestId('library-categories');
 
-    expect(pressBack()).toBe(false);
+    expect(await androidBack.press()).toBe(false);
   });
 });

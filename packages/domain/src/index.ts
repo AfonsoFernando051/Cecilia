@@ -6,7 +6,14 @@ export type {
   VersionStatus,
   Viewer,
 } from './catalog/types';
-export { editSongTags, normalizeSongTags, SONG_THEMES, type SongTheme } from './catalog/themes';
+export {
+  editSongTags,
+  normalizeSongTags,
+  SONG_GENRES,
+  SONG_THEMES,
+  type SongGenre,
+  type SongTheme,
+} from './catalog/themes';
 export { canViewSong } from './catalog/visibility';
 export {
   availableLinks,
@@ -213,8 +220,10 @@ export {
   momentKey,
   momentTitle,
   normalizeMomentName,
+  playedMoments,
   type MassMomentGroup,
   type MomentGroup,
+  type PlayedMoment,
 } from './setlists/moments';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';
 export {
@@ -317,6 +326,13 @@ export {
   type SetlistRepeatHours,
   type StartLeadMinutes,
 } from './notifications/reminders';
+export {
+  abbreviatedName,
+  DEFAULT_SIGNUP_NOTICE_PREFERENCES,
+  SIGNUP_DIGEST_TIMEZONE,
+  signupDigestDay,
+  type SignupNoticePreferences,
+} from './notifications/signup-notices';
 export { breathAt, type BreathCue, type BreathPart } from './warmup/breathing';
 export {
   isMostlyDone,

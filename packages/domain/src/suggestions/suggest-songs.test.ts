@@ -15,7 +15,7 @@ const song = (
   artists: [],
   status,
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [], ...tags },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [], ...tags },
 });
 
 const advent: LiturgicalDay = {

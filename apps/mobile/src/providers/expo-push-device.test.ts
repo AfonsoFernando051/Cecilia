@@ -190,6 +190,21 @@ describe('createExpoPushDevice, when the person taps a reminder (BR45)', () => {
     expect(opened).toEqual([]);
   });
 
+  it('tells apart a notice of new accounts, which has no event (BR85)', async () => {
+    openedByNotification({ kind: 'signup' });
+    const device = open();
+    const opened: string[] = [];
+    device.onOpenEvent((eventId) => opened.push(eventId));
+    device.onOpenAccounts?.(() => opened.push('contas'));
+    await new Promise(setImmediate);
+    expect(opened).toEqual(['contas']);
+
+    tapNotification({ kind: 'signup' });
+    tapNotification({ eventId: 'evento-1', kind: 'start' });
+
+    expect(opened).toEqual(['contas', 'contas', 'evento-1']);
+  });
+
   it('stops telling once cancelled', () => {
     const opened: string[] = [];
     const stop = open().onOpenEvent((eventId) => opened.push(eventId));

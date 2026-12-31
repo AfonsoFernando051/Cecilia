@@ -18,6 +18,10 @@ jest.mock('expo-router', () => {
   };
 });
 
+const mockStoreBuild = jest.fn(() => false);
+jest.mock('../providers/store-build', () => ({ isStoreBuild: () => mockStoreBuild() }));
+afterEach(() => mockStoreBuild.mockReturnValue(false));
+
 // Sem cópias no aparelho, os downloads ficam desligados (ADR-016).
 const NOT_CONNECTED = ['downloads'];
 
@@ -52,6 +56,14 @@ describe('RootNavigator in real mode', () => {
     for (const route of [...NOT_CONNECTED, 'account', 'sign-in']) {
       expect(screen.queryByText(route)).toBeNull();
     }
+  });
+
+  it('has no route to the support by Pix in the store build (BR84)', async () => {
+    mockStoreBuild.mockReturnValue(true);
+    await renderRealApp(<RootNavigator />);
+
+    expect(await screen.findByText('manual')).toBeTruthy();
+    expect(screen.queryByText('support')).toBeNull();
   });
 
   it('offers the access screens without a session', async () => {

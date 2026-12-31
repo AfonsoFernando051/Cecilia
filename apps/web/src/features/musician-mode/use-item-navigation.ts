@@ -1,15 +1,15 @@
 'use client';
 
-import { useItemIndex } from '@missa/app-core';
+import { useSetlistNavigation } from '@missa/app-core';
 import { useEffect } from 'react';
 
 const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 const NEXT_KEYS = new Set(['ArrowRight', 'PageDown']);
 const PREVIOUS_KEYS = new Set(['ArrowLeft', 'PageUp']);
 
-/** Posição no repertório com atalhos de teclado (setas e PageUp/PageDown). */
-export function useItemNavigation(total: number, initialItem: number) {
-  const navigation = useItemIndex(total, initialItem);
+/** A navegação do repertório com atalhos de teclado e pedal (setas e PageUp/PageDown). */
+export function useItemNavigation(...args: Parameters<typeof useSetlistNavigation>) {
+  const navigation = useSetlistNavigation(...args);
   const { move } = navigation;
 
   useEffect(() => {

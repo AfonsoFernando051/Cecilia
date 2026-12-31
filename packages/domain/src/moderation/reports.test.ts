@@ -9,7 +9,7 @@ const song: CatalogSong = {
   artists: [],
   status: 'published',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 const input = {
   id: 'report-1',

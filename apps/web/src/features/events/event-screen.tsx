@@ -60,6 +60,7 @@ import { ShareEventDialog } from '../event-guests/share-event';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { playPathOf } from '../musician-mode/play-path';
+import { useLeaveGuard } from '../setlists/leave-guard';
 import { SetlistSection } from '../setlists/setlist-section';
 import { RosterSection } from '../rosters/roster-section';
 import { AddEventDateDialog } from './add-event-date';
@@ -115,6 +116,7 @@ function MoreEventActions({
   repeats,
   recurrence,
   onCancel,
+  leaveTo,
 }: {
   event: MinistryEvent;
   addition: ReturnType<typeof useAddEventDate>;
@@ -123,9 +125,10 @@ function MoreEventActions({
   /** A repetição de onde a ocorrência veio, enquanto vale (BR43). */
   recurrence: EventRecurrence | null;
   onCancel: () => void;
+  /** Abre outra tela; com edição não salva, pergunta antes. */
+  leaveTo: (path: string) => void;
 }) {
   const t = useMessages();
-  const router = useRouter();
   const transfer = useEventTransfer(event);
   const sharing = useEventSharing(event);
   const canInvite = useCanInviteTo(event);
@@ -151,7 +154,7 @@ function MoreEventActions({
           {manages && recurrence && (
             <ActionMenuItem
               icon={<Repeat aria-hidden />}
-              onSelect={() => router.push(`/events/${event.id}/recurrence`)}
+              onSelect={() => leaveTo(`/events/${event.id}/recurrence`)}
             >
               {t.events.recurrence.change}
             </ActionMenuItem>
@@ -176,7 +179,7 @@ function MoreEventActions({
           {manages && (
             <ActionMenuItem
               icon={<Copy aria-hidden />}
-              onSelect={() => router.push(`/events/new?from=${event.id}`)}
+              onSelect={() => leaveTo(`/events/new?from=${event.id}`)}
             >
               {t.events.duplicate.action}
             </ActionMenuItem>
@@ -329,6 +332,7 @@ function EventDetails({
   const addition = useAddEventDate(event);
   const recurrence = useRecurrence(event.recurrenceId);
   const [unsaved, setUnsaved] = useState(false);
+  const leaveGuard = useLeaveGuard(unsaved);
   const setlistId = seriesIdOf(event);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(setlistId),
@@ -430,6 +434,7 @@ function EventDetails({
                 repeats={repeats}
                 recurrence={recurrence.data?.endedAt === null ? recurrence.data : null}
                 onCancel={() => cancel.mutate()}
+                leaveTo={leaveGuard.leaveTo}
               />
               {host && <LeaveEventButton eventId={eventId} />}
             </div>
@@ -473,6 +478,7 @@ function EventDetails({
       {features.setlists && published && !cancelled && !host && (
         <SetlistShareSection eventId={eventId} message={shareMessages.setlist(event)} />
       )}
+      {leaveGuard.question}
     </article>
   );
 }

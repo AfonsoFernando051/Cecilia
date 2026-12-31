@@ -12,6 +12,7 @@ const song: CatalogSong = {
     moments: ['entrance', 'final'],
     seasons: [],
     themes: ['mass'],
+    genres: [],
     celebrations: ['Festa fictícia'],
   },
   links: { youtube: null, spotify: null },
@@ -31,6 +32,7 @@ describe('changeSongTags', () => {
         moments: ['entrance', 'communion'],
         seasons: ['advent', 'lent'],
         themes: ['mass'],
+        genres: [],
         celebrations: ['Festa fictícia'],
       },
     });
@@ -58,6 +60,7 @@ describe('changeSongTags', () => {
         moments: ['entrance', 'final'],
         seasons: [],
         themes: ['mass', 'adoration', 'our_lady'],
+        genres: [],
         celebrations: ['Festa fictícia'],
       },
     });
@@ -137,6 +140,7 @@ describe('proposedSongTags', () => {
       moments: ['entrance', 'communion'],
       seasons: ['lent'],
       themes: ['mass', 'adoration'],
+      genres: [],
     });
     expect(
       proposedSongTags(song, {
@@ -144,12 +148,42 @@ describe('proposedSongTags', () => {
         seasons: [],
         themes: ['fellowship', 'mass'],
       }),
-    ).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+    ).toEqual({ moments: [], seasons: [], themes: ['fellowship'], genres: [] });
   });
 
   it('proposes nothing when the tags are the ones the song already has', () => {
     expect(
       proposedSongTags(song, { moments: ['final', 'entrance'], seasons: [], themes: ['mass'] }),
     ).toBeNull();
+  });
+});
+
+describe('genres of a Resenha/Fraternidade song (BR83)', () => {
+  const rock: CatalogSong = {
+    ...song,
+    tags: { moments: [], seasons: [], themes: ['fellowship'], genres: ['rock'], celebrations: [] },
+  };
+  const fellowship = { moments: [], seasons: [], themes: ['fellowship'] } as const;
+
+  it('sets them in the order of the catalog and without repeats', () => {
+    const result = changeSongTags(rock, {
+      ...fellowship,
+      genres: ['reggae', 'rock', 'reggae'],
+    });
+
+    expect(result.ok && result.value?.genres).toEqual(['rock', 'reggae']);
+  });
+
+  it('keeps the ones the song has when an older app does not send them', () => {
+    expect(changeSongTags(rock, fellowship)).toEqual({ ok: true, value: null });
+    expect(proposedSongTags(rock, fellowship)).toBeNull();
+  });
+
+  it('removes them when asked to, or when the song leaves the category', () => {
+    const cleared = changeSongTags(rock, { ...fellowship, genres: [] });
+    expect(cleared.ok && cleared.value?.genres).toEqual([]);
+
+    const moved = changeSongTags(rock, { ...fellowship, themes: ['adoration'], genres: ['rock'] });
+    expect(moved.ok && moved.value).toMatchObject({ themes: ['adoration'], genres: [] });
   });
 });

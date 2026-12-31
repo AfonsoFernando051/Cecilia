@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.50.0
+  version: 0.52.0
 servers:
   - url: /api/v1
 security:
@@ -1550,6 +1550,15 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/LiturgicalSeason'
+        - name: theme
+          in: query
+          schema:
+            $ref: '#/components/schemas/SongTheme'
+        - name: genre
+          in: query
+          description: Só as músicas de Resenha/Fraternidade têm gênero (BR83).
+          schema:
+            $ref: '#/components/schemas/SongGenre'
         - name: artistId
           in: query
           description: Só as músicas desse artista, como o devolve `/artists`.
@@ -1851,6 +1860,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UsageReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+  /admin/signup-notices:
+    get:
+      operationId: getSignupNoticePreferences
+      summary: Por onde quem pede sabe das contas novas (BR85, ADR-060).
+      description: >-
+        Só para administradores da plataforma, cada um com a própria escolha. Sem escolha gravada,
+        os dois avisos ficam ligados.
+      responses:
+        '200':
+          description: A escolha da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupNoticePreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+    put:
+      operationId: changeSignupNoticePreferences
+      summary: Troca por onde quem pede sabe das contas novas (BR85).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupNoticePreferences'
+      responses:
+        '200':
+          description: A escolha gravada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupNoticePreferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4395,6 +4444,10 @@ components:
         Categoria da música. `mass` é a da missa, a única com momento e tempo litúrgico (BR23);
         `fellowship` (Resenha/Fraternidade) é exclusiva (BR29).
       enum: [mass, animation, adoration, moments, holy_spirit, our_lady, fellowship]
+    SongGenre:
+      type: string
+      description: Gênero da música de Resenha/Fraternidade, a única que os tem (BR83).
+      enum: [mpb, rock, pop, sertanejo, reggae, samba, forro, axe, rap]
     SongTagging:
       type: object
       additionalProperties: false
@@ -4414,6 +4467,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SongTheme'
+        genres:
+          type: array
+          description: >-
+            Descartados sem a categoria `fellowship` (BR83). Ausente, como nos apps anteriores aos
+            gêneros, os da música ficam como estão.
+          items:
+            $ref: '#/components/schemas/SongGenre'
     SheetKind:
       type: string
       description: O que uma versão traz da música (BR58).
@@ -4510,6 +4570,11 @@ components:
               description: Ausente em respostas anteriores às categorias.
               items:
                 $ref: '#/components/schemas/SongTheme'
+            genres:
+              type: array
+              description: Ausente em respostas anteriores aos gêneros (BR83).
+              items:
+                $ref: '#/components/schemas/SongGenre'
             celebrations:
               type: array
               items:
@@ -4735,6 +4800,15 @@ components:
           description: Tempos a que a música serve; vazio ou ausente vale para qualquer tempo.
           items:
             $ref: '#/components/schemas/LiturgicalSeason'
+        themes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongTheme'
+        genres:
+          type: array
+          description: Descartados sem a categoria `fellowship` (BR83); ausente significa nenhum.
+          items:
+            $ref: '#/components/schemas/SongGenre'
         links:
           $ref: '#/components/schemas/SongLinks'
         chordPro:
@@ -5424,6 +5498,17 @@ components:
               type: integer
               enum: [15, 30, 60, 120, 180, 1440]
               description: Quantos minutos antes do início. Padrão 60.
+    SignupNoticePreferences:
+      type: object
+      additionalProperties: false
+      required: [push, email]
+      properties:
+        push:
+          type: boolean
+          description: Uma notificação logo depois do cadastro. Padrão ligado.
+        email:
+          type: boolean
+          description: Um resumo diário por e-mail, só se alguém entrou. Padrão ligado.
     PlanId:
       type: string
       enum: [free, premium]

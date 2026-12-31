@@ -13,6 +13,7 @@ import { Button } from '../../ui/button';
 import { Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { MomentHeading } from './moment-heading';
+import { PlayMoment } from './play-moment';
 import { SetlistItemRow } from './setlist-item';
 
 interface NamedMomentsProps {
@@ -96,6 +97,7 @@ function Moment({ group, names, isFirst, isLast, editor, lookup, onAddSong }: Mo
         isLast={isLast}
         editor={editor}
       />
+      <PlayMoment name={title} items={group.items} />
       {group.items.length === 0 && <Muted>{t.setlist.emptyMoment}</Muted>}
       {group.items.map((item, index) => (
         <SetlistItemRow

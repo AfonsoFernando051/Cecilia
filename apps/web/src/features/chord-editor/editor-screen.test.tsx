@@ -223,6 +223,26 @@ describe('Resenha/Fraternidade category of a new song', () => {
     expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
   });
 
+  it('offers the genres only in Resenha/Fraternidade, and sends the ones marked (BR83)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+    await user.click(box('Missa'));
+    expect(screen.queryByRole('group', { name: 'Gênero' })).toBeNull();
+
+    await user.click(box('Resenha/Fraternidade'));
+    const genres = within(screen.getByRole('group', { name: 'Gênero' }));
+    await user.click(genres.getByRole('checkbox', { name: 'Sertanejo' }));
+    await user.click(genres.getByRole('checkbox', { name: 'Rock' }));
+
+    await user.click(submit());
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.tags.genres).toEqual(['rock', 'sertanejo']);
+  });
+
   it('is unmarked when another category is marked', async () => {
     const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);

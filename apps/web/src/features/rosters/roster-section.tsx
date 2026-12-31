@@ -25,6 +25,7 @@ export function RosterSection({ event }: { readonly event: MinistryEvent }) {
   const [editing, setEditing] = useState<RosterEntry | 'new' | null>(null);
   const { entries, own, canChange } = roster;
   if (roster.loadError) return <ErrorState error={roster.loadError} onRetry={roster.retry} />;
+  if (!entries && canChange) return <LoadingRoster />;
   if (!entries || (entries.length === 0 && !canChange)) return null;
 
   const openForm = (target: RosterEntry | 'new') => {
@@ -73,6 +74,31 @@ export function RosterSection({ event }: { readonly event: MinistryEvent }) {
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Guarda o lugar da escala vazia enquanto ela carrega: se surgisse depois, empurraria o repertório
+ * e um clique em andamento se perderia.
+ */
+function LoadingRoster() {
+  const t = useMessages();
+  return (
+    <div className="grid gap-4">
+      <p role="status" className="sr-only">
+        {t.roster.loading}
+      </p>
+      <div aria-hidden className="flex flex-wrap items-center justify-between gap-3">
+        <h2>{t.roster.title}</h2>
+        <Button variant="outline" size="sm" disabled>
+          <UserPlus />
+          {t.roster.add}
+        </Button>
+      </div>
+      <p aria-hidden className="skeleton">
+        <span className="invisible">{t.roster.empty}</span>
+      </p>
+    </div>
   );
 }
 
