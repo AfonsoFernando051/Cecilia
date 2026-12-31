@@ -36,6 +36,7 @@ export {
   type ReadingInstrument,
   type ReadingInstrumentStore,
 } from './preferences/reading-instrument';
+export { parseChosenShapes, useChordShapes } from './preferences/chord-shapes';
 export type { ChoiceStore } from './preferences/choice-store';
 export {
   validateSongSubmission,

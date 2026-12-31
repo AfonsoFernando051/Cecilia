@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { DownloadsProvider } from '../downloads/downloads';
 import { ActiveMinistryProvider } from '../ministries/active-ministry';
+import { ChordShapesProvider } from '../preferences/chord-shapes';
 import { PreferencesProvider } from '../preferences/preferences';
 import { SessionEndWatcher } from '../session/session-end-watcher';
 import { ServicesProvider, type PlatformServices } from './services';
@@ -41,7 +42,9 @@ export function AppCoreProvider({
         <ActiveMinistryProvider>
           <SessionEndWatcher />
           <PreferencesProvider>
-            <DownloadsProvider>{children}</DownloadsProvider>
+            <ChordShapesProvider>
+              <DownloadsProvider>{children}</DownloadsProvider>
+            </ChordShapesProvider>
           </PreferencesProvider>
         </ActiveMinistryProvider>
       </QueryClientProvider>

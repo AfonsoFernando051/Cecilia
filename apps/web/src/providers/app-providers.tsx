@@ -31,6 +31,7 @@ import { browserNetwork, browserVisibility, openInNewTab } from './browser-media
 import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
 import { browserChordDiagrams } from './browser-chord-diagrams';
+import { browserChordShapes } from './browser-chord-shapes';
 import { browserReadingInstrument } from './browser-reading-instrument';
 import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
@@ -155,6 +156,7 @@ export function AppProviders({
       // A demonstração não tem serviço de push nem service worker.
       readingInstrument: browserReadingInstrument,
       chordDiagrams: browserChordDiagrams,
+      chordShapes: browserChordShapes,
       pushDevice: pushDevice ?? (mode === 'real' ? createWebPushDevice() : undefined),
     };
     return {

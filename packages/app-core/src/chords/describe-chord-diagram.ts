@@ -13,7 +13,10 @@ function describeString(string: DiagramString, number: number, t: Messages): str
 }
 
 /** Texto do desenho para leitor de tela: casa inicial, pestana e cada corda. */
-export function describeChordDiagram({ name, diagram }: SongChordDiagram, t: Messages): string {
+export function describeChordDiagram(
+  { name, diagram }: Pick<SongChordDiagram, 'name' | 'diagram'>,
+  t: Messages,
+): string {
   const count = diagram.strings.length;
   const { barre } = diagram;
   const parts = [

@@ -294,6 +294,10 @@ export const ptBRManual: {
           text: 'Em “Ajustes de leitura” ficam o tamanho da letra, a velocidade da rolagem, o tema claro ou escuro e o que aparece na tela: acordes, desenhos dos acordes, riffs e dedilhados. O “Modo ensaio” mostra os links para ouvir a música. No navegador, a “Tela cheia” também fica ali, e a linha “Desenhos dos acordes”, acima da cifra, abre e recolhe os desenhos.',
         },
         {
+          title: 'Mudar a forma de um acorde',
+          text: 'Quando um desenho trouxer embaixo a contagem de formas, como Forma 1/5, toque nele para ver o mesmo acorde em outro lugar do braço. Depois da última forma, volta a primeira. O aparelho lembra a escolha em todas as músicas.',
+        },
+        {
           title: 'Cantar no tom certo',
           text: '“Dar o tom” toca o acorde do tom, para entrar à capela. “Tom para a minha voz” sugere os tons em que a melodia cabe na sua voz. No navegador, os dois e o capotraste ficam no botão “Tom”.',
         },
