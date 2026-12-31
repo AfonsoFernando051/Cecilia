@@ -56,6 +56,14 @@ describe('AboutPage (public presentation)', () => {
     expect(access.getByText(/não se atualiza sozinho/)).toBeTruthy();
     expect(access.getByText('Em breve na Google Play.')).toBeTruthy();
   });
+  it('offers the newest APK from the fixed address of the releases', () => {
+    const newest =
+      'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/latest/download/cecilia.apk';
+    const access = showAccess('', newest);
+    expect(
+      access.getByRole('link', { name: 'Baixar para Android (APK)' }).getAttribute('href'),
+    ).toBe(newest);
+  });
   it('leaves only Google Play once the store page is configured', () => {
     const access = showAccess(google, apk);
     expect(access.getByRole('link', { name: 'Google Play' })).toBeTruthy();
@@ -68,6 +76,8 @@ describe('AboutPage (public presentation)', () => {
     'https://github.com/someone/Cecilia-APKS/releases/download/v1.3.0/cecilia.apk',
     'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/v1.3.0/cecilia.exe',
     'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/../x/cecilia.apk',
+    'https://github.com/someone/Cecilia-APKS/releases/latest/download/cecilia.apk',
+    'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/latest/download/cecilia.exe',
   ])('ignores an APK outside the releases of the project (%s)', (url) => {
     expect(showAccess('', url).queryByRole('link', { name: /APK/ })).toBeNull();
   });
