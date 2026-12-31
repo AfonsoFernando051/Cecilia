@@ -1824,6 +1824,8 @@ export const ptBR = {
     exportContent: (file: string) => `Conteúdo do ${file}`,
     exportWithChords: 'Com cifra',
     exportLyricsOnly: 'Somente letra',
+    /** No fim do nome do arquivo, para não ser confundido com o publicado. */
+    exportDraftMark: 'Rascunho',
     exporting: 'Preparando arquivo…',
     exportError: 'Não foi possível exportar o repertório. Tente novamente.',
     exportOffline: 'Conecte-se à internet para exportar o repertório.',

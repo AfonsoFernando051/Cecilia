@@ -81,7 +81,7 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
     await waitFor(() =>
       expect(shareFile).toHaveBeenCalledWith(
         expect.any(ArrayBuffer),
-        expect.stringMatching(/-publicado-letra\.pptx$/),
+        expect.stringMatching(/ - \d{2}-\d{2}-\d{4} - Somente letra\.pptx$/),
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       ),
     );

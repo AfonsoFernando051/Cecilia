@@ -150,6 +150,8 @@ No repertório do evento, toque em **Exportar**. Escolha a última publicação 
 
 Depois, escolha o arquivo e o conteúdo. O **PDF** serve para imprimir ou enviar. O **PowerPoint** serve para projetar: fundo preto, letra branca, uma capa e um slide de abertura por música. **Somente letra** mostra cada estrofe em slides de até 6 linhas, para a assembleia cantar. **Com cifra** mostra cada parte com os acordes, para a equipe. O texto continua editável, para ajustar algum slide antes da celebração.
 
+O arquivo leva o nome do evento, a data e o conteúdo, como `Missa das 10h - 06-12-2026 - Com cifra.pdf`. O do rascunho termina com `Rascunho`.
+
 Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
 
 ## Ajuste os avisos dos eventos
