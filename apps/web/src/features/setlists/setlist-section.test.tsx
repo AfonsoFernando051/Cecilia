@@ -510,7 +510,7 @@ describe('SetlistSection export (ADR-045)', () => {
 
     expect(exportFile).toHaveBeenCalledWith(events.sundayMass, 'pptx', 'published', 'lyrics');
     await waitFor(() =>
-      expect(downloads).toEqual([`cecilia-repertorio-${events.sundayMass}-publicado-letra.pptx`]),
+      expect(downloads).toEqual(['Missa das 10h - 06-12-2026 - Somente letra.pptx']),
     );
     expect(blobs[0]?.type).toBe(
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
