@@ -45,24 +45,44 @@ export interface Voicing {
   readonly fingering: Fingering;
 }
 
+export interface CostedVoicing extends Voicing {
+  /** Quanto menor, mais natural. */
+  readonly cost: number;
+}
+
 /**
- * Procura a forma mais natural para acordes sem forma de referência (extensões, baixo
- * invertido): o baixo como nota mais grave, todas as notas obrigatórias e no máximo
- * quatro dedos e uma pestana.
+ * Procura, em cada posição da mão, a forma mais natural do acorde: o baixo como nota mais
+ * grave, todas as notas obrigatórias e no máximo quatro dedos e uma pestana. Do nut para o
+ * corpo do violão; a posição sem forma tocável fica de fora.
  */
-export function searchVoicing(target: VoicingTarget): Voicing | null {
-  let best: (Voicing & { cost: number }) | null = null;
-  for (const frets of candidates(target)) {
+export function searchVoicingsByPosition(target: VoicingTarget): readonly CostedVoicing[] {
+  const bestByStart = new Map<number, CostedVoicing>();
+  for (const { frets, start } of candidates(target)) {
     const fingering = fingerFor(frets);
     if (!fingering) continue;
     const cost = costOf(frets, fingering, target);
-    if (!best || cost < best.cost) best = { frets, fingering, cost };
+    const best = bestByStart.get(start);
+    if (!best || cost < best.cost) bestByStart.set(start, { frets, fingering, cost });
   }
-  return best && { frets: best.frets, fingering: best.fingering };
+  return [...bestByStart.values()];
+}
+
+/** A de menor custo; no empate, a mais perto do nut. */
+export function mostNatural(voicings: readonly CostedVoicing[]): CostedVoicing | null {
+  return voicings.reduce<CostedVoicing | null>(
+    (best, voicing) => (best && best.cost <= voicing.cost ? best : voicing),
+    null,
+  );
+}
+
+interface Candidate {
+  readonly frets: Frets;
+  /** Casa do indicador. */
+  readonly start: number;
 }
 
 /** Cordas soando em sequência, dentro do alcance da mão, só com notas do acorde. */
-function* candidates(target: VoicingTarget): Generator<Frets> {
+function* candidates(target: VoicingTarget): Generator<Candidate> {
   const allowed = new Set([...target.required, ...target.optional, target.bass]);
   for (let start = 1; start <= HIGHEST_START_FRET; start++) {
     const reach = Array.from({ length: HAND_SPAN }, (_, offset) => start + offset);
@@ -84,13 +104,13 @@ interface FillInput {
   readonly high: number;
 }
 
-function* fill(input: FillInput): Generator<Frets> {
+function* fill(input: FillInput): Generator<Candidate> {
   const { target, allowed, choices, start, low, high } = input;
   const current: number[] = Array.from({ length: STRING_COUNT }, () => MUTED);
 
-  function* place(stringIndex: number): Generator<Frets> {
+  function* place(stringIndex: number): Generator<Candidate> {
     if (stringIndex > high) {
-      if (isComplete(current, target, start)) yield [...current];
+      if (isComplete(current, target, start)) yield { frets: [...current], start };
       return;
     }
     for (const fret of choices) {

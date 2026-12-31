@@ -1,4 +1,10 @@
-import { describeChordDiagram, isBass, useMessages, type ReadingInstrument } from '@missa/app-core';
+import {
+  describeChordDiagram,
+  isBass,
+  useChordShapes,
+  useMessages,
+  type ReadingInstrument,
+} from '@missa/app-core';
 import type { Messages } from '@missa/i18n';
 import {
   bassDiagram,
@@ -10,6 +16,7 @@ import {
   transposeSong,
   withoutRiffs,
   type ChordSymbol,
+  type ChosenShapes,
   type Line,
 } from '@missa/chords';
 import { useState, type ReactNode } from 'react';
@@ -72,6 +79,7 @@ function lineLabel(line: LyricsLine, showChords: boolean): string {
 function previewOf(
   { text: name, chord }: Extract<ChordSymbol, { kind: 'chord' }>,
   instrument: ReadingInstrument,
+  chosen: ChosenShapes,
   t: Messages,
 ): Preview | null {
   if (isBass(instrument)) {
@@ -82,7 +90,7 @@ function previewOf(
       figure: <BassDiagramFigure entry={{ name, diagram: bassDiagram(chord, instrument) }} />,
     };
   }
-  const diagram = chordDiagram(chord);
+  const diagram = chordDiagram(chord, chosen);
   return (
     diagram && {
       name,
@@ -96,11 +104,16 @@ function previewOf(
 }
 
 /** Os acordes da linha que têm desenho, cada um uma vez, na ordem em que aparecem. */
-function previewsOf(line: LyricsLine, instrument: ReadingInstrument, t: Messages): Preview[] {
+function previewsOf(
+  line: LyricsLine,
+  instrument: ReadingInstrument,
+  chosen: ChosenShapes,
+  t: Messages,
+): Preview[] {
   const previews = new Map<string, Preview>();
   for (const { chord } of line.segments) {
     if (chord?.kind !== 'chord' || previews.has(chord.text)) continue;
-    const preview = previewOf(chord, instrument, t);
+    const preview = previewOf(chord, instrument, chosen, t);
     if (preview) previews.set(chord.text, preview);
   }
   return [...previews.values()];
@@ -122,8 +135,9 @@ function LyricsRow({
 }) {
   const t = useMessages();
   const { colors } = useTheme();
+  const { chosen } = useChordShapes();
   const hasChords = showChords && line.segments.some((segment) => segment.chord !== null);
-  const previews = onPreview && hasChords ? previewsOf(line, instrument, t) : [];
+  const previews = onPreview && hasChords ? previewsOf(line, instrument, chosen, t) : [];
   const chordStyle = { color: colors.chord, fontFamily: fonts.monoBold, fontSize: size };
   return (
     <View

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChordPro } from '../parser';
+import { withNextShape } from './chosen-shapes';
 import { songChordDiagrams } from './song-chord-diagrams';
 
 describe('songChordDiagrams', () => {
@@ -32,5 +33,18 @@ describe('songChordDiagrams', () => {
 
   it('devolve lista vazia para música sem acordes', () => {
     expect(songChordDiagrams(parseChordPro('Só letra'))).toEqual([]);
+  });
+
+  it('traz a forma escolhida de cada acorde e qual delas é (BR86)', () => {
+    const song = parseChordPro('[E]a [A]b');
+    const [e] = songChordDiagrams(song);
+    if (!e) throw new Error('sem desenho');
+
+    const [chosen, other] = songChordDiagrams(song, withNextShape(e.chord, {}));
+
+    expect(e).toMatchObject({ shapeNumber: 1, shapeCount: 5 });
+    expect(chosen).toMatchObject({ name: 'E', shapeNumber: 2, shapeCount: 5 });
+    expect(chosen?.diagram).not.toEqual(e.diagram);
+    expect(other).toMatchObject({ name: 'A', shapeNumber: 1 });
   });
 });

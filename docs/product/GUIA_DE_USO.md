@@ -106,7 +106,7 @@ Para um lembrete só seu, toque em **Anotar para mim** no modo músico. Ele acom
 ## Leia e ensaie
 
 - Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.
-- Use os desenhos dos acordes como referência para violão em afinação padrão. Desligue **Mostrar riffs e dedilhados** para simplificar a leitura sem editar a cifra.
+- Use os desenhos dos acordes como referência para violão em afinação padrão. Toque num desenho para ver outra forma do acorde; o aparelho lembra a escolha em todas as músicas. Desligue **Mostrar riffs e dedilhados** para simplificar a leitura sem editar a cifra.
 - Ligue **Rolagem automática** quando estiver pronto. Há cinco velocidades, começando na terceira. Rolar manualmente, mudar de música ou chegar ao fim interrompe a rolagem. Ligue novamente para continuar.
 - Ative o **Modo ensaio** para abrir links disponíveis do YouTube e Spotify com internet.
 - Ao abrir o afinador, permita o microfone para reconhecer a nota. O áudio é processado no aparelho e descartado. Fechar o afinador ou enviar a tela para segundo plano interrompe a captura.

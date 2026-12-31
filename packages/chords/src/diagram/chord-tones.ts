@@ -225,3 +225,9 @@ function toTones(spec: Spec): ChordTones {
   for (const offset of required) optional.delete(offset);
   return { required: [...required], optional: [...optional] };
 }
+
+/** Mesma qualidade escrita de jeitos diferentes (7M, maj7) tem a mesma assinatura. */
+export function tonesSignature(tones: ChordTones): string {
+  const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b).join(',');
+  return `${sorted(tones.required)}|${sorted(tones.optional)}`;
+}

@@ -23,6 +23,7 @@ export {
   type DiagramString,
   type Finger,
 } from './diagram/chord-diagram';
+export { withNextShape, type ChosenShapes } from './diagram/chosen-shapes';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
 export {
   bassDiagram,

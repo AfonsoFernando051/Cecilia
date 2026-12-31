@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChosenShapes } from '@missa/chords';
 import type { ApiClient, DeviceSubscription, PushConfig, PushPlatform } from '@missa/api-client';
 import type { PcmBlock } from '@missa/chords';
 import type { OfflineStore } from '@missa/sync';
@@ -182,6 +183,8 @@ export interface PlatformServices {
   readonly readingInstrument?: ReadingInstrumentStore | undefined;
   /** Se os desenhos dos acordes aparecem, neste aparelho. Sem ela, vale enquanto o app estiver aberto. */
   readonly chordDiagrams?: ChoiceStore<boolean> | undefined;
+  /** Forma escolhida para cada acorde, neste aparelho. Sem ela, vale enquanto o app estiver aberto. */
+  readonly chordShapes?: ChoiceStore<ChosenShapes> | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -220,6 +223,7 @@ export const useAppVisibility = () => useServices().appVisibility;
 export const usePushDevice = () => useServices().pushDevice;
 export const useReadingInstrumentStore = () => useServices().readingInstrument;
 export const useChordDiagramsStore = () => useServices().chordDiagrams;
+export const useChordShapesStore = () => useServices().chordShapes;
 
 export function useMessages(): Messages {
   // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.

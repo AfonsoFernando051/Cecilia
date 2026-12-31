@@ -1625,6 +1625,10 @@ export const ptBR = {
     /** Folha do desenho de um acorde tocado na cifra, no modo músico do app. */
     sheetTitle: (name: string) => `Acorde ${name}`,
     show: (name: string) => `Ver o desenho de ${name}`,
+    /** Embaixo do desenho, quando o acorde tem outras formas (BR86). */
+    shape: (number: number, count: number) => `Forma ${number}/${count}`,
+    changeShape: (name: string, number: number, count: number) =>
+      `Forma ${number}/${count} de ${name}. Ver outra`,
     diagram: (name: string, parts: readonly string[]) => `${name}: ${parts.join(', ')}`,
     fromFret: (fret: number) => `a partir da casa ${fret}`,
     barre: (fret: number, from: number, to: number) =>

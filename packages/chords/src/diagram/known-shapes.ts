@@ -1,6 +1,6 @@
 import { parseChord } from '../chord';
 import type { Chord } from '../types';
-import { chordTones, type ChordTones } from './chord-tones';
+import { chordTones, tonesSignature, type ChordTones } from './chord-tones';
 import { MUTED, fretOf, readFrets, type Frets } from './fretboard';
 
 /**
@@ -58,16 +58,10 @@ const MOVABLE_SHAPES: readonly MovableShape[] = [
   { suffix: 'm7(b5)', rootString: 1, frets: 'x0101x' },
 ];
 
-/** Mesma qualidade escrita de jeitos diferentes (7M, maj7) tem a mesma assinatura. */
-function signature(tones: ChordTones): string {
-  const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b).join(',');
-  return `${sorted(tones.required)}|${sorted(tones.optional)}`;
-}
-
 function signatureOf(suffix: string): string {
   const tones = chordTones(suffix);
   if (!tones) throw new Error(`forma de referência com sufixo ilegível: ${suffix}`);
-  return signature(tones);
+  return tonesSignature(tones);
 }
 
 const openShapes = new Map(
@@ -90,7 +84,7 @@ const movableShapes = MOVABLE_SHAPES.map((shape) => ({
  */
 export function knownShape(chord: Chord, tones: ChordTones): Frets | null {
   if (chord.bass !== null && chord.bass !== chord.root) return null;
-  const quality = signature(tones);
+  const quality = tonesSignature(tones);
   const open = openShapes.get(`${chord.root}|${quality}`);
   if (open) return open;
   const placed = movableShapes

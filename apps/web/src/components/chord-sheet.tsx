@@ -1,4 +1,10 @@
-import { describeChordDiagram, isBass, useMessages, type ReadingInstrument } from '@missa/app-core';
+import {
+  describeChordDiagram,
+  isBass,
+  useChordShapes,
+  useMessages,
+  type ReadingInstrument,
+} from '@missa/app-core';
 import {
   bassDiagram,
   bassNoteParts,
@@ -70,12 +76,13 @@ function ChordName({ symbol, instrument }: { symbol: ChordSymbol; instrument: Re
 /** O desenho do acorde no instrumento de quem lê; `null` quando não há desenho conhecido. */
 function useChordFigure(symbol: ChordSymbol, instrument: ReadingInstrument): ReactNode {
   const t = useMessages();
+  const { chosen } = useChordShapes();
   if (symbol.kind !== 'chord') return null;
   const { text: name, chord } = symbol;
   if (isBass(instrument)) {
     return <BassDiagramFigure entry={{ name, diagram: bassDiagram(chord, instrument) }} />;
   }
-  const diagram = chordDiagram(chord);
+  const diagram = chordDiagram(chord, chosen);
   return (
     diagram && (
       <DiagramFigure diagram={diagram} label={describeChordDiagram({ name, diagram }, t)} />
