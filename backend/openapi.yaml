@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.53.0
+  version: 0.54.0
 servers:
   - url: /api/v1
 security:

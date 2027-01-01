@@ -1692,7 +1692,7 @@ OpenAPI 0.50.0. Sem biblioteca nova.
 - "Criar a partir" não tem rota: usa a criação de evento e a cópia do repertório, que o domínio adapta ao tipo de destino (`setlistCopyFor`).
 - A cópia offline não guarda o tipo do evento: na reconexão, recebe o título novo.
 
-OpenAPI 0.53.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
+OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
 
 ## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).

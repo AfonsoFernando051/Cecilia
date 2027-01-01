@@ -153,7 +153,7 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 ## 6. API
 
-Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, a DEM-164, à 0.50.0, e a DEM-165, à 0.53.0.
+Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, a DEM-164, à 0.50.0, e a DEM-165, à 0.54.0.
 
 | Rota | Uso |
 |---|---|
