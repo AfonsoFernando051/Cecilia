@@ -1,4 +1,4 @@
-import { seriesIdOf, type Capability, type MinistryEvent } from '@missa/domain';
+import { seriesIdOf, type Capability, type MinistryEvent, type MomentsType } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
 import { FixedClock, RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
@@ -15,6 +15,7 @@ import type {
   LocationRepository,
   MinistryAuthorization,
   NewEvent,
+  RehearsalSetlists,
 } from './ports';
 
 /**
@@ -109,7 +110,7 @@ class InMemoryEvents implements EventRepository {
     }
     this.updates.push(fields);
     const { title, startsAt, endDate, endTime, timezone, location } = fields;
-    const changed = { title, startsAt, endDate, endTime, timezone, location };
+    const changed = { type: fields.type, title, startsAt, endDate, endTime, timezone, location };
     const updated = { ...current, ...changed, version: version + 1 };
     this.stored.set(eventId, updated);
     return Promise.resolve(updated);
@@ -207,6 +208,17 @@ class FakeRosters implements EventRosters {
   }
 }
 
+/** O repertório de um ensaio que prepara `type`; anota os que se transformaram. */
+class FakeRehearsalSetlists implements RehearsalSetlists {
+  readonly converted: string[] = [];
+  type: MomentsType = 'mass';
+
+  convert(setlistId: string) {
+    this.converted.push(setlistId);
+    return Promise.resolve(this.type);
+  }
+}
+
 /** Ninguém é convidado, salvo quem o teste disser. */
 const guests = {
   isGuest: (_series: unknown, userId: string) => Promise.resolve(userId === 'guest'),
@@ -216,6 +228,7 @@ describe('Events', () => {
   let events: InMemoryEvents;
   let locations: InMemoryLocations;
   let rosters: FakeRosters;
+  let setlists: FakeRehearsalSetlists;
   let transactions: RecordingTransactions;
   let useCase: Events;
   /** Meia hora depois do início da missa. */
@@ -226,8 +239,18 @@ describe('Events', () => {
     events = new InMemoryEvents(new Map([[scheduled.id, scheduled]]));
     locations = new InMemoryLocations();
     rosters = new FakeRosters();
+    setlists = new FakeRehearsalSetlists();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, rosters, guests, access, transactions, clock });
+    useCase = new Events({
+      events,
+      locations,
+      rosters,
+      setlists,
+      guests,
+      access,
+      transactions,
+      clock,
+    });
   });
 
   it('finds what is still to come, only in the ministries the person is in today', async () => {
@@ -240,6 +263,7 @@ describe('Events', () => {
       events,
       locations,
       rosters,
+      setlists,
       guests,
       access: { ...access, requireMember },
       transactions,
@@ -258,6 +282,7 @@ describe('Events', () => {
       events,
       locations,
       rosters,
+      setlists,
       guests,
       access: { ...access, requireMember },
       transactions,
@@ -307,7 +332,9 @@ describe('Events', () => {
     await useCase.update(MANAGER, scheduled.id, etagOf(scheduled), changes);
 
     // Um evento avulso não tem regra a deixar.
-    expect(events.updates).toEqual([{ ...changes, locationId: null, detachesFromRule: false }]);
+    expect(events.updates).toEqual([
+      { ...changes, type: 'mass', locationId: null, detachesFromRule: false },
+    ]);
     expect(transactions.opened).toBe(1);
   });
 
@@ -325,6 +352,46 @@ describe('Events', () => {
     });
 
     expect(rosters.asked).toEqual([{ eventIds: [scheduled.id], changedBy: MANAGER }]);
+  });
+
+  describe('turning a rehearsal into the event it prepares (BR77)', () => {
+    const rehearsal: MinistryEvent = { ...scheduled, type: 'rehearsal', version: 3 };
+    const fields = { ...unchanged, title: 'Retiro de exemplo' };
+
+    beforeEach(() => {
+      clock.instant = new Date('2026-12-01T12:00:00.000Z');
+      events.stored.set(rehearsal.id, rehearsal);
+    });
+
+    it('takes the type from the setlist, in one transaction', async () => {
+      const mass = await useCase.convertRehearsal(MANAGER, rehearsal.id, '"3"', fields);
+
+      expect(mass).toMatchObject({ type: 'mass', title: fields.title, version: 4 });
+      expect(setlists.converted).toEqual([rehearsal.id]);
+      expect(transactions.opened).toBe(1);
+      expect(rosters.asked).toEqual([]);
+    });
+
+    it('asks the roster again when it becomes a retreat, which now has an end (BR59)', async () => {
+      setlists.type = 'retreat';
+      const end = { endDate: '2026-12-15', endTime: '12:00' };
+
+      await useCase.convertRehearsal(MANAGER, rehearsal.id, '"3"', { ...fields, ...end });
+
+      expect(rosters.asked).toEqual([{ eventIds: [rehearsal.id], changedBy: MANAGER }]);
+    });
+
+    it('does not touch the setlist of who cannot manage events nor of an outdated version', async () => {
+      const ask = (userId: string, ifMatch?: string) =>
+        refusalOf(useCase.convertRehearsal(userId, rehearsal.id, ifMatch, fields));
+
+      expect(await ask('musician', '"3"')).toMatchObject({ kind: 'forbidden' });
+      expect(await ask(MANAGER)).toMatchObject({ kind: 'precondition-required' });
+      expect(await ask(MANAGER, '"2"')).toMatchObject({ code: 'stale-event' });
+      events.stored.set(rehearsal.id, { ...rehearsal, status: 'cancelled' });
+      expect(await ask(MANAGER, '"3"')).toMatchObject({ code: 'event-cancelled' });
+      expect(setlists.converted).toEqual([]);
+    });
   });
 
   it('links a new event to the ministry location with the name it already has', async () => {
@@ -358,6 +425,7 @@ describe('Events', () => {
       events,
       locations,
       rosters,
+      setlists,
       guests,
       access: { ...access, requireMember: () => Promise.reject(new ApplicationError('forbidden')) },
       transactions,
@@ -518,7 +586,16 @@ describe('the same event on several dates (BR39)', () => {
     locations = new InMemoryLocations();
     rosters = new FakeRosters();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, rosters, guests, access, transactions, clock });
+    useCase = new Events({
+      events,
+      locations,
+      rosters,
+      setlists: new FakeRehearsalSetlists(),
+      guests,
+      access,
+      transactions,
+      clock,
+    });
   });
 
   /** Sábado à noite e domingo de manhã. */
@@ -782,6 +859,7 @@ describe('event transfer', () => {
       events,
       locations: new InMemoryLocations(),
       rosters,
+      setlists: new FakeRehearsalSetlists(),
       guests,
       transactions: new RecordingTransactions(),
       clock: new FixedClock(new Date('2026-12-13T13:30:00.000Z')),

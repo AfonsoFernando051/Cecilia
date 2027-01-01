@@ -2,6 +2,7 @@ import type {
   Capability,
   EventRecurrence,
   MinistryEvent,
+  MomentsType,
   Occurrence,
   RecurrenceRule,
 } from '@missa/domain';
@@ -28,10 +29,11 @@ export interface NewEvent extends EventFields {
 export type Linked<Fields extends EventFields> = Fields & { readonly locationId: string | null };
 
 /**
- * A edição de um evento. `detachesFromRule` marca a ocorrência cujo título, horário ou local
+ * A edição de um evento. O tipo só muda no ensaio que se transforma (BR77). `detachesFromRule` marca a ocorrência cujo título, horário ou local
  * mudou em "Só esta data": ela deixa de seguir as mudanças da regra (BR43).
  */
-export type EventChange = Linked<EventFields> & { readonly detachesFromRule: boolean };
+export type EventChange = Linked<EventFields> &
+  Pick<MinistryEvent, 'type'> & { readonly detachesFromRule: boolean };
 
 export interface EventLocation {
   readonly id: string;
@@ -161,6 +163,15 @@ export interface OccurrenceSetlists {
   withSetlist(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
   /** Apaga o repertório vazio desses eventos, para eles poderem sair. */
   discardEmpty(eventIds: readonly string[]): Promise<void>;
+}
+
+/** O que este módulo precisa dos repertórios para transformar um ensaio (BR77, ADR-059). */
+export interface RehearsalSetlists {
+  /**
+   * Trava o repertório e o passa ao evento que o ensaio prepara, cujo tipo devolve. Recusa o que
+   * não tem momentos e o que tem uma publicação com momentos de outro tipo.
+   */
+  convert(setlistId: string): Promise<MomentsType>;
 }
 
 /**

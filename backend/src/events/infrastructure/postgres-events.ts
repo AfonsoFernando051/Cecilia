@@ -151,6 +151,7 @@ export class PostgresEvents implements EventRepository {
        SET title = $3, starts_at = $4, timezone = $5, location = $6,
            location_id = coalesce($7, location_id), end_date = $8, end_time = $9,
            recurrence_detached = recurrence_detached OR (recurrence_id IS NOT NULL AND $10),
+           type = $11,
            version = version + 1
        WHERE id = $1 AND version = $2 AND status = 'scheduled'
        RETURNING ${EVENT_COLUMNS}`,
@@ -165,6 +166,7 @@ export class PostgresEvents implements EventRepository {
         fields.endDate,
         fields.endTime,
         fields.detachesFromRule,
+        fields.type,
       ],
     );
     return updated ?? null;

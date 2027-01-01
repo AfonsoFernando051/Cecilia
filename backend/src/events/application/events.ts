@@ -3,6 +3,7 @@ import {
   checkEventDates,
   checkEventFinish,
   checkEventPeriod,
+  checkRehearsalConversion,
   isEventEditable,
   isEventFinished,
   detachesFromRule,
@@ -26,6 +27,7 @@ import type {
   LocationRepository,
   MinistryAuthorization,
   NewEvent,
+  RehearsalSetlists,
 } from './ports';
 
 /** Validador forte do evento para `If-Match` (concorrência otimista). */
@@ -54,6 +56,7 @@ export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
   readonly rosters: EventRosters;
+  readonly setlists: RehearsalSetlists;
   readonly guests: Pick<EventGuestRepository, 'isGuest'>;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
@@ -187,6 +190,7 @@ export class Events {
       }
       const updated = await this.deps.events.updateScheduled(eventId, event.version, {
         ...linked,
+        type: event.type,
         detachesFromRule: detachesFromRule(event, linked),
       });
       if (updated) {
@@ -199,6 +203,41 @@ export class Events {
       // na mesma transação, e a exceção também desfaz um local que acabou de ser criado.
       const current = await this.deps.events.find(eventId);
       throw current ? refusal(current) : new ApplicationError('not-found');
+    });
+  }
+
+  /**
+   * O ensaio passa a ser a missa, o retiro ou o casamento que ele prepara, com os campos dados
+   * (BR77). O tipo vem dos momentos do repertório, e não de quem pede.
+   */
+  convertRehearsal(
+    userId: string,
+    eventId: string,
+    ifMatch: string | undefined,
+    fields: EventFields,
+  ): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (ifMatch === undefined) {
+        throw new ApplicationError('precondition-required', 'precondition-required');
+      }
+      if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+      const dates = await this.deps.events.lockDates(seriesIdOf(event));
+      const refused = checkRehearsalConversion(event, dates.length, this.deps.clock.now());
+      if (refused) throw new ApplicationError('conflict', refused);
+      const type = await this.deps.setlists.convert(seriesIdOf(event));
+      requirePeriod({ ...fields, type });
+      const located = await this.atLocation(event.ministryId, fields);
+      const converted = requireFound(
+        await this.deps.events.updateScheduled(eventId, event.version, {
+          ...located,
+          type,
+          detachesFromRule: false,
+        }),
+      );
+      if (rosterAnswersExpire(event, converted, this.deps.clock.now()))
+        await this.deps.rosters.askAgain([eventId], userId);
+      return converted;
     });
   }
 

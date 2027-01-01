@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.52.0
+  version: 0.53.0
 servers:
   - url: /api/v1
 security:
@@ -986,7 +986,7 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       operationId: updateEvent
-      summary: Muda título, início, término, fuso e local. O tipo não muda. Exige manage_events.
+      summary: Muda título, início, término, fuso e local, mas não o tipo. Exige manage_events.
       description: >-
         O título é do evento inteiro: mudá-lo muda também nas outras datas, cuja `version` avança
         (BR39). Início, término, fuso e local são só desta data, que não pode começar no mesmo
@@ -1073,6 +1073,66 @@ paths:
           description: >-
             A data indicada foi cancelada (event-cancelled) ou é a ocorrência de uma repetição
             (recurring-event, BR43).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /events/{eventId}/conversion:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: convertRehearsal
+      summary: >-
+        Transforma o ensaio com momentos na missa, no retiro ou no casamento que ele prepara (BR77).
+        Exige manage_events.
+      description: >-
+        O tipo vem dos momentos do rascunho, e não do corpo. O evento, a publicação, a escala, os
+        convidados e os links continuam; mudar a data, o horário ou o término desfaz as respostas da
+        escala (BR59). Não há como desfazer. O retiro pede a data de término.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag da versão que a pessoa abriu, por exemplo "3".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EventChanges'
+              unevaluatedProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Evento cancelado (event-cancelled), de outro tipo (not-a-rehearsal), ocorrência de uma
+            repetição (rehearsal-repeats), com várias datas (rehearsal-has-dates) ou já iniciado
+            (rehearsal-started); ensaio sem momentos (rehearsal-without-moments) ou com a última
+            publicação em momentos de outro tipo (published-moments-differ).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: O evento mudou desde a versão informada (stale-event)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '428':
+          description: Falta o cabeçalho If-Match (precondition-required)
           content:
             application/json:
               schema:

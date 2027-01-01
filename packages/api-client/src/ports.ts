@@ -199,6 +199,15 @@ export interface EventsApi {
   addDate(eventId: string, date: EventDateInput): Promise<MinistryEvent>;
   /** O título muda em todas as datas do evento; o resto, só nesta. */
   update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
+  /**
+   * Transforma o ensaio com momentos no evento que ele prepara; o servidor decide o tipo (BR77).
+   * O repertório, a publicação, a escala e os links continuam.
+   */
+  convertRehearsal(
+    eventId: string,
+    input: UpdateEventInput,
+    expectedVersion: number,
+  ): Promise<MinistryEvent>;
   /** Cancela só esta data. */
   cancel(eventId: string): Promise<MinistryEvent>;
   /** Encerra o evento de um dia que já começou; repetir não muda nada. */

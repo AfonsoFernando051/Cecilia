@@ -88,6 +88,12 @@ export function createHttpEventsApi(send: Send): EventsApi {
         body: editable(input),
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
+    convertRehearsal: (eventId, input, expectedVersion) =>
+      ask(`${eventPath(eventId)}/conversion`, parseEvent, {
+        method: 'POST',
+        body: editable(input),
+        headers: { 'if-match': `"${expectedVersion}"` },
+      }),
     transfer: (eventId, ministryId, expectedVersion) =>
       ask(`${eventPath(eventId)}/transfer`, parseEvent, {
         method: 'POST',
