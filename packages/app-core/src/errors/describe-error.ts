@@ -19,6 +19,10 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
   if (recurrenceRefusal && (error.kind === 'validation' || error.kind === 'conflict')) {
     return failed({ title: t.events.recurrence.refusedTitle, message: recurrenceRefusal });
   }
+  const conversionRefusal = t.events.conversion.refusals[error.message];
+  if (conversionRefusal && error.kind === 'conflict') {
+    return failed({ title: t.events.conversion.refusedTitle, message: conversionRefusal });
+  }
   const templateRefusal = t.momentTemplates.refusals[error.message];
   if (templateRefusal && (error.kind === 'validation' || error.kind === 'conflict')) {
     return failed({ title: t.momentTemplates.title, message: templateRefusal });

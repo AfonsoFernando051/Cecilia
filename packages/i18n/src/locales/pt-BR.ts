@@ -677,6 +677,52 @@ export const ptBR = {
       typeNotice: (type: string) =>
         `O repertório é de ${type}: se você trocar o tipo, ele não será copiado.`,
     },
+    /** O ensaio com momentos e o evento que ele prepara (BR77), pelo tipo desse evento. */
+    conversion: {
+      convert: {
+        mass: 'Transformar em missa',
+        retreat: 'Transformar em retiro',
+        wedding: 'Transformar em casamento',
+      },
+      converting: 'Transformando…',
+      create: {
+        mass: 'Criar missa a partir deste ensaio',
+        retreat: 'Criar retiro a partir deste ensaio',
+        wedding: 'Criar casamento a partir deste ensaio',
+      },
+      warning: {
+        mass: 'O ensaio vira a missa e sai da agenda. Não dá para desfazer.',
+        retreat: 'O ensaio vira o retiro e sai da agenda. Não dá para desfazer.',
+        wedding: 'O ensaio vira o casamento e sai da agenda. Não dá para desfazer.',
+      },
+      keeps:
+        'O repertório, a publicação, a escala e os links continuam. Quem tem o convite ou o link passa a ver o evento novo.',
+      guests: (count: number) =>
+        count === 1
+          ? '1 pessoa convidada para o ensaio verá o evento novo.'
+          : `${count} pessoas convidadas para o ensaio verão o evento novo.`,
+      keepRehearsal: 'Para manter o ensaio na agenda, crie outro evento a partir dele.',
+      fromRehearsal: (title: string) => `A partir do ensaio: ${title}`,
+      createHint:
+        'Escolha a data e ajuste o que precisar. O repertório vem junto, nos mesmos momentos: depois de criar, revise, salve e publique. O ensaio não muda.',
+      gloriaStays:
+        'A missa deste dia não tem Glória, e o repertório tem música nele. A música continua até você a tirar.',
+      withoutMomentsTitle: 'Este ensaio não tem momentos',
+      withoutMomentsMessage:
+        'Divida o repertório em momentos com um template de missa, retiro ou casamento e salve o rascunho.',
+      refusedTitle: 'Este ensaio não pode ser transformado',
+      /** O motivo, calculado na tela ou pelo código da resposta do servidor. */
+      refusals: {
+        'not-a-rehearsal': 'Só um ensaio pode ser transformado.',
+        'rehearsal-repeats':
+          'Ele faz parte de uma repetição, e as outras datas continuam sendo ensaio.',
+        'rehearsal-has-dates': 'Ele tem mais de uma data, e todas mudariam de tipo.',
+        'rehearsal-started': 'Ele já começou ou já passou, e o histórico não muda.',
+        'rehearsal-without-moments': 'O repertório salvo não tem momentos.',
+        'published-moments-differ':
+          'O repertório publicado tem momentos de outro tipo. Publique de novo e tente outra vez.',
+      } as Readonly<Record<string, string>>,
+    },
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
     transferDescription:

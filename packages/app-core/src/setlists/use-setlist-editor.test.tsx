@@ -52,7 +52,7 @@ describe('useSetlistEditor', () => {
       });
       await waitFor(() => expect(result.current.server?.canEdit).toBe(true));
 
-      await act(() => result.current.reuseFrom(sourceId));
+      await act(() => result.current.reuseFrom(sourceId, type));
 
       const original = source.published?.items ?? source.draft.items;
       expect(original.length).toBeGreaterThan(0);
@@ -69,7 +69,7 @@ describe('useSetlistEditor', () => {
       });
       expect(await api.setlists.get(sourceId)).toEqual(source);
 
-      await act(() => result.current.reuseFrom(sourceId));
+      await act(() => result.current.reuseFrom(sourceId, type));
       expect(result.current.draft.items).toEqual(copied);
       expect(result.current.isDirty).toBe(false);
     },
@@ -175,7 +175,7 @@ describe('useSetlistEditor', () => {
       const { result } = open(target.id);
       await waitFor(() => expect(result.current.canReuse).toBe(true));
 
-      await act(() => result.current.reuseFrom(source.id));
+      await act(() => result.current.reuseFrom(source.id, 'wedding'));
 
       expect(result.current.failure).toBeNull();
       expect(result.current.draft.moments).toEqual(['Momento um', 'Momento dois']);
@@ -240,7 +240,7 @@ describe('useSetlistEditor', () => {
       async (published) => {
         const { result, source } = await openRehearsals({ published });
 
-        await act(() => result.current.reuseFrom(source.id));
+        await act(() => result.current.reuseFrom(source.id, 'rehearsal'));
 
         expect(result.current.draft.momentsType).toBe('wedding');
         expect(result.current.draft.items[0]?.momentName).toBe('Entrada');

@@ -8,6 +8,7 @@ import {
   seriesIdOf,
   type EventRecurrence,
   type MinistryEvent,
+  type MomentsType,
 } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,12 +17,14 @@ import {
   CalendarX,
   Clock,
   Copy,
+  FilePlus2,
   MapPin,
   Music,
   Pencil,
   Repeat,
   Send,
   Share2,
+  Shuffle,
   Tag,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -34,6 +37,7 @@ import {
   formatEventHours,
   formatEventTime,
   localDateOf,
+  preparedEventType,
   useActiveMinistry,
   useAddEventDate,
   useApi,
@@ -115,6 +119,7 @@ function MoreEventActions({
   manages,
   repeats,
   recurrence,
+  prepares,
   onCancel,
   leaveTo,
 }: {
@@ -124,6 +129,8 @@ function MoreEventActions({
   repeats: boolean;
   /** A repetição de onde a ocorrência veio, enquanto vale (BR43). */
   recurrence: EventRecurrence | null;
+  /** O evento que o ensaio prepara, pelo repertório salvo (BR77). */
+  prepares: MomentsType | null;
   onCancel: () => void;
   /** Abre outra tela; com edição não salva, pergunta antes. */
   leaveTo: (path: string) => void;
@@ -182,6 +189,22 @@ function MoreEventActions({
               onSelect={() => leaveTo(`/events/new?from=${event.id}`)}
             >
               {t.events.duplicate.action}
+            </ActionMenuItem>
+          )}
+          {manages && prepares && (
+            <ActionMenuItem
+              icon={<Shuffle aria-hidden />}
+              onSelect={() => leaveTo(`/events/${event.id}/conversion`)}
+            >
+              {t.events.conversion.convert[prepares]}
+            </ActionMenuItem>
+          )}
+          {manages && prepares && (
+            <ActionMenuItem
+              icon={<FilePlus2 aria-hidden />}
+              onSelect={() => leaveTo(`/events/new?rehearsal=${event.id}`)}
+            >
+              {t.events.conversion.create[prepares]}
             </ActionMenuItem>
           )}
           {canTransfer && (
@@ -433,6 +456,8 @@ function EventDetails({
                 manages={manages}
                 repeats={repeats}
                 recurrence={recurrence.data?.endedAt === null ? recurrence.data : null}
+                // Com edição por salvar, o servidor ainda não sabe o que a tela mostra.
+                prepares={unsaved ? null : preparedEventType(event, setlist.data)}
                 onCancel={() => cancel.mutate()}
                 leaveTo={leaveGuard.leaveTo}
               />

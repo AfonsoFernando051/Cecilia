@@ -1,7 +1,7 @@
 'use client';
 
-import { queryKeys } from '@missa/api-client';
-import type { MinistryEvent, RecurrenceRule } from '@missa/domain';
+import { queryKeys, type UpdateEventInput } from '@missa/api-client';
+import { seriesIdOf, type MinistryEvent, type RecurrenceRule } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useMessages } from '../platform/services';
@@ -18,7 +18,9 @@ import { toEventDate } from './to-event-date';
 export type EventTarget =
   | { readonly kind: 'new'; readonly ministryId: string }
   /** `event` é a versão aberta no formulário; mudanças posteriores geram conflito. */
-  | { readonly kind: 'existing'; readonly event: MinistryEvent };
+  | { readonly kind: 'existing'; readonly event: MinistryEvent }
+  /** Um ensaio que se transforma no evento que ele prepara (BR77). */
+  | { readonly kind: 'conversion'; readonly event: MinistryEvent };
 
 /** Valida, converte o horário local e grava o evento, atualizando o que está em tela. */
 export function useEventSubmission(target: EventTarget) {
@@ -47,6 +49,14 @@ export function useEventSubmission(target: EventTarget) {
     return created.firstOccurrence;
   };
 
+  const change = (
+    { kind, event }: Exclude<EventTarget, { kind: 'new' }>,
+    fields: UpdateEventInput,
+  ): Promise<MinistryEvent> =>
+    kind === 'conversion'
+      ? api.events.convertRehearsal(event.id, fields, event.version)
+      : api.events.update(event.id, fields, event.version);
+
   const submit = async (values: EventFormValues): Promise<MinistryEvent | null> => {
     const { type, title, location, timezone } = values;
     const found = validateEventDraft(values, t);
@@ -64,8 +74,8 @@ export function useEventSubmission(target: EventTarget) {
       target.kind === 'new' && repeats(values) ? repeatRuleOf(values.repeat, values.date) : null;
     try {
       const saved =
-        target.kind === 'existing'
-          ? await api.events.update(target.event.id, fields, target.event.version)
+        target.kind !== 'new'
+          ? await change(target, fields)
           : rule
             ? await createRecurrence(target.ministryId, values, rule)
             : await api.events.create({
@@ -77,8 +87,12 @@ export function useEventSubmission(target: EventTarget) {
       queryClient.setQueryData(queryKeys.event(saved.id), saved);
       await refreshOtherDates(queryClient, saved);
       await queryClient.invalidateQueries({ queryKey: queryKeys.events(saved.ministryId) });
+      // O repertório do ensaio mudou de forma com ele (BR77).
+      if (target.kind === 'conversion') {
+        await queryClient.resetQueries({ queryKey: queryKeys.setlist(seriesIdOf(saved)) });
+      }
       // A data nova pode ter desfeito as respostas da escala (BR59).
-      if (target.kind === 'existing') {
+      if (target.kind !== 'new') {
         await queryClient.invalidateQueries({ queryKey: queryKeys.roster(saved.id) });
         await queryClient.invalidateQueries({ queryKey: queryKeys.rosterInvitations });
       }

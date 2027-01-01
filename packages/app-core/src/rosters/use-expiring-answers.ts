@@ -14,12 +14,12 @@ import { useSession } from '../session/session';
  */
 export function useExpiringAnswers(
   event: MinistryEvent | null,
-  values: Pick<EventFormValues, 'date' | 'time' | 'endDate' | 'endTime' | 'timezone'>,
+  values: Pick<EventFormValues, 'type' | 'date' | 'time' | 'endDate' | 'endTime' | 'timezone'>,
 ): boolean {
   const api = useApi();
   const now = useClock()();
   const { user } = useSession();
-  const date = event && toEventDate(values, { type: event.type, timezone: values.timezone });
+  const date = event && toEventDate(values, values);
   const expire = event !== null && date !== null && rosterAnswersExpire(event, date, now);
   const eventId = event?.id ?? '';
   const roster = useQuery({

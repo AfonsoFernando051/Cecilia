@@ -1,5 +1,5 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWrapper } from '../test/wrapper';
 import { useApplyEventSetlist } from './use-apply-event-setlist';
@@ -26,7 +26,7 @@ async function duplicated(sourceId: string) {
     renderHook(
       () => {
         const editor = useSetlistEditor(targetId);
-        useApplyEventSetlist(editor, from);
+        useApplyEventSetlist(editor, type, from);
         return editor;
       },
       { wrapper: renderWrapper(mock) },
@@ -72,5 +72,32 @@ describe('useApplyEventSetlist (BR61)', () => {
 
     await waitFor(() => expect(result.current.canReuse).toBe(true));
     expect(result.current.draft.items).toEqual([]);
+  });
+
+  it('gives the mass what the rehearsal prepared, in its moments (BR77)', async () => {
+    const { mock, create, open } = await duplicated(events.sundayMass);
+    const { published } = await mock.client.setlists.get(events.sundayMass);
+    const rehearsal = await mock.client.events.create({
+      ...(await mock.client.events.get(events.sundayMass)),
+      type: 'rehearsal',
+    });
+    await mock.client.setlists.saveDraft(
+      rehearsal.id,
+      { momentsType: 'mass', moments: ['entrance', 'final'], items: published?.items ?? [] },
+      1,
+    );
+    const target = await create('Missa do ensaio');
+
+    const { result } = open(target.id, rehearsal.id);
+
+    await waitFor(() => expect(result.current.notice).toBe('reused'));
+    expect(result.current.draft.momentsType).toBeUndefined();
+    await act(() => result.current.save());
+    expect(result.current.failure).toBeNull();
+    const saved = (await mock.client.setlists.get(target.id)).draft.items;
+    expect(saved.map(({ moment }) => moment).sort()).toEqual(
+      published?.items.map(({ moment }) => moment).sort(),
+    );
+    expect((await mock.client.setlists.get(rehearsal.id)).draft.momentsType).toBe('mass');
   });
 });

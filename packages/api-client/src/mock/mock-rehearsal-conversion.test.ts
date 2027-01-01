@@ -60,7 +60,11 @@ describe('a rehearsal of the demonstration that becomes the event it prepares', 
   it('refuses what the server refuses, without changing anything', async () => {
     const { client } = mock;
     const free = await rehearsalWith({ items: [] });
-    const retreat = await rehearsalWith({ momentsType: 'retreat', moments: ['Chegada'], items: [] });
+    const retreat = await rehearsalWith({
+      momentsType: 'retreat',
+      moments: ['Chegada'],
+      items: [],
+    });
     const several = await rehearsalWith(
       { momentsType: 'mass', moments: ['entrance'], items: [] },
       { otherDates: [{ startsAt: '2027-01-15T22:00:00.000Z', endDate: null, endTime: null }] },
