@@ -251,7 +251,8 @@ export const ptBR = {
     repeatNewPassword: 'Repita a nova senha',
     passwordsDiffer: 'As senhas não são iguais.',
     saveNewPassword: 'Salvar nova senha',
-    passwordChanged: 'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha.',
+    passwordChanged:
+      'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha. Se você tinha conectado uma conta Google no Perfil, conecte-a de novo.',
     incompleteLink: 'Este link está incompleto. Abra o link do e-mail de novo ou peça outro.',
     askNewLink: 'Pedir um novo link',
     simulatedInBrowser: 'Login simulado: nenhuma conta real é criada e nada sai deste navegador.',
