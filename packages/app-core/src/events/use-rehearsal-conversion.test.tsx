@@ -99,6 +99,27 @@ describe('sending the conversion', () => {
     expect(saved).toMatchObject({ id: event.id, type: 'mass', startsAt: event.startsAt });
   });
 
+  it('keeps the form open until the screen leaves, without a word about the old rehearsal', async () => {
+    const { mock, event } = await rehearsalWith(mass);
+    const states = new Set<string>();
+    const { result } = renderHook(
+      () => {
+        const conversion = useRehearsalConversion(event.id);
+        states.add(conversion.state);
+        return useEventSubmission({ kind: 'conversion', event });
+      },
+      { wrapper: renderWrapper(mock) },
+    );
+    await waitFor(() => expect([...states]).toEqual(['loading', 'ready']));
+
+    await act(async () => {
+      await result.current.submit(conversionValues(event, 'mass'));
+    });
+
+    expect((await mock.client.events.get(event.id)).type).toBe('mass');
+    expect([...states]).toEqual(['loading', 'ready']);
+  });
+
   it('asks for the end of a retreat before sending', async () => {
     const { mock, event } = await rehearsalWith({
       ...mass,

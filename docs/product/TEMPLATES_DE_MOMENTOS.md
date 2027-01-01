@@ -1,6 +1,6 @@
 # Templates de momentos — especificação
 
-**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, a DEM-163, dos templates privados no retiro e no casamento, e a DEM-164, do ensaio com momentos; o resto ainda não existe no app.
+**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, a DEM-163, dos templates privados no retiro e no casamento, a DEM-164, do ensaio com momentos, e a DEM-165, do ensaio que vira evento; a DEM-166 ainda não existe no app.
 
 Escrita em 29/12/2026, a partir do pedido do usuário. Código conferido na `develop`, em `a9c1fc3`.
 
@@ -153,7 +153,7 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 ## 6. API
 
-Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, e a DEM-164, à 0.50.0.
+Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, a DEM-164, à 0.50.0, e a DEM-165, à 0.53.0.
 
 | Rota | Uso |
 |---|---|
@@ -167,7 +167,7 @@ Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.4
 | `POST /moderation/moment-templates/submissions/{id}/review` | Aprova ou recusa |
 | `POST /moderation/moment-templates/{id}/take-down` | Tira do ar |
 | `PUT /events/{eventId}/setlist/draft` | Ganha `moments` (DEM-162) e `momentsType` (DEM-164), opcionais |
-| `POST /events/{eventId}/conversion` | Transforma o ensaio, com `If-Match` |
+| `POST /events/{eventId}/conversion` | Transforma o ensaio, com `If-Match` (feito na DEM-165) |
 
 - Template privado de outra conta responde 404, para não revelar que existe.
 - A conversão roda numa transação que trava o evento e o repertório. O corpo leva os campos editáveis; o tipo sai do servidor.
@@ -271,7 +271,7 @@ Estados em todas: carregando, vazio, sem rede e erro com nova tentativa. Criar e
 | DEM-162 (implementada) | Momentos vazios no retiro e no casamento | ADR-059 |
 | DEM-163 (implementada) | Templates privados no retiro e no casamento | DEM-162 |
 | DEM-164 (implementada) | Ensaio com momentos e template de missa | DEM-163 |
-| DEM-165 | Transformar o ensaio e criar evento a partir dele | DEM-164 |
+| DEM-165 (implementada) | Transformar o ensaio e criar evento a partir dele | DEM-164 |
 | DEM-166 | Compartilhamento, moderação e lista de todos | DEM-163 |
 
 Cada etapa pode ser lançada sozinha, na web e no app. DEM-165 e DEM-166 não dependem uma da outra.

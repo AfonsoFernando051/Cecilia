@@ -205,6 +205,15 @@ export const ptBRManual: {
           text: 'No ensaio, “Começar com um template” aceita os de missa, retiro e casamento. As músicas que já estavam na lista ficam em “Sem momento”, o que serve também para o aquecimento. Para voltar à lista única, toque em “Tirar a divisão em momentos”: as músicas ficam.',
         },
         {
+          title: 'Do ensaio à missa, ao retiro ou ao casamento',
+          steps: [
+            'Divida o ensaio em momentos e salve o rascunho.',
+            'Nas reticências do ensaio, toque em “Transformar em missa”, ou no nome do tipo que ele prepara, para mudar o próprio evento.',
+            'Para manter o ensaio na agenda, toque em “Criar missa a partir deste ensaio” e escolha a data.',
+          ],
+          tip: 'Transformar não pode ser desfeito. O ensaio que se repete, tem várias datas ou já começou só permite criar outro evento.',
+        },
+        {
           title: 'Mudar uma música de lugar',
           text: 'Nas reticências da música, toque em “Mudar momento” e escolha o destino. Ao remover um momento que tem músicas, você decide se elas ficam em “Sem momento” ou saem junto.',
         },

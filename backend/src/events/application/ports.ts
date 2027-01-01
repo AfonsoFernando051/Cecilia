@@ -29,8 +29,9 @@ export interface NewEvent extends EventFields {
 export type Linked<Fields extends EventFields> = Fields & { readonly locationId: string | null };
 
 /**
- * A edição de um evento. O tipo só muda no ensaio que se transforma (BR77). `detachesFromRule` marca a ocorrência cujo título, horário ou local
- * mudou em "Só esta data": ela deixa de seguir as mudanças da regra (BR43).
+ * A edição de um evento. O tipo só muda no ensaio que se transforma (BR77). `detachesFromRule`
+ * marca a ocorrência cujo título, horário ou local mudou em "Só esta data": ela deixa de seguir as
+ * mudanças da regra (BR43).
  */
 export type EventChange = Linked<EventFields> &
   Pick<MinistryEvent, 'type'> & { readonly detachesFromRule: boolean };

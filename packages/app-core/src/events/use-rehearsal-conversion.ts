@@ -1,6 +1,6 @@
 'use client';
 
-import { queryKeys } from '@missa/api-client';
+import { queryKeys, type SetlistState } from '@missa/api-client';
 import {
   checkRehearsalConversion,
   convertRehearsalSetlist,
@@ -13,6 +13,7 @@ import {
   type SetlistItem,
 } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useApi, useClock } from '../platform/services';
 import { preparedEventType } from './prepared-event';
 import { useMinistryEvents } from './queries';
@@ -58,6 +59,10 @@ export function useRehearsalConversion(eventId: string): RehearsalConversion {
     enabled: event !== null,
     staleTime: 0,
   });
+  // Fixo até `reload`, como o evento: depois de gravar, a leitura nova já é a do evento novo.
+  const [opened, setOpened] = useState<SetlistState | null>(null);
+  // O tipo decide o formulário: um rascunho guardado de antes não serve.
+  if (!opened && setlist.isFetchedAfterMount && setlist.data) setOpened(setlist.data);
   const events = useMinistryEvents(event?.ministryId);
   const guests = useQuery({
     queryKey: queryKeys.eventGuests(eventId),
@@ -66,15 +71,15 @@ export function useRehearsalConversion(eventId: string): RehearsalConversion {
   });
 
   if (editing.state !== 'ready') return editing;
-  const failed = [setlist, events].find(({ isError, data }) => isError && !data);
-  if (failed) {
-    return { state: 'error', error: failed.error, retry: () => void failed.refetch() };
+  if (!opened || !events.data) {
+    const failed = [setlist, events].find(({ isError }) => isError);
+    return failed
+      ? { state: 'error', error: failed.error, retry: () => void failed.refetch() }
+      : { state: 'loading' };
   }
-  // O tipo decide o formulário: um rascunho guardado de antes não serve.
-  if (!setlist.isFetchedAfterMount || !setlist.data || !events.data) return { state: 'loading' };
 
-  const { draft, published, canEdit } = setlist.data;
-  const type = preparedEventType(editing.event, setlist.data);
+  const { draft, published, canEdit } = opened;
+  const type = preparedEventType(editing.event, opened);
   if (!type) return { state: 'without-moments', event: editing.event };
   const prepared = {
     event: editing.event,
@@ -92,6 +97,11 @@ export function useRehearsalConversion(eventId: string): RehearsalConversion {
     state: 'ready',
     ...prepared,
     guestCount: guests.data?.guests.length ?? 0,
-    reload: editing.reload,
+    reload: () => {
+      editing.reload();
+      void setlist.refetch().then(({ data }) => {
+        if (data) setOpened(data);
+      });
+    },
   };
 }

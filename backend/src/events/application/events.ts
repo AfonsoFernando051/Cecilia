@@ -176,11 +176,7 @@ export class Events {
     if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
     requirePeriod({ ...fields, type: event.type });
     return this.deps.transactions.run(async () => {
-      // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
-      const linked =
-        fields.location === event.location
-          ? { ...fields, locationId: null }
-          : await this.atLocation(event.ministryId, fields);
+      const linked = await this.relocated(event, fields);
       const renamed = fields.title !== event.title;
       if (renamed || Date.parse(fields.startsAt) !== Date.parse(event.startsAt)) {
         // Antes de gravar esta: duas edições de datas diferentes não ficam uma esperando a outra.
@@ -227,10 +223,10 @@ export class Events {
       if (refused) throw new ApplicationError('conflict', refused);
       const type = await this.deps.setlists.convert(seriesIdOf(event));
       requirePeriod({ ...fields, type });
-      const located = await this.atLocation(event.ministryId, fields);
+      const linked = await this.relocated(event, fields);
       const converted = requireFound(
         await this.deps.events.updateScheduled(eventId, event.version, {
-          ...located,
+          ...linked,
           type,
           detachesFromRule: false,
         }),
@@ -317,6 +313,13 @@ export class Events {
     const event = await this.get(userId, eventId, lock);
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
     return event;
+  }
+
+  /** Na edição: texto intocado mantém o vínculo e a grafia que o evento já mostra. */
+  private async relocated(event: MinistryEvent, fields: EventFields): Promise<Linked<EventFields>> {
+    return fields.location === event.location
+      ? { ...fields, locationId: null }
+      : this.atLocation(event.ministryId, fields);
   }
 
   /** Troca o texto digitado pelo local do ministério, com o nome que ele já tem. */

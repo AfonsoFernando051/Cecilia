@@ -16,6 +16,13 @@ describe('describeError', () => {
     expect(describeError(new ApiError('forbidden'), ptBR).kind).toBe('forbidden');
   });
 
+  it('tells why a rehearsal cannot become the event it prepares (BR77)', () => {
+    expect(describeError(new ApiError('conflict', 'rehearsal-started'), ptBR)).toMatchObject({
+      title: 'Este ensaio não pode ser transformado',
+      message: 'Ele já começou ou já passou, e o histórico não muda.',
+    });
+  });
+
   it('describes conflicts and validation', () => {
     expect(describeError(new ApiError('conflict'), ptBR).title).toBe('Os dados mudaram');
     expect(describeError(new ApiError('validation'), ptBR).title).toBe('Confira os dados');
