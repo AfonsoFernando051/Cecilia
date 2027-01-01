@@ -92,6 +92,25 @@ describe('ministries', () => {
     await expectApiError(api.ministries.get(MOCK_IDS.ministries.parish), 'forbidden');
   });
 
+  it('lets a member without permissions leave, and keeps the last administrator (BR87)', async () => {
+    const { parish } = MOCK_IDS.ministries;
+    await expectApiError(api.ministries.leave(parish), 'conflict');
+
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+    await api.ministries.leave(parish);
+
+    await expectApiError(api.ministries.get(parish), 'forbidden');
+    await expectApiError(api.ministries.leave(parish), 'forbidden');
+    const mine = await api.ministries.listMine();
+    expect(mine.map(({ ministry }) => ministry.id)).not.toContain(parish);
+  });
+
+  it('never leaves the personal space (ADR-028)', async () => {
+    const space = await api.ministries.openPersonalSpace();
+
+    await expectApiError(api.ministries.leave(space.id), 'conflict');
+  });
+
   it('creates and revokes invitations, which then admit nobody', async () => {
     const invitation = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,

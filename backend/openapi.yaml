@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.52.0
+  version: 0.53.0
 servers:
   - url: /api/v1
 security:
@@ -798,6 +798,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           description: Espaço pessoal, que não recebe convites (personal_space).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /ministries/{ministryId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    post:
+      operationId: leaveMinistry
+      summary: A própria pessoa sai do ministério, sem precisar de permissão (BR87).
+      description: >-
+        Tira a pessoa também das escalas do ministério. Para voltar, ela precisa de um convite
+        criado depois da saída.
+      responses:
+        '204':
+          description: Saída registrada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Última pessoa que administra (last-admin) ou espaço pessoal (personal_space)
           content:
             application/json:
               schema:

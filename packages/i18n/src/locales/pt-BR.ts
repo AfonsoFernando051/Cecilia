@@ -401,6 +401,12 @@ export const ptBR = {
     /** Ao remover alguém com algum link de convite ainda valendo. */
     linksStillWork:
       'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
+    leave: 'Sair do ministério',
+    leaveQuestion:
+      'Você perde o acesso aos eventos e repertórios deste ministério e sai das escalas dele. Para voltar, vai precisar de um convite novo.',
+    confirmLeave: 'Sair',
+    leaveLastAdmin:
+      'Você é a única pessoa que administra este ministério. Antes de sair, dê a outra pessoa um papel que gerencie membros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {

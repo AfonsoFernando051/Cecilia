@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { InvitationsSection } from './invitations-section';
+import { LeaveMinistryButton } from './leave-ministry-dialog';
 import { MembersSection } from './members-section';
 import { RolesSection } from './roles-section';
 import { useMinistryDetail, useMessages } from '@missa/app-core';
@@ -50,6 +51,7 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
       ) : (
         <p className="text-muted-foreground">{t.ministries.onlyCoordination}</p>
       )}
+      <LeaveMinistryButton ministryId={ministryId} />
     </div>
   );
 }
