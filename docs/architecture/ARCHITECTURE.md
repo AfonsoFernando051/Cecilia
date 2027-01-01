@@ -541,7 +541,7 @@ O esquema e o slug `missa-musica` e os pacotes `@missa/*` continuam os mesmos.
 - Um token interceptado pode ser reapresentado até vencer (cerca de 1 hora): sem nonce, como no ADR-012.
 - Não há como desvincular o Google. Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas.
 - O vínculo exige senha: contas só do Google não vinculam outra conta Google e não tinham tela para definir senha (a recuperação de senha resolvia). **A senha no Perfil foi resolvida no [ADR-038](#adr-038--senha-para-a-conta-criada-pelo-google-dem-054).**
-- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-042).
+- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-182).
 
 **Alternativas descartadas.**
 - Vincular sozinho pelo e-mail na entrada: abre a tomada de conta descrita acima.
@@ -1049,7 +1049,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 **Alternativas descartadas.** Playlist por ministério: mistura permissão com gosto pessoal. Armazenamento offline próprio para playlist: duplicaria os adaptadores e as regras de validade. Versão fixa por música na playlist: pede ação manual a cada versão nova, e a cópia offline já fixa a versão no que importa.
 
 ## ADR-038 — Senha para a conta criada pelo Google (DEM-054)
-**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-042.
+**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-182.
 
 **Fluxo.** No Perfil, na seção "Entrar com Google" do app ou, na web, em "Criar senha", dentro de "Como você entra" (DEM-069), a conta que só entra pelo Google encontra o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
 
@@ -1069,7 +1069,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 
 **Limitações e pendências.**
 - Nenhum e-mail avisa que uma senha foi criada, como também não avisa a troca pela recuperação.
-- Desvincular o Google continua pendente (DEM-042).
+- Desvincular o Google continua pendente (DEM-182).
 - Se a pessoa mudar o e-mail no Google, a conta continua com o e-mail do cadastro (ADR-012), e é com ele que se entra por senha.
 
 **Alternativas descartadas.**
