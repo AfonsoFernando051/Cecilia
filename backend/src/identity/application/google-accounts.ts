@@ -2,7 +2,8 @@ import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { AccountRepository, GoogleProfile } from './ports';
 
-const GOOGLE_ISSUER = 'https://accounts.google.com';
+/** O emissor gravado em `users` nas contas que nasceram pelo Google. */
+export const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 /**
  * A conta desta pessoa no Google: a que está vinculada a ele ou, no primeiro acesso, uma

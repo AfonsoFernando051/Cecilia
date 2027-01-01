@@ -106,6 +106,10 @@ export class Sessions {
     return transactions.run(async () => {
       const user = await accountOfGoogle(accounts, profile);
       await this.welcomeBack(user.id);
+      // Uma redefinição de senha pode ter desfeito o vínculo enquanto esta entrada o lia.
+      if (!(await accounts.lockGoogleLink(user.id, profile.subject))) {
+        throw new ApplicationError('unauthenticated', 'invalid_google_credential');
+      }
       return this.open(user, transport);
     });
   }

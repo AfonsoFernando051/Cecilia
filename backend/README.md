@@ -88,7 +88,7 @@ O campo `requestId` do log é o código de suporte. `X-Request-Id` continua acei
 
 ## Contas e sessões
 
-A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
+A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas e desfaz o vínculo com um Google acrescentado à conta; o Google que a criou fica. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
 
 O app e a web também entram com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md), [ADR-029](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa criar uma com `POST /me/password` e confirmar a identidade Google (ADR-038), ou usar a recuperação. Um e-mail de outra conta nunca é vinculado na entrada: quem já tem conta entra pela senha e vincula o Google em `POST /me/google`, que pede a senha e o token e recusa um Google já usado por outra conta. Os vínculos ficam em `user_google_links` e saem com a eliminação da conta.
 

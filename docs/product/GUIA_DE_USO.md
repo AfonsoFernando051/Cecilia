@@ -176,7 +176,7 @@ Se aparecer **Código de suporte** junto de uma mensagem de erro, informe esse c
 
 ## Conta e privacidade
 
-Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app. Na web, as três ações ficam em **Como você entra**, no Perfil.
+Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app. Trocar a senha desconecta a conta Google que você tinha vinculado no Perfil: conecte-a de novo depois de entrar. Na web, as três ações ficam em **Como você entra**, no Perfil.
 
 Pedir exclusão encerra todas as sessões e suspende os vínculos com ministérios. Entrar novamente antes do prazo de eliminação desfaz o pedido. Após o prazo, a eliminação inclui o espaço pessoal e as playlists. Para apenas desconectar o aparelho, use a saída da conta.
 

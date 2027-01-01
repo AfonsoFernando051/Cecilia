@@ -46,6 +46,16 @@ export interface AccountRepository {
    * conta Google, e uma conta Google serve a uma conta.
    */
   linkGoogle(userId: string, subject: string): Promise<GoogleLinkOutcome>;
+  /**
+   * Segura o vínculo até o fim da transação. `false` se ele não existe mais: uma redefinição de
+   * senha pode tê-lo desfeito enquanto a entrada era conferida.
+   */
+  lockGoogleLink(userId: string, subject: string): Promise<boolean>;
+  /**
+   * Desfaz o vínculo acrescentado a uma conta que já existia. O do Google com que a conta nasceu
+   * (`issuer`) fica: é ele que prova quem é o dono dela.
+   */
+  dropAddedGoogleLink(userId: string, issuer: string): Promise<void>;
   signInMethodsOf(userId: string): Promise<SignInMethods>;
   /** Inclui contas antigas sem credencial, que guardam o e-mail como foi recebido. */
   isEmailOfAnotherAccount(email: string, userId: string): Promise<boolean>;
