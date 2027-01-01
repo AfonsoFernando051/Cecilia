@@ -151,7 +151,7 @@ export function SetlistSection({
   const exporter = useSetlistExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
   useApplySharedSetlist(editor, eventType, sharedCode);
-  useApplyEventSetlist(editor, sourceEventId);
+  useApplyEventSetlist(editor, eventType, sourceEventId);
 
   return (
     <SongNavigationProvider published={server?.published ?? null} setlistId={setlistId}>

@@ -189,14 +189,13 @@ function OtherDatesNotice({ event }: { event: MinistryEvent }) {
   return repeats ? <p className="notice">{t.events.dates.titleForAll}</p> : null;
 }
 
+interface LiturgicalDaysProps {
+  readonly days: readonly string[];
+  readonly items: readonly SetlistItem[];
+}
+
 /** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
-function LiturgicalDays({
-  days,
-  items,
-}: {
-  days: readonly string[];
-  items: readonly SetlistItem[];
-}) {
+function LiturgicalDays({ days, items }: LiturgicalDaysProps) {
   const t = useMessages();
   if (days.length === 0) return <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>;
   return days.map((date) => (
@@ -204,15 +203,12 @@ function LiturgicalDays({
   ));
 }
 
-function DayPreview({
-  date,
-  named,
-  items,
-}: {
-  date: string;
-  named: boolean;
-  items: readonly SetlistItem[];
-}) {
+interface DayPreviewProps extends Pick<LiturgicalDaysProps, 'items'> {
+  readonly date: string;
+  readonly named: boolean;
+}
+
+function DayPreview({ date, named, items }: DayPreviewProps) {
   const t = useMessages();
   const day = useLiturgicalDay(date);
   return (
