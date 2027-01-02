@@ -57,6 +57,13 @@ export class MinistriesController {
     return datedDetail(await this.memberships.detail(user.id, ministryId));
   }
 
+  /** Qualquer membro sai por conta própria, sem depender da coordenação (BR87). */
+  @Post(':ministryId/leave')
+  @HttpCode(204)
+  leave(@CurrentUser() user: User, @Param('ministryId', ParseUUIDPipe) ministryId: string) {
+    return this.memberships.leave(user.id, ministryId);
+  }
+
   @Patch(':ministryId/members/:memberId')
   async changeMember(
     @CurrentUser() user: User,

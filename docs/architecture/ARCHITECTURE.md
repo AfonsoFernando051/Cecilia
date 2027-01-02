@@ -513,6 +513,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - O e-mail e o nome da conta não mudam, e o e-mail do Google pode ser outro. O vínculo é pelo `sub`.
 - A trava da conta é a mesma da eliminação, então nenhum vínculo nasce numa conta que está sendo apagada.
 - `GET /me/sign-in-methods` diz com o que a conta entra (`password`, `google`), para a tela oferecer só o que falta.
+- **Redefinir a senha desfaz o vínculo acrescentado à conta** (correção de 01/01/2027). Antes, quem soubesse a senha, ou tivesse cadastrado o e-mail alheio, vinculava o próprio Google e continuava entrando depois de o dono recuperar a conta. O Google com que a conta nasceu (`users.auth_issuer` e `auth_subject`) fica, porque prova quem é o dono. Quem tinha o vínculo legítimo o refaz no Perfil, e a tela da senha trocada diz isso. O vínculo confere a senha de novo na transação que o grava, e a entrada com Google confere o vínculo depois de travar a conta: nenhum dos dois passa no meio de uma redefinição.
 
 **O que continua igual.** Na entrada, um e-mail que já é de outra conta nunca é vinculado automaticamente: o e-mail de uma conta com senha não foi confirmado por quem a criou, e vincular por ele deixaria quem se cadastra primeiro com o e-mail alheio tomar a conta. A resposta segue 409 `email_in_use`, e a mensagem agora diz para entrar com a senha e vincular o Google no Perfil.
 

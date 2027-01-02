@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { MinistriesScreen } from './ministries-screen';
 import { MinistryScreen } from './ministry-screen';
@@ -213,6 +214,48 @@ describe('MinistryScreen', () => {
     expect(screen.queryByLabelText('Papel de Ana Ribeiro')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Convites' })).toBeNull();
     expect(screen.getByText(/somente a coordenação/i)).toBeTruthy();
+  });
+
+  it('lets a member without permissions leave after confirming (BR87)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await open(users.bruno);
+    await members();
+
+    await user.click(screen.getByRole('button', { name: 'Sair do ministério' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sair do ministério' });
+    expect(within(dialog).getByText(/perde o acesso aos eventos e repertórios/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/ministries'));
+    const mine = await mock.client.ministries.listMine();
+    expect(mine.map(({ ministry }) => ministry.id)).not.toContain(ministries.parish);
+  });
+
+  it('stays in the ministry when the person goes back', async () => {
+    const user = userEvent.setup();
+    const { mock } = await open(users.bruno);
+    await members();
+    const leave = vi.spyOn(mock.client.ministries, 'leave');
+
+    await user.click(screen.getByRole('button', { name: 'Sair do ministério' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it('tells the last administrator to pass the coordination on before leaving', async () => {
+    const user = userEvent.setup();
+    await open();
+    await members();
+
+    await user.click(screen.getByRole('button', { name: 'Sair do ministério' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sair' }),
+    );
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/única pessoa que administra/);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('refuses ministries the user does not belong to', async () => {

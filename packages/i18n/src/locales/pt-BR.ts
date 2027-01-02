@@ -251,7 +251,8 @@ export const ptBR = {
     repeatNewPassword: 'Repita a nova senha',
     passwordsDiffer: 'As senhas não são iguais.',
     saveNewPassword: 'Salvar nova senha',
-    passwordChanged: 'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha.',
+    passwordChanged:
+      'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha. Se você tinha conectado uma conta Google no Perfil, conecte-a de novo.',
     incompleteLink: 'Este link está incompleto. Abra o link do e-mail de novo ou peça outro.',
     askNewLink: 'Pedir um novo link',
     simulatedInBrowser: 'Login simulado: nenhuma conta real é criada e nada sai deste navegador.',
@@ -400,6 +401,12 @@ export const ptBR = {
     /** Ao remover alguém com algum link de convite ainda valendo. */
     linksStillWork:
       'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
+    leave: 'Sair do ministério',
+    leaveQuestion:
+      'Você perde o acesso aos eventos e repertórios deste ministério e sai das escalas dele. Para voltar, vai precisar de um convite novo.',
+    confirmLeave: 'Sair',
+    leaveLastAdmin:
+      'Você é a única pessoa que administra este ministério. Antes de sair, dê a outra pessoa um papel que gerencie membros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {

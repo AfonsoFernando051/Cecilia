@@ -6,6 +6,7 @@ import { AccountDeletions } from '../src/identity/application/account-deletions'
 import { postJson, signUp } from './auth-fixtures';
 import { enterWithGoogle, googleEmail, startGoogle } from './google-fixtures';
 import { startHarness, type Harness } from './harness';
+import { resetTokenIn, waitForMail } from './mailbox';
 
 let google: Awaited<ReturnType<typeof startGoogle>>;
 let api: Harness;
@@ -175,6 +176,80 @@ describe('sign-in methods', () => {
 
   it('needs a session', async () => {
     expect((await api.request('/me/sign-in-methods')).status).toBe(401);
+  });
+});
+
+describe('resetting the password (ADR-029)', () => {
+  const NEW_PASSWORD = 'senha-nova-e-longa';
+
+  const resetPassword = async (email: string) => {
+    expect((await postJson(api, '/auth/password-reset', { email })).status).toBe(202);
+    const [message] = await waitForMail(api, email);
+    const response = await postJson(api, '/auth/password-reset/confirm', {
+      token: resetTokenIn(message),
+      password: NEW_PASSWORD,
+    });
+    expect(response.status).toBe(204);
+  };
+
+  const tokenOf = async (email: string) => {
+    const response = await postJson(api, '/auth/token/login', { email, password: NEW_PASSWORD });
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { accessToken: string }).accessToken;
+  };
+
+  it('ends the way in of whoever linked their own Google to the account', async () => {
+    const account = await signUp(api);
+    const intruder = randomUUID();
+    expect((await linkWith(account, intruder)).status).toBe(204);
+
+    await resetPassword(account.email);
+
+    expect((await enterAs(intruder)).id).not.toBe(account.session.user.id);
+    expect(await methodsOf(await tokenOf(account.email))).toEqual({
+      password: true,
+      google: false,
+    });
+  });
+
+  it('lets the owner link Google again with the new password', async () => {
+    const account = await signUp(api);
+    const subject = randomUUID();
+    expect((await linkWith(account, subject)).status).toBe(204);
+    await resetPassword(account.email);
+
+    const response = await api.request('/me/google', await tokenOf(account.email), {
+      method: 'POST',
+      body: { idToken: await google.idToken({}, { subject }), password: NEW_PASSWORD },
+    });
+
+    expect(response.status).toBe(204);
+    expect((await enterAs(subject)).id).toBe(account.session.user.id);
+  });
+
+  it('keeps the Google account that created the account, which proves who owns it', async () => {
+    const subject = randomUUID();
+    const email = googleEmail();
+    const created = await enterWithGoogle(api, {
+      idToken: await google.idToken({ email }, { subject }),
+    });
+    const { user } = (await created.json()) as { user: User };
+
+    await resetPassword(email);
+
+    expect((await enterAs(subject)).id).toBe(user.id);
+    expect(await methodsOf(await tokenOf(email))).toEqual({ password: true, google: true });
+  });
+
+  it('touches the link of no other account', async () => {
+    const account = await signUp(api);
+    const other = await signUp(api);
+    const subject = randomUUID();
+    expect((await linkWith(other, subject)).status).toBe(204);
+
+    await resetPassword(account.email);
+
+    expect((await enterAs(subject)).id).toBe(other.session.user.id);
   });
 });
 
