@@ -103,7 +103,9 @@ describe('TemplateSharing (BR78)', () => {
   });
 
   it('stops sharing the public copy and the update that was waiting', async () => {
-    expect(await refusalOf(sharing.stop('ana', 'ana-1'))).toMatchObject({ code: 'template-not-shared' });
+    expect(await refusalOf(sharing.stop('ana', 'ana-1'))).toMatchObject({
+      code: 'template-not-shared',
+    });
     await sharing.submit('ana', 'ana-1');
     await review.approve('sent-1');
     owned.set('ana-1', templateNamed('ana-1', 'Retiro novo'));
@@ -122,7 +124,9 @@ describe('TemplateSharing (BR78)', () => {
     await sharing.cancel('ana', 'ana-1');
 
     expect(statuses()).toEqual([['sent-1', 'cancelled']]);
-    expect(await refusalOf(sharing.cancel('ana', 'ana-1'))).toMatchObject({ code: 'template-not-in-review' });
+    expect(await refusalOf(sharing.cancel('ana', 'ana-1'))).toMatchObject({
+      code: 'template-not-in-review',
+    });
   });
 });
 
@@ -135,7 +139,9 @@ describe('TemplateReview (BR78)', () => {
     await review.reject('sent-1', 'Repetido');
 
     expect(submissions.stored).toMatchObject([{ status: 'rejected', reason: 'Repetido' }]);
-    expect(await refusalOf(review.approve('sent-1'))).toMatchObject({ code: 'template-not-in-review' });
+    expect(await refusalOf(review.approve('sent-1'))).toMatchObject({
+      code: 'template-not-in-review',
+    });
     expect(await refusalOf(review.reject('sent-9', 'x'))).toMatchObject({ kind: 'not-found' });
   });
 });

@@ -1500,6 +1500,7 @@ export const ptBR = {
             'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
             'As anotações da equipe aparecem para os membros do ministério e para os convidados do evento. Os seus lembretes nas músicas, só para você. O link de repertório não mostra nenhum dos dois.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
+            'Os seus templates de momentos são só seus. Se você compartilhar um, a moderação vê o seu nome e, depois de aprovado, quem tem conta vê o template, sem o seu nome. Não escreva nele nomes de pessoas.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
             'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
           ],
@@ -1536,7 +1537,7 @@ export const ptBR = {
         {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
-            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, lembretes nas músicas e espaço pessoal são eliminados.',
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, templates de momentos, lembretes nas músicas e espaço pessoal são eliminados. O template já aprovado para todos fica, sem o seu nome.',
             'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
             'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',

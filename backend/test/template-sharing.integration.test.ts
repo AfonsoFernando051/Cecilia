@@ -262,4 +262,23 @@ describe('a template shared with everyone (BR78)', () => {
       templateName: null,
     });
   });
+
+  it('gives one answer when the author cancels while the moderation approves', async () => {
+    const [author, judge] = [await account(), await moderator()];
+    for (let round = 0; round < 5; round++) {
+      const template = await templateOf(author);
+      await submit(author.token, template.id);
+      const { template: sent } = await pendingOf(judge.token, template.name);
+
+      const [approved, cancelled] = await Promise.all([
+        review(judge.token, sent.id, approve()),
+        act(author.token, 'DELETE', template.id, 'submission'),
+      ]);
+
+      expect([approved.status, cancelled.status].sort()).toEqual([204, 409]);
+      expect(await publicNamed(judge.token, template.name)).toHaveLength(
+        approved.status === 204 ? 1 : 0,
+      );
+    }
+  });
 });

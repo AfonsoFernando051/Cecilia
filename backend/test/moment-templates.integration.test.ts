@@ -42,7 +42,8 @@ describe('the moment templates of an account (BR73)', () => {
   it('creates, lists, changes and removes one', async () => {
     const ana = await account();
     const template = await created(ana.token);
-    expect(await list(ana.token)).toEqual([template]);
+    const sharing = { published: false, review: 'none', reason: null };
+    expect(await list(ana.token)).toEqual([{ ...template, sharing }]);
     expect(template).toMatchObject({ ...body, revision: 1 });
 
     const response = await save(ana.token, template.id, 1, { moments: ['Momento dois'] });

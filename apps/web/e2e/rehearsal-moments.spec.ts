@@ -29,6 +29,14 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Criar template' }).click();
     await expect(page.getByText('Entrada · Final')).toBeVisible();
 
+    // Ana envia o template a todos (BR78); a moderação é conferida em `template-sharing`.
+    await page.getByRole('button', { name: 'Compartilhar com todos: Missa de exemplo' }).click();
+    await expect(page.getByText(/nomes de pessoas, como os dos noivos/)).toBeVisible();
+    await check('share');
+    await page.getByRole('button', { name: 'Enviar para análise' }).click();
+    await expect(page.getByText('Em análise')).toBeVisible();
+    await check('in-review');
+
     const back = page.getByRole('link', { name: /^Voltar para / }).first();
     if (await back.isVisible()) await back.click();
     await page.getByRole('link', { name: 'Início', exact: true }).first().click();

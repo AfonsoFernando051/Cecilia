@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.55.0
+  version: 0.56.0
 servers:
   - url: /api/v1
 security:
@@ -2075,6 +2075,99 @@ paths:
           description: '`video-import-unavailable`: o servidor não tem chave do YouTube'
         '503':
           description: '`video-service-busy`: cota esgotada ou falha do YouTube'
+  /moderation/moment-templates:
+    get:
+      operationId: getTemplateModeration
+      summary: Templates em análise, os disponíveis para todos e as 100 decisões mais recentes (BR78).
+      description: >-
+        À parte de `/moderation/queue`, porque um app anterior recusa a fila inteira se encontrar
+        uma decisão que não conhece.
+      responses:
+        '200':
+          description: O que a moderação vê dos templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateModeration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+  /moderation/moment-templates/submissions/{submissionId}/review:
+    parameters:
+      - $ref: '#/components/parameters/TemplateSubmissionId'
+    post:
+      operationId: reviewTemplateSubmission
+      summary: Aprova ou recusa com motivo, que o autor lê.
+      description: A aprovação encerra a versão pública anterior do mesmo template.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [kind]
+                  properties:
+                    kind:
+                      const: approve
+                - type: object
+                  additionalProperties: false
+                  required: [kind, reason]
+                  properties:
+                    kind:
+                      const: reject
+                    reason:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+      responses:
+        '204':
+          description: Decisão registrada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O envio não está mais em análise (template-not-in-review)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /moderation/moment-templates/{submissionId}/take-down:
+    parameters:
+      - $ref: '#/components/parameters/TemplateSubmissionId'
+    post:
+      operationId: takeDownMomentTemplate
+      summary: Tira um template da lista de todos. Os eventos que o usaram não mudam.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReason'
+      responses:
+        '204':
+          description: Retirado
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O template não está disponível para todos (template-not-shared)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -2695,16 +2788,32 @@ paths:
   /moment-templates:
     get:
       operationId: listMomentTemplates
-      summary: Os templates de momentos da conta, do mais recente para o mais antigo (BR73).
+      summary: Os templates de momentos da conta ou os aprovados para todos (BR73, BR78).
+      description: >-
+        Os da conta vêm do mais recente para o mais antigo, com `sharing`. Com `scope=public`, vêm
+        os aprovados pela moderação, em ordem de nome e sem o autor.
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [own, public]
+            default: own
       responses:
         '200':
-          description: Templates da conta
+          description: Templates da conta, ou os de todos com `scope=public`
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MomentTemplate'
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/MomentTemplate'
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/PublicMomentTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -2805,6 +2914,69 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /moment-templates/{templateId}/submission:
+    parameters:
+      - $ref: '#/components/parameters/MomentTemplateId'
+    post:
+      operationId: submitMomentTemplate
+      summary: Envia uma cópia do template à moderação, para todos usarem (BR78).
+      description: >-
+        Editar o template depois não muda a cópia. Recusas 400: `template-already-shared` (a versão
+        pública já é igual) e `template-review-limit` (5 em análise por conta).
+      responses:
+        '204':
+          description: Em análise
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Já há um envio deste template em análise (template-in-review)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: cancelMomentTemplateSubmission
+      summary: Cancela o envio em análise. A versão pública, se houver, continua.
+      responses:
+        '204':
+          description: Cancelado
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Não há envio em análise (template-not-in-review)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /moment-templates/{templateId}/publication:
+    parameters:
+      - $ref: '#/components/parameters/MomentTemplateId'
+    delete:
+      operationId: stopSharingMomentTemplate
+      summary: Tira do ar a versão pública e cancela a atualização em análise.
+      responses:
+        '204':
+          description: Só para a conta de novo
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O template não está disponível para todos (template-not-shared)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /playlists:
     get:
       operationId: listPlaylists
@@ -3715,6 +3887,14 @@ components:
       description: A versão da repetição que a pessoa abriu, como no ETag.
       schema:
         type: string
+    TemplateSubmissionId:
+      name: submissionId
+      in: path
+      required: true
+      description: O `id` do template como a moderação e a lista de todos o recebem.
+      schema:
+        type: string
+        format: uuid
     MomentTemplateId:
       name: templateId
       in: path
@@ -5322,6 +5502,104 @@ components:
         updatedAt:
           type: string
           format: date-time
+        sharing:
+          description: Como está para os outros (BR78). Só na lista da conta.
+          type: object
+          required: [published, review, reason]
+          properties:
+            published:
+              type: boolean
+              description: Há uma versão disponível para todos, mesmo com outra em análise.
+            review:
+              type: string
+              enum: [none, pending, rejected, taken-down]
+            reason:
+              type: [string, 'null']
+              description: O que a moderação escreveu ao recusar ou retirar.
+    PublicMomentTemplate:
+      type: object
+      description: A cópia aprovada. O `id` é o do envio, e não diz de qual template saiu.
+      required: [id, type, name, description, moments]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [mass, retreat, wedding]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 200
+        moments:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+    TemplateModeration:
+      type: object
+      required: [submissions, published, history]
+      properties:
+        submissions:
+          type: array
+          description: Em análise, do mais antigo para o mais recente.
+          items:
+            type: object
+            required: [template, submittedAt, authorName, ownSubmission, published]
+            properties:
+              template:
+                $ref: '#/components/schemas/PublicMomentTemplate'
+              submittedAt:
+                type: string
+                format: date-time
+              authorName:
+                type: string
+              ownSubmission:
+                type: boolean
+              published:
+                description: A versão pública que este envio substituiria.
+                oneOf:
+                  - $ref: '#/components/schemas/PublicMomentTemplate'
+                  - type: 'null'
+        published:
+          type: array
+          items:
+            type: object
+            required: [template, authorName]
+            properties:
+              template:
+                $ref: '#/components/schemas/PublicMomentTemplate'
+              authorName:
+                type: [string, 'null']
+                description: Nulo se a conta do autor foi eliminada.
+        history:
+          type: array
+          items:
+            type: object
+            required: [id, at, actorName, action, templateName, note]
+            properties:
+              id:
+                type: string
+                format: uuid
+              at:
+                type: string
+                format: date-time
+              actorName:
+                type: string
+              action:
+                type: string
+                enum: [template-approved, template-rejected, template-taken-down]
+              templateName:
+                type: [string, 'null']
+                description: Nulo se o autor excluiu o template.
+              note:
+                type: string
     PlaylistSummary:
       type: object
       required: [id, name, revision, songCount, updatedAt]

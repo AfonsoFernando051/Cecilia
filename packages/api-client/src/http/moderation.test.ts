@@ -202,14 +202,8 @@ describe('moderation over HTTP', () => {
   });
 
   it('reads and decides the moment templates, apart from the songs (BR78)', async () => {
-    const template = {
-      id: 't1',
-      type: 'wedding',
-      name: 'Casamento',
-      description: '',
-      moments: ['Entrada'],
-    };
-    const { id: _id, type: _type, ...content } = template;
+    const content = { name: 'Casamento', description: '', moments: ['Entrada'] };
+    const template = { id: 't1', type: 'wedding', ...content };
     const desk = {
       submissions: [
         {

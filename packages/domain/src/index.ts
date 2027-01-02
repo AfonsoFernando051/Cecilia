@@ -285,11 +285,13 @@ export {
 } from './moderation/review';
 export type { AuditAction, TemplateAuditAction } from './moderation/audit';
 export {
-  describeSharing,
   isSameTemplate,
-  PENDING_TEMPLATES_MAX,
   templateChanges,
   type TemplateChanges,
+} from './moment-templates/template-changes';
+export {
+  describeSharing,
+  PENDING_TEMPLATES_MAX,
   type TemplateSharing,
   type TemplateSubmissionStatus,
 } from './moment-templates/template-sharing';

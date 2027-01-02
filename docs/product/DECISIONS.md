@@ -221,5 +221,8 @@ O usuário pediu gêneros como rock, sertanejo e reggae na categoria Resenha/Fra
 ## Avisos de contas novas (30/12/2026)
 O usuário pediu que os administradores saibam, por e-mail e por notificação, quando alguém cria conta. Aprovou a proposta de Claude: notificação na hora, resumo diário por e-mail, só para administradores e com cada aviso podendo ser desligado (BR85, ADR-060). Escolhas de Claude ao implementar, ainda sem revisão do usuário: o resumo às 8h; o primeiro nome com a inicial do último; os dois avisos ligados desde o início; e o texto incluído no aviso de privacidade.
 
+## Templates de todos (01/01/2027)
+As regras são do usuário (D4 e D5, 29/12/2026; BR78). Escolhas de Claude ao implementar, ainda sem revisão do usuário: excluir o template também o tira da lista de todos; o autor vê "Retirado pela moderação", com o motivo, quando um aprovado sai do ar; parar de compartilhar cancela a atualização em análise; e reenviar um template igual ao público é recusado.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

@@ -51,8 +51,10 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/playlists/{playlistId}/songs` | Adiciona música à playlist |
 | GET | `/api/v1/playlists/{playlistId}/offline-manifest` | Obtém a cópia da playlist com as versões publicadas atuais |
 | GET, PUT, DELETE | `/api/v1/me/song-notes` e `/api/v1/me/song-notes/{songId}` | Lembretes particulares por música, só da própria conta |
-| GET, POST | `/api/v1/moment-templates` | Lista ou cria templates de momentos da conta |
+| GET, POST | `/api/v1/moment-templates` | Lista ou cria templates de momentos da conta; `scope=public` lista os de todos |
 | PUT, DELETE | `/api/v1/moment-templates/{templateId}` | Atualiza ou exclui um template da conta |
+| POST, DELETE | `/api/v1/moment-templates/{templateId}/submission` | Envia o template à moderação ou cancela o envio |
+| DELETE | `/api/v1/moment-templates/{templateId}/publication` | Para de compartilhar |
 | GET | `/api/v1/liturgy/days/{date}` e `/api/v1/liturgy/months/{month}` | Calendário do Brasil calculado, não revisado |
 | GET | `/api/v1/liturgy/suggestions` | Parâmetros `date` e `moment`. Sugestões por momento e tempo litúrgico da data |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, artista (`artistId`), momento, tempo litúrgico e categoria |
@@ -63,6 +65,8 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/songs/{songId}/versions` | Propõe outra versão |
 | POST | `/api/v1/songs/{songId}/reports` | Denuncia uma música publicada |
 | GET | `/api/v1/moderation/queue` e `/api/v1/moderation/songs/{songId}` | Fila e caso de moderação |
+| GET | `/api/v1/moderation/moment-templates` | Templates em análise, os de todos e as decisões sobre eles |
+| POST | `/api/v1/moderation/moment-templates/submissions/{submissionId}/review` e `/api/v1/moderation/moment-templates/{submissionId}/take-down` | Aprova, recusa ou retira um template |
 | POST | `/api/v1/moderation/submissions/{versionId}/decision` | Aprova ou recusa a versão (ADR-036) |
 | POST | `/api/v1/moderation/songs/{songId}/take-down` e `/api/v1/moderation/songs/{songId}/dismiss-reports` | Retira a música ou arquiva denúncias |
 | PUT | `/api/v1/moderation/songs/{songId}/links` e `/api/v1/moderation/songs/{songId}/tags` | Atualiza links ou marcações no caso de moderação |
