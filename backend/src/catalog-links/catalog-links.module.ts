@@ -73,5 +73,6 @@ import { PostgresSearchJournal } from './infrastructure/postgres-search-journal'
       },
     },
   ],
+  exports: [HttpLinkSearch],
 })
 export class CatalogLinksModule {}

@@ -104,7 +104,7 @@ describe('AppShell', () => {
       'Treino vocal',
     ]);
     expect(group('Conta')).toEqual(['Perfil', 'Manual', 'Baixar o app', 'Apoiar o Cecília']);
-    expect(group('Administração')).toEqual(['Moderação', 'Usuários', 'Uso']);
+    expect(group('Administração')).toEqual(['Moderação', 'Importar músicas', 'Usuários', 'Uso']);
   });
 
   it('offers the tuner in the main navigation', async () => {
@@ -127,6 +127,32 @@ describe('AppShell', () => {
     await renderApp(<AppShell>conteúdo</AppShell>);
     await screen.findByText('conteúdo');
     expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Importar músicas' })).toBeNull();
+  });
+
+  it('offers the song import to moderators and to administrators, and to no one else', async () => {
+    const { users } = MOCK_IDS;
+    const administrator = await renderApp(<AppShell>conteúdo</AppShell>, {
+      userId: users.carla,
+      setup: async (mock) => {
+        await mock.client.admin.setRole(users.ana, 'admin', true);
+        await mock.client.admin.setRole(users.ana, 'moderator', false);
+        await mock.controls.signInAs(users.ana);
+      },
+    });
+    const link = await screen.findByRole('link', { name: 'Importar músicas' });
+    expect(link.getAttribute('href')).toBe('/import-songs');
+    expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
+    administrator.unmount();
+
+    await renderApp(<AppShell>conteúdo</AppShell>, {
+      userId: users.carla,
+      setup: async (mock) => {
+        await mock.client.admin.setRole(users.ana, 'moderator', true);
+        await mock.controls.signInAs(users.ana);
+      },
+    });
+    expect(await screen.findByRole('link', { name: 'Importar músicas' })).toBeTruthy();
   });
 
   it('offers a bottom bar with the main sections on small screens', async () => {
@@ -244,6 +270,7 @@ describe('AppShell in real mode', () => {
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
       ...connected,
       'Moderação',
+      'Importar músicas',
     ]);
     expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(bottomBar);
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });

@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.54.0
+  version: 0.55.0
 servers:
   - url: /api/v1
 security:
@@ -1990,6 +1990,91 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: Quem pede não administra a plataforma
+  /song-imports:
+    post:
+      operationId: importSong
+      summary: Envia uma música do lote de importação e, se pedido, a publica (BR89).
+      description: >-
+        Só para quem modera o catálogo ou administra a plataforma (ADR-061). Conferência de
+        repetidas, envio e aprovação acontecem numa transação: ou tudo, ou nada. A aprovação vale
+        só para a música deste pedido e fica na auditoria em nome de quem importou.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [song, publish]
+              properties:
+                song:
+                  $ref: '#/components/schemas/SongSubmission'
+                publish:
+                  type: boolean
+                  description: Com `false`, a música espera a moderação.
+      responses:
+        '201':
+          description: A música enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [songId, status]
+                properties:
+                  songId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [published, pending]
+        '400':
+          description: A cifra, o tom, os artistas ou os links são inválidos
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não modera nem administra
+        '409':
+          description: >-
+            `song-already-published` ou `song-already-queued`: mesmo título, artistas e tipo de
+            versão de uma música publicada ou à espera da moderação
+  /song-imports/video-texts:
+    post:
+      operationId: readVideoText
+      summary: O título, o canal e a descrição de um vídeo do YouTube, para importar a cifra (BR89).
+      description: >-
+        Só para quem modera ou administra (ADR-061). Lê pela API oficial do YouTube, com a chave do servidor, e
+        não guarda nada. A conversão em ChordPro acontece no cliente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: O texto do vídeo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoText'
+        '400':
+          description: '`invalid-youtube-link`: o endereço não é de um vídeo do YouTube'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não modera nem administra
+        '404':
+          description: '`video-not-found`: o vídeo é privado ou não existe'
+        '409':
+          description: '`video-import-unavailable`: o servidor não tem chave do YouTube'
+        '503':
+          description: '`video-service-busy`: cota esgotada ou falha do YouTube'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -3910,6 +3995,16 @@ components:
         ministryEntries:
           type: [integer, 'null']
           description: Nulo nas semanas anteriores ao registro da data de entrada
+    VideoText:
+      type: object
+      required: [title, channelTitle, description]
+      properties:
+        title:
+          type: string
+        channelTitle:
+          type: string
+        description:
+          type: string
     LinkFillStatus:
       type: object
       required: [available, request, remaining]

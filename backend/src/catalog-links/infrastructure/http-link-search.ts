@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { LinkSearchSettings } from '../../config';
-import { SearchPaused, type LinkSearch, type VideoInfo } from '../application/ports';
+import {
+  SearchPaused,
+  type LinkSearch,
+  type VideoDescription,
+  type VideoInfo,
+} from '../application/ports';
 import type {
   Credit,
   LinkProvider,
@@ -44,6 +49,19 @@ const youtubeVideos = z.object({
             .optional(),
         }),
         status: z.object({ privacyStatus: z.string() }),
+      }),
+    )
+    .default([]),
+});
+const youtubeDescriptions = z.object({
+  items: z
+    .array(
+      z.object({
+        snippet: z.object({
+          title: z.string(),
+          channelTitle: z.string(),
+          description: z.string(),
+        }),
       }),
     )
     .default([]),
@@ -121,6 +139,12 @@ export class HttpLinkSearch implements LinkSearch {
         !region?.blocked?.includes('BR') &&
         (region?.allowed?.includes('BR') ?? true),
     };
+  }
+
+  /** O texto de um vídeo, para a importação de músicas (BR89); `null` se privado ou inexistente. */
+  async describe(videoId: string): Promise<VideoDescription | null> {
+    const body = await this.youtubeGet('videos', { part: 'snippet', id: videoId });
+    return youtubeDescriptions.parse(body ?? {}).items[0]?.snippet ?? null;
   }
 
   async spotify(credit: Credit): Promise<SpotifyCandidate[]> {

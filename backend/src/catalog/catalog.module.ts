@@ -5,6 +5,7 @@ import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
 import { PublicSongsController } from './api/public-songs.controller';
 import { ArtistsController, SongsController } from './api/songs.controller';
+import { CatalogIntake } from './application/catalog-intake';
 import { CatalogReferences } from './application/catalog-references';
 import { CatalogReview } from './application/catalog-review';
 import { LinkGaps } from './application/link-gaps';
@@ -37,6 +38,12 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
       ) => new Songs({ songs, reports, transactions, clock, ids }),
     },
     {
+      provide: CatalogIntake,
+      inject: [PostgresSongs, Songs],
+      useFactory: (songs: PostgresSongs, submissions: Songs) =>
+        new CatalogIntake(songs, submissions),
+    },
+    {
       provide: CatalogReview,
       inject: [PostgresSongs, PostgresReports],
       useFactory: (songs: PostgresSongs, reports: PostgresReports) =>
@@ -63,6 +70,6 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
       useFactory: (songs: PostgresPublicSongs) => new PublicSongLists(songs),
     },
   ],
-  exports: [CatalogReview, CatalogReferences, PublishedCatalog, LinkGaps],
+  exports: [CatalogIntake, CatalogReview, CatalogReferences, PublishedCatalog, LinkGaps],
 })
 export class CatalogModule {}

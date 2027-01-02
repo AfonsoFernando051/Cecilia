@@ -68,6 +68,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF67 | Avisos de contas novas | Com a escolha ligada, o administrador da plataforma recebe uma notificação após cada cadastro e, de manhã, um e-mail com as contas do dia anterior; os demais recebem 403 ao consultar ou mudar a escolha (BR85, ADR-060) |
 | RF68 | Mudar a forma do acorde | Na faixa de desenhos, na web e no app, tocar no desenho de um acorde com mais de uma forma mostra a seguinte e diz qual é ("Forma 2/5"); depois da última, volta à primeira. O desenho aberto pela cifra acompanha. O leitor de tela tem o botão em separado e lê a forma nova por extenso. Ao reabrir, a escolha continua (BR86) |
 | RF69 | Sair do ministério | Um membro sem permissão nenhuma confirma a saída e deixa de ver o ministério, os eventos e as escalas; um convite anterior à saída não o traz de volta, e a última pessoa que administra é avisada de que precisa passar a função antes (BR87) |
+| RF70 | Importar músicas em lote | Na web, em "Importar músicas", quem modera ou administra lê até 10 links de vídeos por vez, cola uma cifra ou escolhe um arquivo (RF49). Cada música mostra a prévia, os campos e o que conferir: tom deduzido, acordes fora do tom, capotraste, compositor ausente, título já existente e gênero em branco. Um botão publica todas ou as deixa na fila; a falha de uma não impede as outras, e tentar de novo não duplica. As demais contas não veem a seção e recebem 403 (BR89, ADR-061) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |
