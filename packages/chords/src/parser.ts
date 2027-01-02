@@ -3,7 +3,8 @@ import { withoutInvisible } from './invisible-characters';
 import { parseKey } from './key';
 import { NO_CHORD_ANNOTATIONS } from './no-chord';
 import { isBareTabStaff, isNamedTabStaff } from './riffs/tab-staff';
-import { parseSectionLabel } from './sheet-import/section-label';
+import { isSheetInfo, parseSectionLabel } from './sheet-import/section-label';
+import { parseSeparatedChordLine } from './sheet-import/separated-chord-line';
 import type {
   ChordSymbol,
   Diagnostic,
@@ -158,24 +159,59 @@ function parseLyricsLine(text: string, lineNumber: number, builder: SongBuilder)
   return { kind: 'lyrics', segments };
 }
 
-/** Acorde de uma linha escrita sem colchetes, com a coluna em que começa. */
-interface BareChord {
+/**
+ * Marca de uma linha escrita sem colchetes, com a coluna em que começa: o acorde ou, como
+ * anotação, o que vem entre os acordes, como `(`, `-` e `2x`.
+ */
+interface BareMark {
   readonly symbol: ChordSymbol;
   readonly column: number;
 }
 
-/**
- * Linha de acordes escrita sem colchetes, como se copia de uma cifra ("F#m E/G# A"): todas as
- * palavras são acordes. Uma palavra só fica como letra, porque "A" e "E" também são palavras.
- */
-function parseBareChords(text: string): readonly BareChord[] | null {
-  const chords: BareChord[] = [];
-  for (const { 0: word, index } of text.matchAll(/\S+/g)) {
-    const chord = parseChord(word);
-    if (!chord) return null;
-    chords.push({ symbol: { kind: 'chord', text: word, chord }, column: index });
-  }
-  return chords.length < 2 ? null : chords;
+/** Sozinhas, são também palavras da letra; reticências não mudam isso. */
+const WORD_LIKE_CHORD = /^[AE]\.*$/;
+/** O que só se escreve junto de acordes: "E (2x)" e "| A |" não são letra. */
+const CHORD_COMPANION = /^(?:[(|]+|\(?(?:\d+x|x\d+)\)?)$/i;
+
+/** As marcas de uma linha só de acordes ("F#m E/G# A", "(G D) 2x"); `null` quando há letra. */
+function parseBareMarks(text: string): readonly BareMark[] | null {
+  const marks = parseSeparatedChordLine(text)?.map(({ text: written, column }) => ({
+    symbol: toChordSymbol(written).symbol,
+    column,
+  }));
+  return marks?.some(({ symbol }) => symbol.kind === 'chord') ? marks : null;
+}
+
+/** Um "A" ou "E" sem outro acorde nem repetição, barra ou parêntese na linha. */
+function isWordLike(marks: readonly BareMark[]): boolean {
+  const texts = marks.map(({ symbol }) => symbol.text);
+  const chords = marks.filter(({ symbol }) => symbol.kind === 'chord');
+  return (
+    chords.length === 1 &&
+    texts.some((text) => WORD_LIKE_CHORD.test(text)) &&
+    !texts.some((text) => CHORD_COMPANION.test(text))
+  );
+}
+
+/** Linha de acordes sem rótulo; um "A" ou "E" sozinho fica como letra, porque também é palavra. */
+function parseBareChords(text: string): readonly BareMark[] | null {
+  const marks = parseBareMarks(text);
+  return marks && !isWordLike(marks) ? marks : null;
+}
+
+const readLabel = (text: string) =>
+  parseSectionLabel(text, (rest) => parseBareMarks(rest) !== null);
+
+interface LabelledChords {
+  readonly label: string;
+  readonly chords: Line;
+}
+
+/** O rótulo com os acordes na mesma linha, como "Intro: G D"; "Tom: G" não é um trecho. */
+function parseLabelledChords(text: string): LabelledChords | null {
+  const label = isSheetInfo(text) ? null : readLabel(text);
+  const marks = label && parseBareMarks(label.rest);
+  return marks && { label: label.text, chords: chordsAlone(marks, label.rest) };
 }
 
 /** A letra que pode receber os acordes da linha de cima; rótulo, pauta e diretiva não são letra. */
@@ -188,13 +224,13 @@ function isPlainLyric(text: string): boolean {
     !trimmed.includes('[') &&
     !isNamedTabStaff(text) &&
     !isBareTabStaff(text) &&
-    parseSectionLabel(text, (rest) => parseBareChords(rest) !== null) === null &&
+    readLabel(text) === null &&
     parseBareChords(text) === null
   );
 }
 
 /** Cada acorde sobre a coluna dele; os que passam do fim da letra seguem um após o outro. */
-function chordsOverLyric(chords: readonly BareChord[], lyric: string): Line {
+function chordsOverLyric(chords: readonly BareMark[], lyric: string): Line {
   const segments: Segment[] = [];
   let chord: ChordSymbol | null = null;
   let cursor = 0;
@@ -210,7 +246,7 @@ function chordsOverLyric(chords: readonly BareChord[], lyric: string): Line {
 }
 
 /** Os acordes sozinhos na linha, com os espaços entre eles. */
-function chordsAlone(chords: readonly BareChord[], text: string): Line {
+function chordsAlone(chords: readonly BareMark[], text: string): Line {
   const leading = text.slice(0, chords[0]?.column ?? 0);
   const segments = chords.map(({ symbol, column }, index) => ({
     chord: symbol,
@@ -263,6 +299,14 @@ function parseLine(
     return 1;
   }
   if (trimmed.startsWith('{')) builder.report('malformed-directive', 'error', lineNumber);
+
+  const labelled = parseLabelledChords(rawLine);
+  if (labelled) {
+    builder.addLine({ kind: 'comment', text: labelled.label }, lineNumber);
+    reportAmbiguousMajor(labelled.chords, lineNumber, builder);
+    builder.addLine(labelled.chords, lineNumber);
+    return 1;
+  }
 
   const chords = parseBareChords(rawLine);
   const lyric = chords && nextLine !== undefined && isPlainLyric(nextLine) ? nextLine : null;
