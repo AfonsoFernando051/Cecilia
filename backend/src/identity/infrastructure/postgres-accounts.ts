@@ -69,6 +69,23 @@ export class PostgresAccounts implements AccountRepository {
     return owner === undefined || owner === userId ? 'account-linked' : 'subject-taken';
   }
 
+  async lockGoogleLink(userId: string, subject: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      'SELECT 1 FROM user_google_links WHERE user_id = $1 AND subject = $2 FOR SHARE',
+      [userId, subject],
+    );
+    return rowCount === 1;
+  }
+
+  async dropAddedGoogleLink(userId: string, issuer: string): Promise<void> {
+    await this.db.query(
+      `DELETE FROM user_google_links link USING users
+       WHERE link.user_id = $1 AND users.id = link.user_id
+         AND NOT (users.auth_issuer = $2 AND users.auth_subject = link.subject)`,
+      [userId, issuer],
+    );
+  }
+
   async signInMethodsOf(userId: string): Promise<SignInMethods> {
     const { rows } = await this.db.query<SignInMethods>(
       `SELECT EXISTS (SELECT 1 FROM user_credentials

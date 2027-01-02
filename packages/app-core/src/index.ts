@@ -199,6 +199,7 @@ export {
   useSelectMinistry,
   type ActiveMinistry,
 } from './ministries/active-ministry';
+export { useLeaveMinistry } from './ministries/use-leave-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export {
   useSetlistNavigation,

@@ -230,6 +230,7 @@ const adminUrlOf = (passwordResetUrl: string) => new URL('/admin', passwordReset
       provide: PasswordResets,
       inject: [
         PostgresPasswordResets,
+        PostgresAccounts,
         PostgresSessions,
         Argon2Passwords,
         AttemptLimiter,
@@ -240,6 +241,7 @@ const adminUrlOf = (passwordResetUrl: string) => new URL('/admin', passwordReset
       ],
       useFactory: (
         resets: PostgresPasswordResets,
+        accounts: PostgresAccounts,
         sessions: PostgresSessions,
         passwords: Argon2Passwords,
         attempts: AttemptLimiter,
@@ -250,6 +252,7 @@ const adminUrlOf = (passwordResetUrl: string) => new URL('/admin', passwordReset
       ) =>
         new PasswordResets({
           resets,
+          accounts,
           sessions,
           passwords,
           attempts,

@@ -66,6 +66,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF66 | Tocar só um momento | "Tocar momento", no evento, abre o modo músico na primeira música publicada do momento, e a posição conta só as músicas dele. A última mostra o nome do momento seguinte, e só o botão "Próximo momento" muda para ele. Pelo cabeçalho, a pessoa troca de momento, vai direto a uma música do atual ou volta a "Todo o repertório" sem sair da música. O momento sem música publicada não tem o botão. Igual na web e no app, com e sem rede (BR82, RF17, RF46) |
 | RF67 | Avisos de contas novas | Com a escolha ligada, o administrador da plataforma recebe uma notificação após cada cadastro e, de manhã, um e-mail com as contas do dia anterior; os demais recebem 403 ao consultar ou mudar a escolha (BR85, ADR-060) |
 | RF68 | Mudar a forma do acorde | Na faixa de desenhos, na web e no app, tocar no desenho de um acorde com mais de uma forma mostra a seguinte e diz qual é ("Forma 2/5"); depois da última, volta à primeira. O desenho aberto pela cifra acompanha. O leitor de tela tem o botão em separado e lê a forma nova por extenso. Ao reabrir, a escolha continua (BR86) |
+| RF69 | Sair do ministério | Um membro sem permissão nenhuma confirma a saída e deixa de ver o ministério, os eventos e as escalas; um convite anterior à saída não o traz de volta, e a última pessoa que administra é avisada de que precisa passar a função antes (BR87) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

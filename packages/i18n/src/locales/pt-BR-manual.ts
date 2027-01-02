@@ -380,6 +380,11 @@ export const ptBRManual: {
           text: 'As permissões são “Gerenciar membros e permissões”, “Gerenciar eventos”, “Editar repertórios” e “Publicar repertórios”. Quem coordena decide quais cada papel tem. Quem não tem nenhuma vê os eventos e toca os repertórios publicados.',
           tip: 'Não achou um botão descrito aqui? Pode faltar a permissão. Fale com quem coordena.',
         },
+        {
+          title: 'Sair de um ministério',
+          text: 'Abra o ministério e toque em “Sair do ministério”, no fim da tela. Você perde o acesso aos eventos e sai das escalas. Para voltar, precisa de um convite novo.',
+          tip: 'Se só você administra, dê antes a outra pessoa um papel que gerencie membros.',
+        },
       ],
     },
     {
