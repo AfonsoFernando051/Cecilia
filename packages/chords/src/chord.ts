@@ -3,9 +3,11 @@ import type { Chord, Spelling } from './types';
 
 /**
  * Sufixo aceito: qualidade e extensões em notação internacional ou brasileira
- * (m, 7M, maj7, °, ø, sus4, add9, 4(9), m7(b5), 6/9...). É preservado como texto.
+ * (m, 7M, maj7, °, ø, sus4, add9, 4(9), m7(b5), 6/9, 7(9/#11), 9/sus4...). É preservado
+ * como texto. A barra só fica no sufixo antes de outra extensão; antes de uma nota, abre o baixo.
  */
-const SUFFIX_PATTERN = /^(?:maj|min|dim|aug|sus|add|alt|m|M|°|º|ø|\+|-|#|b|\d|\(|\)|\/\d|,|\.)*$/;
+const SUFFIX_PATTERN =
+  /^(?:maj|min|dim|aug|sus|add|alt|m|M|°|º|ø|\+|-|#|b|\d|\(|\)|\/(?=[#b+-]?\d|add|sus)|,|\.)*$/;
 const CHORD_PATTERN = new RegExp(`^(${NOTE_PATTERN})(.*?)(?:/(${NOTE_PATTERN}))?$`);
 
 export function parseChord(symbol: string): Chord | null {
