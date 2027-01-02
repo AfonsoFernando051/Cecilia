@@ -63,12 +63,27 @@ describe('DashboardScreen', () => {
   });
 
   it('features what is happening now and keeps the other events in progress', async () => {
-    await renderApp(<DashboardScreen />, { clock: DURING_THE_MASS });
+    await renderApp(<DashboardScreen />, {
+      clock: DURING_THE_MASS,
+      setup: (mock) =>
+        mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'rehearsal',
+          title: 'Ensaio da manhã',
+          startsAt: '2026-12-06T11:00:00.000Z',
+          endDate: null,
+          endTime: null,
+          timezone: 'America/Sao_Paulo',
+          location: 'Salão paroquial (fictício)',
+        }),
+    });
 
     const card = await featured('Em andamento');
     expect(within(card).getByRole('heading', { name: 'Missa das 10h' })).toBeTruthy();
     const others = screen.getByRole('list', { name: 'Também em andamento' });
-    expect(within(others).getByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
+    expect(within(others).getByRole('link', { name: /Ensaio da manhã/ })).toBeTruthy();
+    // O ensaio de 3 de dezembro ninguém finalizou: saiu na virada do dia (BR18).
+    expect(screen.queryByRole('link', { name: /Ensaio geral/ })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Próximo evento' })).toBeNull();
   });
 
