@@ -34,6 +34,7 @@ describe('RootNavigator in real mode', () => {
       'events/new',
       'events/[id]',
       'events/[id]/edit',
+      'events/[id]/conversion',
       'songs/new',
       'songs/[id]',
       'songs/[id]/new-version',

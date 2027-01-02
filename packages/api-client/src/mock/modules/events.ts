@@ -3,6 +3,8 @@ import {
   checkEventDates,
   checkEventFinish,
   checkEventPeriod,
+  checkRehearsalConversion,
+  convertRehearsalSetlist,
   datesOfEvent,
   isEventEditable,
   isEventFinished,
@@ -93,6 +95,19 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     return copy(event);
   };
 
+  /** O evento na versão que a pessoa abriu, para quem o gerencia. */
+  const openForChange = (eventId: string, expectedVersion: number): MinistryEvent => {
+    const event = findEvent(eventId);
+    ctx.requireCapability(event.ministryId, 'manage_events');
+    if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+    if (expectedVersion !== event.version) throw new ApiError('conflict', 'stale-event');
+    return event;
+  };
+
+  /** Texto intocado mantém o vínculo e a grafia que o evento já mostra. */
+  const placeChanged = (event: MinistryEvent, location: string): string =>
+    location === event.location ? location : placeEvent(event.id, event.ministryId, location);
+
   return {
     async suggestLocations(ministryId, search) {
       await ctx.simulate();
@@ -163,20 +178,13 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     },
     async update(eventId, input, expectedVersion) {
       await ctx.simulate();
-      const event = findEvent(eventId);
-      ctx.requireCapability(event.ministryId, 'manage_events');
-      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
-      if (expectedVersion !== event.version) throw new ApiError('conflict', 'stale-event');
+      const event = openForChange(eventId, expectedVersion);
       validate(event.type, input);
       const dates = datesOfEvent(ctx.db().events, event);
       const others = dates.filter(({ id }) => id !== eventId);
       requireValid(checkAnotherEventDate(others, input.startsAt));
       const fields = editableFields(input);
-      // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
-      const location =
-        fields.location === event.location
-          ? event.location
-          : placeEvent(eventId, event.ministryId, fields.location);
+      const location = placeChanged(event, fields.location);
       // A ocorrência que muda de título, horário ou local deixa de receber as mudanças da regra.
       const occurrence = ctx.db().occurrences.get(eventId);
       if (occurrence && detachesFromRule(event, { ...fields, location }))
@@ -188,6 +196,28 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       }
       if (rosterAnswersExpire(event, fields, ctx.now())) askRosterAgain(ctx, eventId);
       return replace({ ...event, ...fields, location, version: event.version + 1 });
+    },
+    async convertRehearsal(eventId, input, expectedVersion) {
+      await ctx.simulate();
+      const db = ctx.db();
+      const event = openForChange(eventId, expectedVersion);
+      const dates = datesOfEvent(db.events, event);
+      const refused = checkRehearsalConversion(event, dates.length, ctx.now());
+      if (refused) throw new ApiError('conflict', refused);
+      const setlist = db.setlists.get(seriesIdOf(event));
+      if (!setlist) throw new ApiError('not_found');
+      const converted = convertRehearsalSetlist(setlist.draft, setlist.revisions.at(-1) ?? null);
+      if (!converted.ok) throw new ApiError('conflict', converted.error);
+      const { type, draft } = converted.value;
+      validate(type, input);
+      const fields = editableFields(input);
+      const location = placeChanged(event, fields.location);
+      setlist.draft = draft;
+      setlist.draftVersion += 1;
+      // O tipo do evento passa a dizer os momentos.
+      setlist.revisions = setlist.revisions.map(({ momentsType: _, ...revision }) => revision);
+      if (rosterAnswersExpire(event, fields, ctx.now())) askRosterAgain(ctx, eventId);
+      return replace({ ...event, ...fields, location, type, version: event.version + 1 });
     },
     async transfer(eventId, ministryId, expectedVersion) {
       await ctx.simulate();

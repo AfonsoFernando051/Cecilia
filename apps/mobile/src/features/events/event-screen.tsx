@@ -5,6 +5,7 @@ import {
   formatEventHours,
   formatEventTime,
   localDateOf,
+  preparedEventType,
   useAddEventDate,
   useApi,
   useCanInviteTo,
@@ -41,12 +42,14 @@ import {
   CalendarX,
   Clock,
   Copy,
+  FilePlus2,
   MapPin,
   Music,
   Pencil,
   Repeat,
   Send,
   Share2,
+  Shuffle,
   Tag,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -174,6 +177,8 @@ function EventDetails({
   const manages = canManageEvents && isEventEditable(event);
   const published = setlist.data?.published ?? null;
   const words = t.events.recurrence;
+  // Com edição por salvar, o servidor ainda não sabe o que a tela mostra (BR77).
+  const prepares = unsaved ? null : preparedEventType(event, setlist.data);
   const actions: SheetAction[] = [
     ...(manages && canInvite
       ? [
@@ -216,6 +221,20 @@ function EventDetails({
             label: t.events.duplicate.action,
             icon: Copy,
             onSelect: () => router.push(`/events/new?from=${event.id}`),
+          },
+        ]
+      : []),
+    ...(manages && prepares
+      ? [
+          {
+            label: t.events.conversion.convert[prepares],
+            icon: Shuffle,
+            onSelect: () => router.push(`/events/${event.id}/conversion`),
+          },
+          {
+            label: t.events.conversion.create[prepares],
+            icon: FilePlus2,
+            onSelect: () => router.push(`/events/new?rehearsal=${event.id}`),
           },
         ]
       : []),

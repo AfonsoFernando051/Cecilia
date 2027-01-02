@@ -251,7 +251,8 @@ export const ptBR = {
     repeatNewPassword: 'Repita a nova senha',
     passwordsDiffer: 'As senhas não são iguais.',
     saveNewPassword: 'Salvar nova senha',
-    passwordChanged: 'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha.',
+    passwordChanged:
+      'Senha alterada. As sessões abertas foram encerradas: entre com a nova senha. Se você tinha conectado uma conta Google no Perfil, conecte-a de novo.',
     incompleteLink: 'Este link está incompleto. Abra o link do e-mail de novo ou peça outro.',
     askNewLink: 'Pedir um novo link',
     simulatedInBrowser: 'Login simulado: nenhuma conta real é criada e nada sai deste navegador.',
@@ -400,6 +401,12 @@ export const ptBR = {
     /** Ao remover alguém com algum link de convite ainda valendo. */
     linksStillWork:
       'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
+    leave: 'Sair do ministério',
+    leaveQuestion:
+      'Você perde o acesso aos eventos e repertórios deste ministério e sai das escalas dele. Para voltar, vai precisar de um convite novo.',
+    confirmLeave: 'Sair',
+    leaveLastAdmin:
+      'Você é a única pessoa que administra este ministério. Antes de sair, dê a outra pessoa um papel que gerencie membros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {
@@ -454,6 +461,8 @@ export const ptBR = {
     diagnostics: {
       'unclosed-chord': 'colchete de acorde aberto sem fechamento',
       'unrecognized-chord': 'acorde não reconhecido; ele será mostrado como anotação',
+      'ambiguous-major':
+        'acorde com “M” maiúsculo é lido como maior; se for menor, escreva com “m” minúsculo',
       'malformed-directive': 'diretiva sem fechamento de chave',
       'unknown-directive': 'diretiva desconhecida, ignorada',
       'invalid-key': 'tom inválido em {key}',
@@ -536,7 +545,7 @@ export const ptBR = {
     imported: (name: string) =>
       `Cifra importada de "${name}". Confira acordes e letra na prévia antes de enviar.`,
   },
-  /** Importação de músicas em lote, só para quem modera ou administra (BR87). */
+  /** Importação de músicas em lote, só para quem modera ou administra (BR89). */
   songImport: {
     title: 'Importar músicas',
     description:
@@ -763,6 +772,52 @@ export const ptBR = {
       hint: 'Escolha a nova data e ajuste o que precisar. O repertório também será copiado: depois de criar, revise, salve e publique. O evento original não muda.',
       typeNotice: (type: string) =>
         `O repertório é de ${type}: se você trocar o tipo, ele não será copiado.`,
+    },
+    /** O ensaio com momentos e o evento que ele prepara (BR77), pelo tipo desse evento. */
+    conversion: {
+      convert: {
+        mass: 'Transformar em missa',
+        retreat: 'Transformar em retiro',
+        wedding: 'Transformar em casamento',
+      },
+      converting: 'Transformando…',
+      create: {
+        mass: 'Criar missa a partir deste ensaio',
+        retreat: 'Criar retiro a partir deste ensaio',
+        wedding: 'Criar casamento a partir deste ensaio',
+      },
+      warning: {
+        mass: 'O ensaio vira a missa e sai da agenda. Não dá para desfazer.',
+        retreat: 'O ensaio vira o retiro e sai da agenda. Não dá para desfazer.',
+        wedding: 'O ensaio vira o casamento e sai da agenda. Não dá para desfazer.',
+      },
+      keeps:
+        'O repertório, a publicação, a escala e os links continuam. Quem tem o convite ou o link passa a ver o evento novo.',
+      guests: (count: number) =>
+        count === 1
+          ? '1 pessoa convidada para o ensaio verá o evento novo.'
+          : `${count} pessoas convidadas para o ensaio verão o evento novo.`,
+      keepRehearsal: 'Para manter o ensaio na agenda, crie outro evento a partir dele.',
+      fromRehearsal: (title: string) => `A partir do ensaio: ${title}`,
+      createHint:
+        'Escolha a data e ajuste o que precisar. O repertório vem junto, nos mesmos momentos: depois de criar, revise, salve e publique. O ensaio não muda.',
+      gloriaStays:
+        'A missa deste dia não tem Glória, e o repertório tem música nele. A música continua até você a tirar.',
+      withoutMomentsTitle: 'Este ensaio não tem momentos',
+      withoutMomentsMessage:
+        'Divida o repertório em momentos com um template de missa, retiro ou casamento e salve o rascunho.',
+      refusedTitle: 'Este ensaio não pode ser transformado',
+      /** O motivo, calculado na tela ou pelo código da resposta do servidor. */
+      refusals: {
+        'not-a-rehearsal': 'Só um ensaio pode ser transformado.',
+        'rehearsal-repeats':
+          'Ele faz parte de uma repetição, e as outras datas continuam sendo ensaio.',
+        'rehearsal-has-dates': 'Ele tem mais de uma data, e todas mudariam de tipo.',
+        'rehearsal-started': 'Ele já começou ou já passou, e o histórico não muda.',
+        'rehearsal-without-moments': 'O repertório salvo não tem momentos.',
+        'published-moments-differ':
+          'O repertório publicado tem momentos de outro tipo. Publique de novo e tente outra vez.',
+      } as Readonly<Record<string, string>>,
     },
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',

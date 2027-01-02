@@ -28,7 +28,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
 | playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist), sound_key e capo (ambos nulos ou tom e casa de 0 a 12). Chave primária (playlist_id, song_id) (ADR-037) |
 | setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id, draft_moments (text[] com os momentos de nome livre do rascunho, na ordem, também os sem música, ADR-059), moments_type (mass, retreat ou wedding; só no ensaio com momentos, BR76) |
-| setlist_revisions | id, setlist_id, revision, state, created_by, moments_type (o do ensaio com momentos, como publicado) |
+| setlist_revisions | id, setlist_id, revision, state, created_by, moments_type (o do ensaio com momentos, como publicado; volta a nulo quando ele vira o evento, BR77) |
 | setlist_draft_items e setlist_revision_items | Cada ocorrência guarda a versão da música, posição, momento, event_key (tom de execução) capo (smallint obrigatório de 0 a 12, padrão 0) e notes (jsonb, lista de público e texto, padrão vazia; ADR-058) |
 | song_notes | user_id e song_id (chave primária composta), text (1 a 500), updated_at. Particular: só a própria conta lê (BR72, ADR-058) |
 | moment_templates | id, owner_id (conta), type (mass, retreat ou wedding), name (1 a 60), description (até 200), moments (text[], 1 a 40; no de missa, os códigos do rito), revision (≥ 1), created_at, updated_at. Particular: só a própria conta lê (BR73, ADR-059) |

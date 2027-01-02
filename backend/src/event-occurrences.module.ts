@@ -1,11 +1,11 @@
 import { Global, Module } from '@nestjs/common';
-import { OCCURRENCE_ROSTERS, OCCURRENCE_SETLISTS } from './events';
+import { OCCURRENCE_ROSTERS, OCCURRENCE_SETLISTS, REHEARSAL_SETLISTS } from './events';
 import { OccurrenceRosters, RostersModule } from './rosters';
-import { OccurrenceSetlists, SetlistsModule } from './setlists';
+import { OccurrenceSetlists, RehearsalSetlists, SetlistsModule } from './setlists';
 
 /**
- * Liga as portas das repetições aos módulos de repertórios (ADR-043) e da escala (ADR-054), que
- * importam o de eventos: sem ciclo entre eles.
+ * Liga as portas do módulo de eventos aos de repertórios (ADR-043, ADR-059) e da escala (ADR-054),
+ * que o importam: sem ciclo entre eles.
  */
 @Global()
 @Module({
@@ -13,7 +13,8 @@ import { OccurrenceSetlists, SetlistsModule } from './setlists';
   providers: [
     { provide: OCCURRENCE_SETLISTS, useExisting: OccurrenceSetlists },
     { provide: OCCURRENCE_ROSTERS, useExisting: OccurrenceRosters },
+    { provide: REHEARSAL_SETLISTS, useExisting: RehearsalSetlists },
   ],
-  exports: [OCCURRENCE_SETLISTS, OCCURRENCE_ROSTERS],
+  exports: [OCCURRENCE_SETLISTS, OCCURRENCE_ROSTERS, REHEARSAL_SETLISTS],
 })
 export class EventOccurrencesModule {}

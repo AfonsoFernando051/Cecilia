@@ -1,4 +1,5 @@
 import { parseKey } from '../key';
+import { withoutInvisible } from '../invisible-characters';
 import { markKind, parseChordLine, type Mark } from './chord-line';
 import { isNamedTabStaff } from '../riffs/tab-staff';
 import type { MusicalKey } from '../types';
@@ -238,7 +239,7 @@ class ChordProWriter {
  * Nunca lança exceção: o que não é acorde, rótulo nem tom é mantido como letra.
  */
 export function convertChordSheet(text: string): ChordSheetConversion {
-  const all = text.split(/\r?\n/).map(classify);
+  const all = withoutInvisible(text).split(/\r?\n/).map(classify);
   const { title, artist, body } = takeHeader(all);
   const lines = withoutTablature(body);
   const writer = new ChordProWriter();

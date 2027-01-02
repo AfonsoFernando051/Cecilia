@@ -21,7 +21,7 @@ const FICTITIOUS_DESCRIPTION = [
   '==========',
 ].join('\n');
 
-/** A mesma regra do servidor: quem modera ou administra, e sem repetir música (BR87). */
+/** A mesma regra do servidor: quem modera ou administra, e sem repetir música (BR89). */
 export function createSongImportsApi(ctx: MockContext, songs: SongsApi): SongImportsApi {
   const requireImporter = async () => {
     await ctx.simulate();

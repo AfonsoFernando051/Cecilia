@@ -17,7 +17,7 @@ export interface SongImportDependencies<Submission extends ImportedSong> {
 }
 
 /**
- * Importa uma música do lote (BR87): confere se ela já existe, envia e, se pedido, publica. É
+ * Importa uma música do lote (BR89): confere se ela já existe, envia e, se pedido, publica. É
  * tudo ou nada, para uma nova tentativa nunca duplicar. Quem administra sem moderar só aprova
  * por aqui, e só o que acabou de enviar.
  */

@@ -4,7 +4,7 @@ import { useCanImportSongs, useMessages, useSession } from '@missa/app-core';
 import type { ReactNode } from 'react';
 import { EmptyState, LoadingState } from '../../components/states';
 
-/** Apenas para UX: o servidor recusa quem não modera nem administra (BR87). */
+/** Apenas para UX: o servidor recusa quem não modera nem administra (BR89). */
 export function ImportersOnly({ children }: { readonly children: ReactNode }) {
   const t = useMessages();
   const { status } = useSession();

@@ -99,6 +99,8 @@ function parseDetail(value: unknown): MinistryDetail {
   };
 }
 
+const nothing = () => undefined;
+
 const segment = encodeURIComponent;
 const ministryPath = (ministryId: string) => `/ministries/${segment(ministryId)}`;
 
@@ -130,6 +132,8 @@ export function createHttpMinistriesApi(send: Send): MinistriesApi {
       const { path, request } = changeRequest(ministryId, change);
       return ask(path, parseDetail, request);
     },
+    leave: (ministryId) =>
+      ask(`${ministryPath(ministryId)}/leave`, nothing, { method: 'POST' }, 204),
     createInvitation: (ministryId, roleId) =>
       ask(
         `${ministryPath(ministryId)}/invitations`,

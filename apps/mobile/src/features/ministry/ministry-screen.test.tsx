@@ -95,4 +95,28 @@ describe('MinistryScreen', () => {
     expect(screen.queryByRole('button', { name: 'Gerar convite' })).toBeNull();
     expect(screen.getByText(/Somente a coordenação/)).toBeTruthy();
   });
+
+  it('lets a member without permissions leave after confirming (BR87)', async () => {
+    const { mock } = await open(users.bruno);
+    await ready();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair do ministério' }));
+    expect(screen.getByText(/perde o acesso aos eventos e repertórios/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+
+    expect(await screen.findByText(/Só você vê os eventos e repertórios/)).toBeTruthy();
+    const mine = await mock.client.ministries.listMine();
+    expect(mine.map(({ ministry }) => ministry.id)).not.toContain(ministries.parish);
+  });
+
+  it('tells the last administrator to pass the coordination on before leaving', async () => {
+    await open();
+    await ready();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair do ministério' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+
+    expect(await screen.findByText(/única pessoa que administra/)).toBeTruthy();
+    expect(screen.getByText('Bruno Lima')).toBeTruthy();
+  });
 });

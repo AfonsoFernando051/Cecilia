@@ -8,9 +8,11 @@ import {
   useNoteName,
 } from '@missa/app-core';
 import type { ModerationCase } from '@missa/api-client';
+import { parseChordPro } from '@missa/chords';
 import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
 import { useId, useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
+import { SheetProblems } from '../../components/sheet-problems';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
@@ -129,6 +131,7 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}
         </p>
       )}
+      <SheetProblems diagnostics={parseChordPro(version.chordPro).diagnostics} />
       <div className="panel p-4">
         <TransposedChordSheet
           source={version.chordPro}

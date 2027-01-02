@@ -67,7 +67,7 @@ function importFailureOf(error: unknown, t: Messages): string {
 }
 
 /**
- * Importação de músicas em lote, para quem modera ou administra (BR87): junta as cifras, deixa conferir cada
+ * Importação de músicas em lote, para quem modera ou administra (BR89): junta as cifras, deixa conferir cada
  * uma e envia todas em sequência. O servidor trata cada uma por inteiro: a falha de uma não
  * impede as outras, e enviar de novo só retoma o que faltou.
  */

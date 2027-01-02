@@ -148,6 +148,8 @@ export interface MinistriesApi {
   /** O espaço de quem toca sozinho (ADR-028): cria na primeira vez, depois devolve o mesmo. */
   openPersonalSpace(): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
+  /** A própria pessoa sai, sem depender de permissão (BR87). */
+  leave(ministryId: string): Promise<void>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;
   /** Mostra o convite sem entrar no ministério. */
@@ -199,6 +201,15 @@ export interface EventsApi {
   addDate(eventId: string, date: EventDateInput): Promise<MinistryEvent>;
   /** O título muda em todas as datas do evento; o resto, só nesta. */
   update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
+  /**
+   * Transforma o ensaio com momentos no evento que ele prepara; o servidor decide o tipo (BR77).
+   * O repertório, a publicação, a escala e os links continuam.
+   */
+  convertRehearsal(
+    eventId: string,
+    input: UpdateEventInput,
+    expectedVersion: number,
+  ): Promise<MinistryEvent>;
   /** Cancela só esta data. */
   cancel(eventId: string): Promise<MinistryEvent>;
   /** Encerra o evento de um dia que já começou; repetir não muda nada. */
@@ -351,7 +362,7 @@ export interface SongImportResult {
   readonly status: 'published' | 'pending';
 }
 
-/** Importação de músicas em lote, só para quem modera ou administra a plataforma (BR87). */
+/** Importação de músicas em lote, só para quem modera ou administra a plataforma (BR89). */
 export interface SongImportsApi {
   /**
    * Envia uma música e, se pedido, a publica: tudo ou nada. Recusa com `conflict` a que já existe

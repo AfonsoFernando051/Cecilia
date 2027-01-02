@@ -104,6 +104,10 @@ class InMemorySetlists implements SetlistRepository {
     return Promise.resolve(this.keys.has(idempotencyKey));
   }
 
+  dropPublishedMomentsType(): Promise<void> {
+    return Promise.reject(new Error('Only the conversion of a rehearsal uses it'));
+  }
+
   insertRevision(setlistId: string, revision: SetlistRevision, key: string): Promise<void> {
     this.asked.add(setlistId);
     this.revisions.push(revision);

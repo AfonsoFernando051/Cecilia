@@ -3,6 +3,7 @@ import {
   checkEventDates,
   checkEventFinish,
   checkEventPeriod,
+  checkRehearsalConversion,
   isEventEditable,
   isEventFinished,
   detachesFromRule,
@@ -26,6 +27,7 @@ import type {
   LocationRepository,
   MinistryAuthorization,
   NewEvent,
+  RehearsalSetlists,
 } from './ports';
 
 /** Validador forte do evento para `If-Match` (concorrência otimista). */
@@ -54,6 +56,7 @@ export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
   readonly rosters: EventRosters;
+  readonly setlists: RehearsalSetlists;
   readonly guests: Pick<EventGuestRepository, 'isGuest'>;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
@@ -173,11 +176,7 @@ export class Events {
     if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
     requirePeriod({ ...fields, type: event.type });
     return this.deps.transactions.run(async () => {
-      // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
-      const linked =
-        fields.location === event.location
-          ? { ...fields, locationId: null }
-          : await this.atLocation(event.ministryId, fields);
+      const linked = await this.relocated(event, fields);
       const renamed = fields.title !== event.title;
       if (renamed || Date.parse(fields.startsAt) !== Date.parse(event.startsAt)) {
         // Antes de gravar esta: duas edições de datas diferentes não ficam uma esperando a outra.
@@ -187,6 +186,7 @@ export class Events {
       }
       const updated = await this.deps.events.updateScheduled(eventId, event.version, {
         ...linked,
+        type: event.type,
         detachesFromRule: detachesFromRule(event, linked),
       });
       if (updated) {
@@ -199,6 +199,41 @@ export class Events {
       // na mesma transação, e a exceção também desfaz um local que acabou de ser criado.
       const current = await this.deps.events.find(eventId);
       throw current ? refusal(current) : new ApplicationError('not-found');
+    });
+  }
+
+  /**
+   * O ensaio passa a ser a missa, o retiro ou o casamento que ele prepara, com os campos dados
+   * (BR77). O tipo vem dos momentos do repertório, e não de quem pede.
+   */
+  convertRehearsal(
+    userId: string,
+    eventId: string,
+    ifMatch: string | undefined,
+    fields: EventFields,
+  ): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (ifMatch === undefined) {
+        throw new ApplicationError('precondition-required', 'precondition-required');
+      }
+      if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+      const dates = await this.deps.events.lockDates(seriesIdOf(event));
+      const refused = checkRehearsalConversion(event, dates.length, this.deps.clock.now());
+      if (refused) throw new ApplicationError('conflict', refused);
+      const type = await this.deps.setlists.convert(seriesIdOf(event));
+      requirePeriod({ ...fields, type });
+      const linked = await this.relocated(event, fields);
+      const converted = requireFound(
+        await this.deps.events.updateScheduled(eventId, event.version, {
+          ...linked,
+          type,
+          detachesFromRule: false,
+        }),
+      );
+      if (rosterAnswersExpire(event, converted, this.deps.clock.now()))
+        await this.deps.rosters.askAgain([eventId], userId);
+      return converted;
     });
   }
 
@@ -278,6 +313,13 @@ export class Events {
     const event = await this.get(userId, eventId, lock);
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
     return event;
+  }
+
+  /** Na edição: texto intocado mantém o vínculo e a grafia que o evento já mostra. */
+  private async relocated(event: MinistryEvent, fields: EventFields): Promise<Linked<EventFields>> {
+    return fields.location === event.location
+      ? { ...fields, locationId: null }
+      : this.atLocation(event.ministryId, fields);
   }
 
   /** Troca o texto digitado pelo local do ministério, com o nome que ele já tem. */

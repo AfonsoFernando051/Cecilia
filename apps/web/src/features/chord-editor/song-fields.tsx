@@ -1,7 +1,7 @@
 'use client';
 
 import { formatKey, listKeys, parseChordPro } from '@missa/chords';
-import { describeDiagnostic, useMessages, type SongDraft } from '@missa/app-core';
+import { useMessages, type SongDraft } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -10,6 +10,7 @@ import {
   SONG_THEMES,
 } from '@missa/domain';
 import type { ReactNode } from 'react';
+import { SheetProblems } from '../../components/sheet-problems';
 import { TagCheckboxes } from '../../components/tag-checkboxes';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
 import { VersionOfField } from '../../components/version-of-field';
@@ -83,13 +84,7 @@ export function SongFields({ isNew, draft, errors, onChange, beforeSheet }: Song
         onChange={(e) => onChange({ chordPro: e.currentTarget.value })}
         error={errors.chordPro}
       />
-      {diagnostics.length > 0 && (
-        <ul aria-label={t.editor.problems} className="notice notice-warning grid gap-1 text-sm">
-          {diagnostics.map((diagnostic, index) => (
-            <li key={index}>{describeDiagnostic(diagnostic, t)}</li>
-          ))}
-        </ul>
-      )}
+      <SheetProblems diagnostics={diagnostics} />
       <MelodyFields
         lowest={draft.melodyLowest ?? null}
         highest={draft.melodyHighest ?? null}

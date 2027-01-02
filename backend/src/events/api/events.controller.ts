@@ -43,7 +43,7 @@ const createEventSchema = z.strictObject({
     .max(EVENT_DATES_MAX - 1)
     .default([]),
 });
-/** O tipo não muda: ele define a estrutura do repertório. */
+/** Sem o tipo: ele define a estrutura do repertório e só muda ao transformar um ensaio (BR77). */
 const updateEventSchema = z.strictObject(eventFields);
 const transferSchema = z.strictObject({ ministryId: z.uuid() });
 const locationSearchSchema = z.strictObject({ search: z.string().max(200).default('') });
@@ -110,6 +110,19 @@ export class EventsController {
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
     return tagged(response, await this.events.update(user.id, eventId, ifMatch, input));
+  }
+
+  /** O ensaio vira o evento que ele prepara; o servidor decide o tipo (BR77). */
+  @Post('events/:eventId/conversion')
+  @HttpCode(200)
+  async convertRehearsal(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body({ schema: updateEventSchema }) input: z.infer<typeof updateEventSchema>,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(response, await this.events.convertRehearsal(user.id, eventId, ifMatch, input));
   }
 
   @Post('events/:eventId/transfer')

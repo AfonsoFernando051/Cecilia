@@ -16,6 +16,6 @@ export const officialProfiles: readonly OfficialProfile[] = [
   {
     brand: 'facebook',
     name: 'Facebook',
-    url: 'https://www.facebook.com/profile.php?id=61598331233967',
+    url: 'https://www.facebook.com/appceciliaofc',
   },
 ];

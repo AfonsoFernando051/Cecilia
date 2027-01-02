@@ -54,7 +54,8 @@ Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respos
 ## Compartilhe com a pessoa certa
 
 - **Convite para um evento** chama alguém de fora do ministério para tocar numa data. Toque no ícone de compartilhar no cartão do evento, no Início ou em Eventos, ou em **Compartilhar evento** nas reticências dele. Quem aceitar vê o evento e o repertório publicado e abre o modo músico, sem alterar nada. Na mesma janela você vê quem aceitou, tira alguém ou desativa os links. O convite vale até o evento ser finalizado.
-- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
+- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem saiu ou foi removido precisa de um link novo.
+- **Sair do ministério** não depende da coordenação: abra o ministério e toque em **Sair do ministério**, no fim da tela. Você perde o acesso aos eventos e sai das escalas. Se só você administra, passe antes a função a outra pessoa.
 - **Link do repertório** permite a qualquer pessoa que o tenha, mesmo sem conta, ver e tocar a última publicação com internet. Para criar um evento com ele ou guardá-lo numa playlist, a pessoa entra ou cria uma conta. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
 - **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
 
@@ -68,6 +69,7 @@ Um template é uma lista de momentos para começar o repertório de um retiro, d
 - **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
 
 - **No ensaio,** servem os templates de missa, retiro e casamento. O de missa usa os momentos do rito. Para voltar à lista única, toque em **Tirar a divisão em momentos**: as músicas ficam.
+- **Do ensaio ao evento,** use as reticências do ensaio já dividido e salvo. **Transformar em missa** muda o próprio ensaio, sem como desfazer. **Criar missa a partir deste ensaio** cria outro evento, com o repertório, e mantém o ensaio. O mesmo vale para retiro e casamento. O ensaio que se repete, tem várias datas ou já começou só permite criar.
 - **Para passar uma música a outro momento,** use **Mudar momento**, nas reticências dela.
 
 Mudar ou excluir o template depois não altera os eventos que já o usaram.
@@ -182,7 +184,7 @@ Se aparecer **Código de suporte** junto de uma mensagem de erro, informe esse c
 
 ## Conta e privacidade
 
-Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app. Na web, as três ações ficam em **Como você entra**, no Perfil.
+Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app. Trocar a senha desconecta a conta Google que você tinha vinculado no Perfil: conecte-a de novo depois de entrar. Na web, as três ações ficam em **Como você entra**, no Perfil.
 
 Pedir exclusão encerra todas as sessões e suspende os vínculos com ministérios. Entrar novamente antes do prazo de eliminação desfaz o pedido. Após o prazo, a eliminação inclui o espaço pessoal e as playlists. Para apenas desconectar o aparelho, use a saída da conta.
 

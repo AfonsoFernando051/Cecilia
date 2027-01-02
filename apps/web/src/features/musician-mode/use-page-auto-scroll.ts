@@ -8,10 +8,13 @@ import {
 } from '@missa/app-core';
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 
+export const atPageEnd = () =>
+  window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
+
 /** No modo músico da web a página inteira rola; os controles ficam presos embaixo. */
 const page: AutoScrollTarget = {
   scrollBy: (pixels) => window.scrollBy(0, pixels),
-  atEnd: () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1,
+  atEnd: atPageEnd,
 };
 
 /** Altura do cabeçalho preso no alto e um respiro: onde a primeira linha da cifra fica. */

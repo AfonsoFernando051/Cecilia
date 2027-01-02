@@ -3,7 +3,7 @@ import { ApplicationError } from '../../kernel/application/errors';
 import type { VideoDescriptions, VideoDescription } from './ports';
 
 /**
- * O texto que o canal escreveu no vídeo, para a importação tirar dele a cifra (BR87). Nada é
+ * O texto que o canal escreveu no vídeo, para a importação tirar dele a cifra (BR89). Nada é
  * guardado: a conversão e a conferência ficam no aparelho de quem importa.
  */
 export class VideoTexts {

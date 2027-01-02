@@ -9,7 +9,7 @@ import { ImportFinish } from './import-finish';
 import { ImportItemCard } from './import-item-card';
 import { ImportSources } from './import-sources';
 
-/** Importação de músicas em lote, só para quem modera ou administra (BR87, RF69). */
+/** Importação de músicas em lote, só para quem modera ou administra (BR89, RF70). */
 export function SongImportScreen() {
   const t = useMessages();
   const demo = useApiMode() === 'demo';

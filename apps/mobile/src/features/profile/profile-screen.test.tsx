@@ -339,7 +339,7 @@ describe('official profiles', () => {
   afterEach(() => jest.restoreAllMocks());
   it.each([
     ['Instagram', 'https://www.instagram.com/appceciliaofc/'],
-    ['Facebook', 'https://www.facebook.com/profile.php?id=61598331233967'],
+    ['Facebook', 'https://www.facebook.com/appceciliaofc'],
   ])('opens the official %s', async (name, url) => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderApp(<ProfileScreen />);

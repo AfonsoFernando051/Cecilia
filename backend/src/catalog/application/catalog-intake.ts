@@ -5,7 +5,7 @@ import type { Songs, SubmissionInput } from './songs';
 
 const SEARCHED_SONGS = 100;
 
-/** O que a importação em lote usa do catálogo (BR87): achar repetidas e enviar. */
+/** O que a importação em lote usa do catálogo (BR89): achar repetidas e enviar. */
 export class CatalogIntake {
   constructor(
     private readonly songs: SongRepository,

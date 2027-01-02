@@ -1,4 +1,5 @@
 import { formatChord, parseChord, transposeChord } from '../chord';
+import { withoutInvisible } from '../invisible-characters';
 import type { Spelling } from '../types';
 import type { Mark } from './chord-line';
 import { parseSectionLabel } from './section-label';
@@ -47,6 +48,6 @@ export function transposeSheetText(source: string, semitones: number, spelling: 
     if (marks) return line.slice(0, line.length - body.length) + align(body, marks, shift);
     return line.replace(/\[([^[\]]+)\]/g, (_, symbol: string) => '[' + shift(symbol) + ']');
   }
-  const text = source.replace(/[^\r\n]+/g, lineText);
+  const text = withoutInvisible(source).replace(/[^\r\n]+/g, lineText);
   return { text: semitones === 0 ? source : text, chordCount };
 }

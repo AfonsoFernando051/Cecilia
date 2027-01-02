@@ -141,7 +141,7 @@ export class HttpLinkSearch implements LinkSearch {
     };
   }
 
-  /** O texto de um vídeo, para a importação de músicas (BR87); `null` se privado ou inexistente. */
+  /** O texto de um vídeo, para a importação de músicas (BR89); `null` se privado ou inexistente. */
   async describe(videoId: string): Promise<VideoDescription | null> {
     const body = await this.youtubeGet('videos', { part: 'snippet', id: videoId });
     return youtubeDescriptions.parse(body ?? {}).items[0]?.snippet ?? null;

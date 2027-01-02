@@ -513,6 +513,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - O e-mail e o nome da conta não mudam, e o e-mail do Google pode ser outro. O vínculo é pelo `sub`.
 - A trava da conta é a mesma da eliminação, então nenhum vínculo nasce numa conta que está sendo apagada.
 - `GET /me/sign-in-methods` diz com o que a conta entra (`password`, `google`), para a tela oferecer só o que falta.
+- **Redefinir a senha desfaz o vínculo acrescentado à conta** (correção de 01/01/2027). Antes, quem soubesse a senha, ou tivesse cadastrado o e-mail alheio, vinculava o próprio Google e continuava entrando depois de o dono recuperar a conta. O Google com que a conta nasceu (`users.auth_issuer` e `auth_subject`) fica, porque prova quem é o dono. Quem tinha o vínculo legítimo o refaz no Perfil, e a tela da senha trocada diz isso. O vínculo confere a senha de novo na transação que o grava, e a entrada com Google confere o vínculo depois de travar a conta: nenhum dos dois passa no meio de uma redefinição.
 
 **O que continua igual.** Na entrada, um e-mail que já é de outra conta nunca é vinculado automaticamente: o e-mail de uma conta com senha não foi confirmado por quem a criou, e vincular por ele deixaria quem se cadastra primeiro com o e-mail alheio tomar a conta. A resposta segue 409 `email_in_use`, e a mensagem agora diz para entrar com a senha e vincular o Google no Perfil.
 
@@ -541,7 +542,7 @@ O esquema e o slug `missa-musica` e os pacotes `@missa/*` continuam os mesmos.
 - Um token interceptado pode ser reapresentado até vencer (cerca de 1 hora): sem nonce, como no ADR-012.
 - Não há como desvincular o Google. Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas.
 - O vínculo exige senha: contas só do Google não vinculam outra conta Google e não tinham tela para definir senha (a recuperação de senha resolvia). **A senha no Perfil foi resolvida no [ADR-038](#adr-038--senha-para-a-conta-criada-pelo-google-dem-054).**
-- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-042).
+- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-184).
 
 **Alternativas descartadas.**
 - Vincular sozinho pelo e-mail na entrada: abre a tomada de conta descrita acima.
@@ -1049,7 +1050,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 **Alternativas descartadas.** Playlist por ministério: mistura permissão com gosto pessoal. Armazenamento offline próprio para playlist: duplicaria os adaptadores e as regras de validade. Versão fixa por música na playlist: pede ação manual a cada versão nova, e a cópia offline já fixa a versão no que importa.
 
 ## ADR-038 — Senha para a conta criada pelo Google (DEM-054)
-**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-042.
+**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-184.
 
 **Fluxo.** No Perfil, na seção "Entrar com Google" do app ou, na web, em "Criar senha", dentro de "Como você entra" (DEM-069), a conta que só entra pelo Google encontra o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
 
@@ -1069,7 +1070,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 
 **Limitações e pendências.**
 - Nenhum e-mail avisa que uma senha foi criada, como também não avisa a troca pela recuperação.
-- Desvincular o Google continua pendente (DEM-042).
+- Desvincular o Google continua pendente (DEM-184).
 - Se a pessoa mudar o e-mail no Google, a conta continua com o e-mail do cadastro (ADR-012), e é com ele que se entra por senha.
 
 **Alternativas descartadas.**
@@ -1656,7 +1657,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 
 ## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
-**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as três primeiras, as únicas implementadas.
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as quatro primeiras, as únicas implementadas.
 
 **Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
 
@@ -1686,6 +1687,14 @@ Migração `1796702400000_draft-moments`. Sem biblioteca nova.
 
 OpenAPI 0.50.0. Sem biblioteca nova.
 
+**Do ensaio ao evento (DEM-165, 01/01/2027).** `POST /events/{id}/conversion`, com `If-Match`, recebe os campos editáveis. O tipo sai do rascunho, no servidor.
+- O caso de uso fica em `events`, que confere quem pode, trava o evento e as datas e muda o tipo. O repertório responde pela porta `RehearsalSetlists`, ligada na composição como as das repetições (ADR-043), na mesma transação: uma recusa desfaz tudo.
+- O tipo do evento passa a dizer os momentos. Por isso `moments_type` volta a nulo no rascunho e nas publicações do evento; número, músicas, autor e data de cada revisão não mudam. Deixá-lo na revisão faria a missa parecer ter mudança por publicar, e a cópia por link levaria um campo que a missa recusa.
+- "Criar a partir" não tem rota: usa a criação de evento e a cópia do repertório, que o domínio adapta ao tipo de destino (`setlistCopyFor`).
+- A cópia offline não guarda o tipo do evento: na reconexão, recebe o título novo.
+
+OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
+
 ## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).
 
@@ -1709,7 +1718,7 @@ OpenAPI 0.50.0. Sem biblioteca nova.
 
 OpenAPI 0.52.0. Migração `1796799600000_signup-notices`. Sem biblioteca nova. **Publicar o servidor antes dos clientes.**
 
-## ADR-061 — Importação de músicas em lote (BR87, RF69, DEM-182)
+## ADR-061 — Importação de músicas em lote (BR89, RF70, DEM-186)
 **Aceita** em 2027-01-01, a pedido do usuário: o trabalho de buscar, converter, enviar e aprovar cifras, feito por fora do app com automação do navegador, passa a ser uma seção do Cecília, para quem modera ou administra.
 
 **Onde roda.** A conversão é pura e fica no cliente, em `packages/chords`: `readVideoSheet` lê a descrição de um vídeo e `estimateKey` deduz o tom. O texto de uma descrição é alinhado a olho na fonte do YouTube, proporcional; por isso o acorde é posto pela largura desenhada, com uma tabela das larguras da Roboto, e não pela coluna. A tabela evita medir no navegador com uma fonte que a página do Cecília não tem. O lote fica em memória, em `app-core` (`useSongImport`).

@@ -16,8 +16,10 @@ import {
 import {
   EVENT_TYPES,
   followsLiturgicalCalendar,
+  hasLeftoverGloria,
   isRecurringEventType,
   type MinistryEvent,
+  type SetlistItem,
 } from '@missa/domain';
 import { useRef, useState } from 'react';
 import type { TextInputInstance, ViewInstance } from 'react-native';
@@ -35,6 +37,8 @@ import { RepeatFields } from './repeat-fields';
 interface EventFormProps {
   readonly target: EventTarget;
   readonly initial: EventFormValues;
+  /** As músicas que o evento já traz de um ensaio: avisa do Glória num dia sem ele (BR77). */
+  readonly items?: readonly SetlistItem[];
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly onSaved: (event: MinistryEvent) => void;
@@ -45,13 +49,10 @@ interface EventFormProps {
 export function EventForm(props: EventFormProps) {
   const t = useMessages();
   const TYPES = EVENT_TYPES.map((value) => ({ value, label: t.eventTypes[value] }));
-  const { target, initial, onSaved, onReload } = props;
+  const { target, initial, items = [], onSaved, onReload } = props;
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
-  const asksRosterAgain = useExpiringAnswers(
-    target.kind === 'existing' ? target.event : null,
-    values,
-  );
+  const asksRosterAgain = useExpiringAnswers(target.kind === 'new' ? null : target.event, values);
   const features = useFeatures();
   // Só a missa segue o dia litúrgico (BR32).
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
@@ -101,9 +102,13 @@ export function EventForm(props: EventFormProps) {
       ) : (
         <>
           <Strong>{t.events.typeIs(t.eventTypes[values.type])}</Strong>
-          <Muted>{t.events.typeFixed}</Muted>
-          <OtherDatesNotice event={target.event} />
-          {target.event.recurrenceId && <Muted>{t.events.recurrence.editOnlyThis}</Muted>}
+          {target.kind === 'existing' && (
+            <>
+              <Muted>{t.events.typeFixed}</Muted>
+              <OtherDatesNotice event={target.event} />
+              {target.event.recurrenceId && <Muted>{t.events.recurrence.editOnlyThis}</Muted>}
+            </>
+          )}
         </>
       )}
       <TextField
@@ -151,7 +156,7 @@ export function EventForm(props: EventFormProps) {
       {liturgical && (
         <>
           <Heading>{t.liturgy.day}</Heading>
-          <LiturgicalDays days={chosenDays(values)} />
+          <LiturgicalDays days={chosenDays(values)} items={items} />
         </>
       )}
       {asksRosterAgain && (
@@ -180,14 +185,26 @@ function OtherDatesNotice({ event }: { event: MinistryEvent }) {
   return repeats ? <Muted>{t.events.dates.titleForAll}</Muted> : null;
 }
 
-/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
-function LiturgicalDays({ days }: { days: readonly string[] }) {
-  const t = useMessages();
-  if (days.length === 0) return <Muted>{t.liturgy.enterDate}</Muted>;
-  return days.map((date) => <DayPreview key={date} date={date} named={days.length > 1} />);
+interface LiturgicalDaysProps {
+  readonly days: readonly string[];
+  readonly items: readonly SetlistItem[];
 }
 
-function DayPreview({ date, named }: { date: string; named: boolean }) {
+/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
+function LiturgicalDays({ days, items }: LiturgicalDaysProps) {
+  const t = useMessages();
+  if (days.length === 0) return <Muted>{t.liturgy.enterDate}</Muted>;
+  return days.map((date) => (
+    <DayPreview key={date} date={date} named={days.length > 1} items={items} />
+  ));
+}
+
+interface DayPreviewProps extends Pick<LiturgicalDaysProps, 'items'> {
+  readonly date: string;
+  readonly named: boolean;
+}
+
+function DayPreview({ date, named, items }: DayPreviewProps) {
   const t = useMessages();
   const day = useLiturgicalDay(date);
   return (
@@ -199,6 +216,9 @@ function DayPreview({ date, named }: { date: string; named: boolean }) {
         <ErrorState error={day.error} />
       ) : (
         <LiturgicalDaySummary day={day.data ?? null} />
+      )}
+      {hasLeftoverGloria(items, day.data ?? null) && (
+        <Strong accessibilityLiveRegion="polite">{t.events.conversion.gloriaStays}</Strong>
       )}
     </>
   );

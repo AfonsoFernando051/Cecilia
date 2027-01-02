@@ -10,7 +10,7 @@ const videoSchema = z.strictObject({ url: z.string().max(MEDIA_REFERENCE_MAX_LEN
 const importSchema = z.strictObject({ song: songSubmissionSchema, publish: z.boolean() });
 type ImportInput = z.infer<typeof importSchema>;
 
-/** Importação de músicas em lote, só para quem modera ou administra (BR87, ADR-061). */
+/** Importação de músicas em lote, só para quem modera ou administra (BR89, ADR-061). */
 @Controller('song-imports')
 @UseGuards(SongImportersOnly)
 export class SongImportController {

@@ -125,7 +125,7 @@ export const moderationItem = (t: Messages): NavItem => ({
   icon: ShieldCheck,
 });
 
-/** Importação em lote, de quem modera ou administra (BR87). */
+/** Importação em lote, de quem modera ou administra (BR89). */
 export const importSongsItem = (t: Messages): NavItem => ({
   href: '/import-songs',
   label: t.songImport.title,

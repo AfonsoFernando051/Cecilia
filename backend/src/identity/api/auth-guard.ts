@@ -96,7 +96,7 @@ export class AdminsOnly implements CanActivate {
   }
 }
 
-/** A importação de músicas é de quem modera ou administra (BR87). Recusa antes de ler a entrada. */
+/** A importação de músicas é de quem modera ou administra (BR89). Recusa antes de ler a entrada. */
 @Injectable()
 export class SongImportersOnly implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

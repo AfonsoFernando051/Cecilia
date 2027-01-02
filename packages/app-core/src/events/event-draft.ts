@@ -4,6 +4,7 @@ import {
   isRecurringEventType,
   type EventType,
   type MinistryEvent,
+  type MomentsType,
 } from '@missa/domain';
 import { localDateOf, localTimeOf } from './event-time';
 import { isIsoDate } from './numeric-date';
@@ -164,6 +165,18 @@ export const duplicateEventValues = (event: MinistryEvent): EventFormValues => (
   ...eventFormValuesOf(event),
   date: '',
   endDate: '',
+});
+
+/** O formulário do ensaio que se transforma: os dados dele, no tipo de destino (BR77). */
+export const conversionValues = (event: MinistryEvent, type: MomentsType): EventFormValues => ({
+  ...eventFormValuesOf(event),
+  type,
+});
+
+/** O formulário do evento criado a partir de um ensaio, que não muda (BR77). */
+export const preparedEventValues = (event: MinistryEvent, type: MomentsType): EventFormValues => ({
+  ...duplicateEventValues(event),
+  type,
 });
 
 /** Outra data, com os horários de uma que já existe, que costumam se repetir. */

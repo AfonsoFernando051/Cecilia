@@ -1,4 +1,4 @@
-/** Importação de músicas em lote: do texto colado e do vídeo até a Biblioteca (RF69, BR87). */
+/** Importação de músicas em lote: do texto colado e do vídeo até a Biblioteca (RF70, BR89). */
 import { expect, test } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';

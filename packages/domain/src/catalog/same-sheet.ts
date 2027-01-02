@@ -19,7 +19,7 @@ const creditKey = (names: readonly string[]) =>
 export const isSameTitle = (song: Pick<KnownSong, 'title'>, title: string): boolean =>
   titleKey(song.title) === titleKey(title);
 
-/** Mesmo título, mesmos artistas e mesmo tipo de versão: importar de novo duplicaria (BR87). */
+/** Mesmo título, mesmos artistas e mesmo tipo de versão: importar de novo duplicaria (BR89). */
 export const isSameSheet = (song: KnownSong, imported: ComparedSong): boolean =>
   isSameTitle(song, imported.title) &&
   creditKey(splitArtistCredit(song.artist)) === creditKey(imported.artists) &&

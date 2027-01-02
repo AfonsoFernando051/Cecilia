@@ -1,5 +1,6 @@
 import { convertChordSheet, type ChordSheetConversion } from './convert-chord-sheet';
 import { mergeProportionalChords } from './merge-proportional-chords';
+import { withoutInvisible } from '../invisible-characters';
 import { parseKey } from '../key';
 import { parseChordPro } from '../parser';
 import { parseSeparatedChordLine } from './separated-chord-line';
@@ -18,7 +19,6 @@ export interface VideoSheet extends ChordSheetConversion {
 const SHEET_MARKER = /letra\s*(?:e|\+|\/|&)\s*cifra/i;
 /** Régua, endereço ou hashtag: daqui em diante são avisos do canal. */
 const CHANNEL_NOTES = /^\s*={3,}|https?:\/\/|^\s*#\p{L}/u;
-const INVISIBLE = /[\u200b-\u200d\ufeff]/g;
 const KEY = /\btom\s*:?\s*([A-G][#b]?m?)(?![\p{L}\d])/iu;
 const CAPO = /\bcapo(?:traste)?\b\D{0,20}(\d{1,2})/i;
 /** Linhas do cabeçalho que não são título nem autor. */
@@ -30,8 +30,7 @@ const BETWEEN_PARENTHESES = /^\((.+)\)$/;
 const isBlank = (line: string | undefined) => !line?.trim();
 
 function readableLines(description: string): string[] {
-  return description
-    .replace(INVISIBLE, '')
+  return withoutInvisible(description)
     .replaceAll('\u00a0', ' ')
     .replaceAll('\t', '    ')
     .split(/\r?\n/)
