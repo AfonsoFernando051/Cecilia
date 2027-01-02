@@ -7,7 +7,8 @@ import { useApi, useClock } from '../platform/services';
 
 /**
  * Encerrar o evento de um dia que já começou: sem término fixo, ele fica em andamento até a
- * equipe finalizar (BR18). Quem pode finalizar é o mesmo que gerencia eventos; a tela confere.
+ * equipe finalizar ou, sem isso, até a virada do dia (BR18). Quem pode finalizar é o mesmo que
+ * gerencia eventos; a tela confere.
  */
 export function useFinishEvent(event: MinistryEvent) {
   const api = useApi();

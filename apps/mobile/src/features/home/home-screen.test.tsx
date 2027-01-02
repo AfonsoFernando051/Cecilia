@@ -78,7 +78,20 @@ describe('HomeScreen', () => {
   });
 
   it('features what is happening now, highlighted, and keeps the other events in progress', async () => {
-    await renderApp(<HomeScreen />, { clock: DURING_THE_MASS });
+    await renderApp(<HomeScreen />, {
+      clock: DURING_THE_MASS,
+      setup: (mock) =>
+        mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'rehearsal',
+          title: 'Ensaio da manhã',
+          startsAt: '2026-12-06T11:00:00.000Z',
+          endDate: null,
+          endTime: null,
+          timezone: 'America/Sao_Paulo',
+          location: 'Salão paroquial (fictício)',
+        }),
+    });
 
     const card = await featured();
     expect(within(card).getByRole('header', { name: 'Em andamento' })).toBeTruthy();
@@ -90,7 +103,9 @@ describe('HomeScreen', () => {
     expect(within(card).getByTestId('ribbon', hidden)).toBeTruthy();
     const others = screen.getByTestId('home-ongoing');
     expect(within(others).getByRole('header', { name: 'Também em andamento' })).toBeTruthy();
-    expect(within(others).getByLabelText(/^Ensaio geral,.*Em andamento$/)).toBeTruthy();
+    expect(within(others).getByLabelText(/^Ensaio da manhã,.*Em andamento$/)).toBeTruthy();
+    // O ensaio de 3 de dezembro ninguém finalizou: saiu na virada do dia (BR18).
+    expect(screen.queryByLabelText(/^Ensaio geral,/)).toBeNull();
     expect(screen.queryByText('Próximo evento')).toBeNull();
   });
 

@@ -221,5 +221,8 @@ O usuário pediu gêneros como rock, sertanejo e reggae na categoria Resenha/Fra
 ## Avisos de contas novas (30/12/2026)
 O usuário pediu que os administradores saibam, por e-mail e por notificação, quando alguém cria conta. Aprovou a proposta de Claude: notificação na hora, resumo diário por e-mail, só para administradores e com cada aviso podendo ser desligado (BR85, ADR-060). Escolhas de Claude ao implementar, ainda sem revisão do usuário: o resumo às 8h; o primeiro nome com a inicial do último; os dois avisos ligados desde o início; e o texto incluído no aviso de privacidade.
 
+## Encerrar na virada do dia o evento que ninguém finalizou (01/01/2027)
+Um ensaio de 28/12 ainda ocupava o destaque do Início em 01/01. O usuário aprovou a proposta de Claude: o evento de um dia que ninguém finalizou passa sozinho para os anteriores na virada do dia, e "Finalizar evento" continua para encerrar antes. Substitui, só nisso, a decisão de 12/12/2026 de deixá-lo em andamento até alguém finalizar. Escolha de Claude ao implementar, ainda sem revisão do usuário: ao menos quatro horas em andamento, para o evento que começa tarde, como a missa da noite de Natal, não sair do destaque no meio. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-035](../architecture/ARCHITECTURE.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

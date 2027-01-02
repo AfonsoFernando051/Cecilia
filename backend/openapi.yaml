@@ -4523,7 +4523,9 @@ components:
           format: date-time
           description: >-
             Quando a equipe finalizou o evento de um dia; `null` enquanto não. Sem horário de
-            término fixo, o evento fica em andamento até isso (BR18).
+            término fixo, o evento fica em andamento até isso ou, se ninguém finalizar, até a
+            virada do dia, no fuso dele, e ao menos por quatro horas; aí o campo segue `null`
+            (BR18).
         version:
           type: integer
           minimum: 1

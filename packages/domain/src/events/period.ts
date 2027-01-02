@@ -70,6 +70,21 @@ export function isEventFinished(event: Pick<MinistryEvent, 'startsAt' | 'finishe
   return !!event.finishedAt && Date.parse(event.finishedAt) >= Date.parse(event.startsAt);
 }
 
+/** O que começa tarde, como a missa da noite de Natal, não acaba à meia-noite. */
+const MIN_RUNNING_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * O evento de um dia que ninguém finalizou sai sozinho na virada do dia, no fuso dele, e nunca
+ * antes de quatro horas de duração (BR18).
+ */
+function isDayOver({ startsAt, timezone }: EventPeriod, now: Date): boolean {
+  const start = new Date(startsAt);
+  return (
+    localDay(now, timezone) > localDay(start, timezone) &&
+    now.getTime() >= start.getTime() + MIN_RUNNING_MS
+  );
+}
+
 export function eventPhase(
   event: EventPeriod & Pick<MinistryEvent, 'status' | 'finishedAt'>,
   now: Date,
@@ -77,7 +92,9 @@ export function eventPhase(
   const start = Date.parse(event.startsAt);
   if (now.getTime() < start) return 'upcoming';
   const running =
-    event.endDate === null ? !isEventFinished(event) : isBeforeEnd(now, event.endDate, event);
+    event.endDate === null
+      ? !isEventFinished(event) && !isDayOver(event, now)
+      : isBeforeEnd(now, event.endDate, event);
   if (!running) return 'past';
   if (event.status === 'scheduled') return 'in-progress';
   // Cancelado não está acontecendo; o retiro cancelado segue à vista até o fim do período.
