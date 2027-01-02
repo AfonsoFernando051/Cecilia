@@ -257,3 +257,23 @@ describe('Spotify', () => {
     expect(String((failure as Error).message)).not.toMatch(/secret/);
   });
 });
+
+describe('the description of a video', () => {
+  const snippet = { title: 'T & C', channelTitle: 'Canal', description: 'LETRA E CIFRA\nG' };
+
+  it('comes from the official API, by the id of the video', async () => {
+    const fetcher = vi.fn(async () => json({ items: [{ snippet }] }));
+
+    expect(await new HttpLinkSearch(settings, fetcher).describe('abcDEF12_-3')).toEqual(snippet);
+    const url = urlOf(fetcher);
+    expect(url.hostname + url.pathname).toBe('www.googleapis.com/youtube/v3/videos');
+    expect(url.searchParams.get('part')).toBe('snippet');
+    expect(url.searchParams.get('id')).toBe('abcDEF12_-3');
+    expect(url.toString()).not.toContain('yt-secret-key');
+  });
+
+  it('is null when the video is private or does not exist', async () => {
+    const fetcher = vi.fn(async () => json({ items: [] }));
+    expect(await new HttpLinkSearch(settings, fetcher).describe('abcDEF12_-3')).toBeNull();
+  });
+});

@@ -26,6 +26,7 @@ const URL_CHARACTERS = /^[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
 const HTTPS_URL = /^https:\/\/([a-z0-9.-]+)(\/[^?#]*)(?:\?([^#]*))?(?:#.*)?$/i;
 
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'];
+const VIDEO_ID_LENGTH = 11;
 const VIDEO_ID = /^[\w-]{11}$/;
 const SHORTENED_PATH = /^\/[\w-]{11}$/;
 const SHORTS_OR_LIVE_PATH = /^\/(?:shorts|live)\/[\w-]{11}$/;
@@ -58,6 +59,18 @@ export function parseMediaReference(input: string): MediaReference | null {
   if (!host || !path) return null;
   const provider = providerOf({ host: host.toLowerCase(), path, query });
   return provider ? { provider, url } : null;
+}
+
+/** O identificador de 11 caracteres do vídeo num link do YouTube; `null` em qualquer outro texto. */
+export function youtubeVideoId(input: string): string | null {
+  const reference = parseMediaReference(input);
+  if (reference?.provider !== 'youtube') return null;
+  const [, , path = '', query = ''] = HTTPS_URL.exec(reference.url) ?? [];
+  if (path !== '/watch') return path.slice(-VIDEO_ID_LENGTH);
+  const watched = query
+    .split('&')
+    .find((pair) => pair.startsWith('v=') && VIDEO_ID.test(pair.slice(2)));
+  return watched?.slice(2) ?? null;
 }
 
 export const NO_LINKS: SongLinks = { youtube: null, spotify: null };

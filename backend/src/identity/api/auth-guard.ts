@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { User } from '@missa/domain';
+import { canImportSongs, type User } from '@missa/domain';
 import {
   createParamDecorator,
   ForbiddenException,
@@ -92,6 +92,15 @@ export class ModeratorsOnly implements CanActivate {
 export class AdminsOnly implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     if (!authenticatedUserOf(context).isAdmin) throw new ForbiddenException();
+    return true;
+  }
+}
+
+/** A importação de músicas é de quem modera ou administra (BR89). Recusa antes de ler a entrada. */
+@Injectable()
+export class SongImportersOnly implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (!canImportSongs(authenticatedUserOf(context))) throw new ForbiddenException();
     return true;
   }
 }
