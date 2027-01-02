@@ -536,6 +536,93 @@ export const ptBR = {
     imported: (name: string) =>
       `Cifra importada de "${name}". Confira acordes e letra na prévia antes de enviar.`,
   },
+  /** Importação de músicas em lote, só para quem modera ou administra (BR87). */
+  songImport: {
+    title: 'Importar músicas',
+    description:
+      'Junte as cifras num lote, confira cada uma na prévia e publique todas de uma vez. Nada é enviado antes do botão final.',
+    restrictedTitle: 'Área restrita',
+    restrictedMessage: 'Só quem modera o catálogo ou administra a plataforma importa músicas.',
+    sources: 'Adicionar ao lote',
+    links: 'Links de vídeos do YouTube',
+    linksHint: (limit: number) =>
+      `Um por linha, até ${limit}. A cifra vem da descrição do vídeo, e o link já entra na música.`,
+    readLinks: 'Ler vídeos',
+    readingLinks: (done: number, total: number) => `Lendo vídeo ${done + 1} de ${total}…`,
+    tooManyLinks: (limit: number) => `São no máximo ${limit} links por vez.`,
+    paste: 'Colar cifra',
+    pasteHint:
+      'Copie a cifra no site, com os acordes na linha de cima da letra, e cole aqui. Também aceita ChordPro. Uma música por vez.',
+    pasteOrigin: 'De onde veio o texto',
+    pasteOrigins: {
+      sheet: 'Site de cifras ou editor de texto',
+      video: 'Descrição de um vídeo do YouTube',
+    },
+    addPaste: 'Adicionar cifra colada',
+    emptyPaste: 'Cole uma cifra com letra e acordes.',
+    file: 'Arquivo',
+    /** Por que um link não virou música. */
+    linkFailures: {
+      invalid: 'não é o link de um vídeo do YouTube.',
+      noSheet: 'a descrição não tem letra com acordes.',
+      notFound: 'o vídeo é privado ou não existe.',
+      unavailable:
+        'a leitura do YouTube não está configurada neste servidor. Cole a descrição em "Colar cifra".',
+      busy: 'o YouTube não respondeu ou a cota do dia acabou. Tente mais tarde.',
+      repeated: 'já está neste lote.',
+    },
+    linkFailure: (link: string, reason: string) => `${link}: ${reason}`,
+    failedLinks: 'Links que não entraram no lote',
+    batch: 'Músicas do lote',
+    empty: 'O lote está vazio. Adicione a primeira música acima.',
+    untitled: 'Música sem título',
+    remove: 'Remover do lote',
+    removeNamed: (title: string) => `Remover do lote: ${title}`,
+    edit: 'Conferir e editar os campos',
+    sheetPreview: (title: string) => `Prévia: ${title}`,
+    notes: 'Confira nesta música',
+    keyDeduced: (key: string) => `O tom ${key} foi deduzido dos acordes: a fonte não o informa.`,
+    keyUncertain: (key: string) =>
+      `O tom ${key} é um palpite: outro serve quase tão bem. Confira antes de publicar.`,
+    outsideChords: (chords: string) =>
+      `Acordes fora da escala do tom: ${chords}. Podem ser de passagem ou erro da fonte.`,
+    capo: (fret: number) =>
+      `A fonte pede capotraste na casa ${fret}: os acordes ficaram como estão lá. Confira o tom.`,
+    noChords: 'Nenhum acorde reconhecido: o texto entrou como letra. Escolha o tom.',
+    channelOnly: 'A descrição não diz o compositor: só o canal entrou como artista.',
+    onlyFirst: (count: number) => `O texto tem ${count} músicas; entrou só a primeira.`,
+    noGenre: 'Sem gênero, ela não aparece no filtro "Gênero" da Biblioteca.',
+    useGenres: (genres: string) => `Usar o gênero das outras músicas do artista: ${genres}`,
+    sameTitle:
+      'A Biblioteca já tem música com este título. Se for a mesma, marque esta como versão dela em "Esta música é".',
+    sameTitleList: 'Músicas com o mesmo título',
+    statuses: {
+      ready: 'A conferir',
+      sending: 'Enviando',
+      queued: 'Na fila da moderação',
+      published: 'Publicada',
+      failed: 'Não concluída',
+    },
+    seeSong: 'Abrir a música',
+    fixFields: 'Corrija os campos marcados nesta música.',
+    duplicatePublished:
+      'Já existe na Biblioteca com o mesmo título, artista e tipo de versão. Não foi enviada.',
+    duplicateQueued: 'Já está na fila da moderação com o mesmo título e artista. Não foi enviada.',
+    finish: 'Concluir a importação',
+    declaration:
+      'Declaro que tenho autorização para compartilhar as letras e cifras de todas as músicas deste lote.',
+    publishNow: 'Publicar já',
+    publishNowHint:
+      'Aprova só o que este lote enviar, depois da sua conferência. Desmarcado, tudo fica na fila da moderação.',
+    submitPublish: (count: number) =>
+      count === 1 ? 'Publicar 1 música' : `Publicar ${count} músicas`,
+    submitQueue: (count: number) =>
+      count === 1 ? 'Enviar 1 música para a fila' : `Enviar ${count} músicas para a fila`,
+    progress: (done: number, total: number) => `Enviando ${done + 1} de ${total}…`,
+    summary: (published: number, queued: number, failed: number) =>
+      [`Publicadas: ${published}`, `na fila: ${queued}`, `não concluídas: ${failed}`].join(' · '),
+    clearDone: 'Tirar do lote as concluídas',
+  },
   downloads: {
     understood: 'Entendi',
     noticesRegion: 'Avisos sobre cópias offline',

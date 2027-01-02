@@ -333,6 +333,38 @@ export interface SongsApi {
   report(songId: string, reason: string): Promise<void>;
 }
 
+/** O que um canal do YouTube escreveu sobre um vídeo, em texto simples. */
+export interface VideoText {
+  readonly title: string;
+  readonly channelTitle: string;
+  readonly description: string;
+}
+
+export interface SongImportRequest {
+  readonly song: SongSubmission;
+  /** Publica já; sem isso, a música espera a moderação. */
+  readonly publish: boolean;
+}
+
+export interface SongImportResult {
+  readonly songId: string;
+  readonly status: 'published' | 'pending';
+}
+
+/** Importação de músicas em lote, só para quem modera ou administra a plataforma (BR87). */
+export interface SongImportsApi {
+  /**
+   * Envia uma música e, se pedido, a publica: tudo ou nada. Recusa com `conflict` a que já existe
+   * (`song-already-published`) ou já espera a moderação (`song-already-queued`).
+   */
+  import(request: SongImportRequest): Promise<SongImportResult>;
+  /**
+   * O texto de um vídeo do YouTube, para tirar dele a cifra. Recusa com `video-import-unavailable`
+   * quando o servidor não tem chave, e com `video-not-found` quando o vídeo é privado ou não existe.
+   */
+  videoText(url: string): Promise<VideoText>;
+}
+
 export interface ModerationSubmission {
   readonly kind: 'new-song' | 'new-version';
   readonly song: CatalogSong;
@@ -879,6 +911,7 @@ export interface ApiClient {
   readonly guests: EventGuestsApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
+  readonly songImports: SongImportsApi;
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;

@@ -20,6 +20,7 @@ import type {
   SongListing,
   OtherVersion,
   SongsApi,
+  SongSubmission,
 } from '../ports';
 import { requester, type Send } from './http';
 import {
@@ -181,6 +182,33 @@ function parseArtistPage(value: unknown): Page<ArtistSummary> {
   };
 }
 
+/** O envio como a API o aceita: ela recusa campos desconhecidos. */
+export const submissionBody = ({
+  title,
+  artists,
+  chordPro,
+  originalKey,
+  melody,
+  moments,
+  seasons = [],
+  themes = [],
+  genres = [],
+  links = NO_LINKS,
+  versionOf,
+}: SongSubmission) => ({
+  title,
+  artists,
+  chordPro,
+  originalKey,
+  ...(melody ? { melody } : {}),
+  moments,
+  seasons,
+  themes,
+  genres,
+  links,
+  ...(versionOf ? { versionOf: { songId: versionOf.songId, kind: versionOf.kind } } : {}),
+});
+
 const segment = encodeURIComponent;
 const songPath = (songId: string) => `/songs/${segment(songId)}`;
 
@@ -202,40 +230,8 @@ export function createHttpSongsApi(send: Send): SongsApi {
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
-    submit: ({
-      title,
-      artists,
-      chordPro,
-      originalKey,
-      melody,
-      moments,
-      seasons = [],
-      themes = [],
-      genres = [],
-      links = NO_LINKS,
-      versionOf,
-    }) =>
-      ask(
-        '/songs/submissions',
-        parseSong,
-        {
-          method: 'POST',
-          body: {
-            title,
-            artists,
-            chordPro,
-            originalKey,
-            ...(melody ? { melody } : {}),
-            moments,
-            seasons,
-            themes,
-            genres,
-            links,
-            ...(versionOf ? { versionOf: { songId: versionOf.songId, kind: versionOf.kind } } : {}),
-          },
-        },
-        201,
-      ),
+    submit: (song) =>
+      ask('/songs/submissions', parseSong, { method: 'POST', body: submissionBody(song) }, 201),
     proposeVersion: (songId, { chordPro, originalKey, melody, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,

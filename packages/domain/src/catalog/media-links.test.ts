@@ -5,6 +5,7 @@ import {
   MEDIA_REFERENCE_MAX_LENGTH,
   NO_LINKS,
   parseMediaReference,
+  youtubeVideoId,
 } from './media-links';
 
 /** Identificadores fictícios no formato de cada serviço. */
@@ -115,4 +116,22 @@ describe('availableLinks', () => {
       { provider: 'spotify', url: SPOTIFY },
     ]);
   });
+});
+
+describe('youtubeVideoId', () => {
+  it.each([
+    'https://www.youtube.com/watch?v=abcDEF12_-3',
+    'https://www.youtube.com/watch?list=PL1&v=abcDEF12_-3&t=10',
+    'https://youtu.be/abcDEF12_-3?si=x',
+    'https://youtube.com/shorts/abcDEF12_-3',
+  ])('finds the video in %s', (url) => {
+    expect(youtubeVideoId(url)).toBe('abcDEF12_-3');
+  });
+
+  it.each(['https://www.youtube.com/@canal', 'https://example.com/watch?v=abcDEF12_-3', ''])(
+    'finds none in "%s"',
+    (url) => {
+      expect(youtubeVideoId(url)).toBeNull();
+    },
+  );
 });

@@ -140,6 +140,12 @@ Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, t�
 
 Em **Esta música é**, deixe **Principal** ou escolha **Versão de outra música** se ela já está na Biblioteca por outro artista, ou se a sua cifra é simplificada ou só o riff. Busque a música principal, escolha-a e diga o que a versão traz. Depois de aprovada, ela aparece na busca com um selo e no campo **Versões** da página de cada uma, onde também há **Só a letra**.
 
+### Importar várias músicas de uma vez
+
+Para quem modera o catálogo ou administra a plataforma, na web. Em **Importar músicas**, junte as cifras num lote: cole links de vídeos do YouTube que têm a cifra na descrição, cole uma cifra copiada de um site ou escolha um arquivo. Confira cada música na prévia e nos avisos, sobretudo o tom, quando ele foi deduzido dos acordes. Marque a declaração e escolha **Publicar**. Com **Publicar já** desmarcado, as músicas ficam na fila da moderação. O lote some ao recarregar a página.
+
+### Depois do envio
+
 A submissão aguarda moderação. Quem enviou ou quem modera pode abrir a música e escolher **Propor correção**, para corrigir a cifra daquela música. Para acrescentar a de outro artista, uma simplificada ou um riff, use **Contribuir com cifra**. O título fica fixo. Em **Artista ou autor**, corrija o nome ou escolha uma sugestão. Use **Adicionar artista** ou remova campos extras para ajustar os créditos. Deixe de um a cinco nomes na ordem desejada, com até 200 caracteres no crédito completo. Confira a cifra, os links e as marcações e envie para moderação.
 
 A moderação vê **Artistas propostos** quando há mudança. Até a aprovação, a Biblioteca mantém o crédito antigo. Uma recusa também o preserva. A aprovação atualiza a busca e os vínculos dessa música com os artistas, sem renomeá-los nas outras músicas. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.

@@ -64,6 +64,13 @@ export interface LinkSearch {
   videoInfo(videoId: string): Promise<VideoInfo>;
 }
 
+/** O que o canal escreveu sobre o vídeo, em texto simples. */
+export interface VideoDescription {
+  readonly title: string;
+  readonly channelTitle: string;
+  readonly description: string;
+}
+
 /** Grava o link só se o campo ainda estiver vazio. `false`: alguém já o tinha preenchido. */
 export interface SongLinkFiller {
   fill(actorId: string, songId: string, provider: LinkProvider, url: string): Promise<boolean>;
