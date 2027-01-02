@@ -2,7 +2,7 @@ import { formatChord, parseChord, transposeChord } from '../chord';
 import { withoutInvisible } from '../invisible-characters';
 import type { Spelling } from '../types';
 import type { Mark } from './chord-line';
-import { parseSectionLabel } from './section-label';
+import { isSheetInfo, parseSectionLabel } from './section-label';
 import { parseSeparatedChordLine } from './separated-chord-line';
 
 /** Mantém as colunas da cifra sempre que houver espaço entre as marcas; as coladas seguem coladas. */
@@ -36,12 +36,7 @@ export function transposeSheetText(source: string, semitones: number, spelling: 
       if (chord)
         return key[1] + formatChord(transposeChord(chord, semitones), spelling) + (key[3] ?? '');
     }
-    if (
-      /^\s*(?:#|\{|(?:tom|t[ií]tulo|artista|autor|compositor)\s*:|capo(?:traste)?\s*:|afina[cç][aã]o\s*:)/i.test(
-        line,
-      )
-    )
-      return line;
+    if (/^\s*[#{]/.test(line) || isSheetInfo(line)) return line;
     const label = parseSectionLabel(line, (text) => parseSeparatedChordLine(text) !== null);
     const body = label?.rest ?? line;
     const marks = parseSeparatedChordLine(body);

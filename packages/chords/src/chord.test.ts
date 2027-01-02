@@ -18,13 +18,23 @@ describe('parseChord', () => {
     ['Bbmaj7', { root: 10, suffix: 'maj7', bass: null }],
     ['Ebm(maj7)/Bb', { root: 3, suffix: 'm(maj7)', bass: 10 }],
     ['C7(#11)', { root: 0, suffix: '7(#11)', bass: null }],
+    ['C7(9/#11)', { root: 0, suffix: '7(9/#11)', bass: null }],
+    ['E7(4/b9)', { root: 4, suffix: '7(4/b9)', bass: null }],
+    ['G7(5+/9+)', { root: 7, suffix: '7(5+/9+)', bass: null }],
+    ['G7(5/+9+)', { root: 7, suffix: '7(5/+9+)', bass: null }],
+    ['D9/sus4', { root: 2, suffix: '9/sus4', bass: null }],
+    ['Am(#5/add9)', { root: 9, suffix: 'm(#5/add9)', bass: null }],
+    ['C7(9/#11)/Bb', { root: 0, suffix: '7(9/#11)', bass: 10 }],
   ])('parses %s', (symbol, expected) => {
     expect(parseChord(symbol)).toEqual(expected);
   });
 
-  it.each(['', 'H7', 'Cuidado', 'c', 'C/X', 'N.C.', 'C/'])('rejects %j', (symbol) => {
-    expect(parseChord(symbol)).toBeNull();
-  });
+  it.each(['', 'H7', 'Cuidado', 'c', 'C/X', 'N.C.', 'C/', 'C/b', 'C7/#'])(
+    'rejects %j',
+    (symbol) => {
+      expect(parseChord(symbol)).toBeNull();
+    },
+  );
 });
 
 describe('formatChord', () => {
