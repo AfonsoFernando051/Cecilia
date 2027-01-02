@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { fridayMasses } from '../../test/friday-masses';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
+import { acceptYouthMass } from '../../test/youth-mass-guest';
 import { CalendarScreen } from './calendar-screen';
 
 describe('CalendarScreen', () => {
@@ -116,5 +117,16 @@ describe('CalendarScreen', () => {
       screen.getByLabelText('Missa de sexta, 17:00, Igreja matriz (fictícia), Prevista'),
     ).toBeTruthy();
     expect(screen.getByText('Nenhum evento nesta data.')).toBeTruthy();
+  });
+
+  it('shows the events the person plays as a guest, saying who invited (BR62)', async () => {
+    await renderApp(<CalendarScreen />, { userId: MOCK_IDS.users.bruno, setup: acceptYouthMass });
+    await screen.findByText('Novembro de 2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+
+    await fireEvent.press(await screen.findByLabelText(/^12 de dezembro.*1 evento/));
+
+    expect(await screen.findByLabelText(/^Missa jovem,/)).toBeTruthy();
+    expect(screen.getByText(/^A convite de/)).toBeTruthy();
   });
 });

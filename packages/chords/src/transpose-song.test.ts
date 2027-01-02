@@ -79,4 +79,14 @@ describe('transposeSong', () => {
     expect(song.diagnostics).toEqual(original.diagnostics);
     expect(song.sections[0]?.lines[0]).toEqual({ kind: 'comment', text: 'Intro' });
   });
+
+  it('leaves no chord in the old key when the text came with invisible characters', () => {
+    const song = transposeSong(parseChordPro('E  G#m\u200B\nLuz da manhã\n[A]canta'), {
+      from: key('E'),
+      to: key('F'),
+    });
+
+    expect(chordTexts(song)).toEqual(['F', 'Am', 'Bb']);
+    expect(lyrics(song).join('')).toBe('Luz da manhãcanta');
+  });
 });

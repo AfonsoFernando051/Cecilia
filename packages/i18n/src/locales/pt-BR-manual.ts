@@ -289,7 +289,7 @@ export const ptBRManual: {
         {
           title: 'Tocar o repertório',
           steps: [
-            'Use “Próxima” e “Anterior” para trocar de música.',
+            'Use “Próxima” e “Anterior” para trocar de música. No navegador, um pedal que envie PageDown avança a cifra e, no fim dela, passa à próxima.',
             'Toque em “Rolar” para a cifra andar sozinha e em “Pausar” para parar.',
             'Se precisar, mude o tom; no navegador, pelo botão “Tom”. Só a sua tela muda. Use “Voltar ao tom do evento” para desfazer.',
           ],
@@ -357,7 +357,7 @@ export const ptBRManual: {
         {
           title: 'Preparar o aparelho',
           steps: [
-            'Com internet, abra o evento ou Downloads e toque em “Baixar repertório”. Na playlist, toque em “Baixar playlist”.',
+            'Com internet, abra o evento ou Downloads e toque em “Baixar repertório”. Os eventos em que você toca como convidado também estão em Downloads. Na playlist, toque em “Baixar playlist”.',
             'Ative o modo avião, feche o Cecília e abra de novo.',
             'Abra a cópia e passe por duas ou três músicas. Se abriu, está pronto.',
           ],

@@ -14,13 +14,13 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
+import { SheetProblems } from '../../components/sheet-problems';
 import { TagCheckboxes } from '../../components/tag-checkboxes';
 import { VersionOfField } from '../../components/version-of-field';
 import { ErrorState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
 import {
-  describeDiagnostic,
   useSongSubmission,
   useImportUndo,
   type SongDraft,
@@ -147,13 +147,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           onChange={(e) => update({ chordPro: e.currentTarget.value })}
           error={errors.chordPro}
         />
-        {diagnostics.length > 0 && (
-          <ul aria-label={t.editor.problems} className="notice notice-warning grid gap-1 text-sm">
-            {diagnostics.map((diagnostic, index) => (
-              <li key={index}>{describeDiagnostic(diagnostic, t)}</li>
-            ))}
-          </ul>
-        )}
+        <SheetProblems diagnostics={diagnostics} />
         <MelodyFields
           lowest={draft.melodyLowest ?? null}
           highest={draft.melodyHighest ?? null}

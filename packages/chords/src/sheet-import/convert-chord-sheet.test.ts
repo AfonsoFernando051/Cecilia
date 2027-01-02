@@ -18,6 +18,17 @@ describe('convertChordSheet', () => {
     expect(result.chordPro).toBe('[G]Luz que brilha [D]no caminho');
   });
 
+  it('reads the chords of a text pasted from the web, with invisible characters', () => {
+    const result = convertChordSheet(
+      sheet(
+        'G              D\u200B', //
+        'Luz\u200B que brilha no caminho',
+      ),
+    );
+
+    expect(result.chordPro).toBe('[G]Luz que brilha [D]no caminho');
+  });
+
   it('keeps a chord placed over the middle of a word on that syllable', () => {
     const result = convertChordSheet(
       sheet(

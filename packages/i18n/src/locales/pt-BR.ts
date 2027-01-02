@@ -461,6 +461,8 @@ export const ptBR = {
     diagnostics: {
       'unclosed-chord': 'colchete de acorde aberto sem fechamento',
       'unrecognized-chord': 'acorde não reconhecido; ele será mostrado como anotação',
+      'ambiguous-major':
+        'acorde com “M” maiúsculo é lido como maior; se for menor, escreva com “m” minúsculo',
       'malformed-directive': 'diretiva sem fechamento de chave',
       'unknown-directive': 'diretiva desconhecida, ignorada',
       'invalid-key': 'tom inválido em {key}',

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { fridayMasses } from '../../test/friday-masses';
 import { renderApp } from '../../test/render-app';
+import { acceptYouthMass } from '../../test/youth-mass-guest';
 import { CalendarScreen } from './calendar-screen';
 
 async function openDecember() {
@@ -119,5 +120,21 @@ describe('CalendarScreen', () => {
     expect(foreseen.getByText('Prevista')).toBeTruthy();
     expect(foreseen.queryByRole('link')).toBeNull();
     expect(screen.getByText('Nenhum evento nesta data.')).toBeTruthy();
+  });
+
+  it('shows the events the person plays as a guest, saying who invited (BR62)', async () => {
+    await renderApp(<CalendarScreen />, { userId: MOCK_IDS.users.bruno, setup: acceptYouthMass });
+    const user = await openDecember();
+
+    await user.click(await screen.findByRole('button', { name: /^12 de dezembro.*1 evento/ }));
+
+    const guest = await screen.findByRole('link', { name: /Missa jovem/ });
+    expect(guest.textContent).toContain('A convite de');
+    expect(screen.queryByText('Nenhum evento nesta data.')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^6 de dezembro/ }));
+    expect((await screen.findByRole('link', { name: /Missa das 10h/ })).textContent).not.toContain(
+      'A convite de',
+    );
   });
 });

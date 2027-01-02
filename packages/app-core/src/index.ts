@@ -93,7 +93,11 @@ export { useVersionProposal, type VersionProposalAccess } from './catalog/use-ve
 export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
-export { usePublishedSetlists } from './downloads/use-published-setlists';
+export {
+  useGuestSetlists,
+  usePublishedSetlists,
+  type PublishedSetlist,
+} from './downloads/use-published-setlists';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { useErrorDescription } from './errors/use-error-description';
 export { useEventDateParts, useFormatEventDate } from './events/use-format-event-date';
@@ -235,6 +239,7 @@ export {
   eventInvitationLink,
 } from './event-guests/event-invitation-link';
 export { useCanInviteTo, useEventSharing } from './event-guests/use-event-sharing';
+export { useEventsToPlay } from './event-guests/use-events-to-play';
 export { useGuestEvents, useLeaveEvent } from './event-guests/use-guest-events';
 export { useEventInvitation } from './event-guests/use-event-invitation';
 export { useApplySharedSetlist } from './shared-setlists/use-apply-shared-setlist';
