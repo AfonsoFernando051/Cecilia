@@ -130,6 +130,8 @@ export {
 } from './auth/access-forms';
 export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
+  conversionValues,
+  preparedEventValues,
   changeEventDate,
   chosenDays,
   EVENT_TIMEZONES,
@@ -174,6 +176,11 @@ export {
   type RecurrenceChangeValues,
 } from './events/use-recurrence-change';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
+export { preparedEventType } from './events/prepared-event';
+export {
+  useRehearsalConversion,
+  type RehearsalConversion,
+} from './events/use-rehearsal-conversion';
 export { useAddEventDate } from './events/use-add-event-date';
 export { useEventDates } from './events/use-event-dates';
 export { useFinishEvent } from './events/use-finish-event';

@@ -58,7 +58,7 @@ export function SetlistReuse({ ministryId, setlistId, eventType, editor }: Props
                   label={label}
                   variant="outline"
                   disabled={editor.pending}
-                  onPress={() => void editor.reuseFrom(id)}
+                  onPress={() => void editor.reuseFrom(id, eventType)}
                 />
               ))}
           </View>

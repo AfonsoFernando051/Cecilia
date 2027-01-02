@@ -6,6 +6,7 @@ import {
   draftMoments,
   hasUnpublishedChanges,
   playlistToSetlistItems,
+  setlistCopyFor,
   setlistDraftReducer,
   tidyMoments,
   type MomentTemplate,
@@ -91,15 +92,20 @@ export function useSetlistEditor(eventId: string) {
     isDirty: local !== null,
     publicationOutdated,
     canReuse,
-    /** `allowEmpty`: um original sem músicas não é erro, só não há o que copiar. */
-    reuseFrom: (sourceId: string, { allowEmpty = false }: { allowEmpty?: boolean } = {}) =>
+    /**
+     * Copia o repertório de outro evento para este, de `eventType`: do mesmo tipo (RF29) ou do
+     * ensaio que o prepara (BR77). `allowEmpty`: um original sem músicas não é erro, só não há o que
+     * copiar.
+     */
+    reuseFrom: (
+      sourceId: string,
+      eventType: EventType,
+      { allowEmpty = false }: { allowEmpty?: boolean } = {},
+    ) =>
       run(async () => {
         if (!server || !canReuse || pending || sourceId === eventId) return null;
         const source = await api.setlists.get(sourceId);
-        // A publicação não tem momentos vazios; o rascunho leva os dele.
-        const { items, moments, momentsType }: SetlistDraft = source.published
-          ? { items: source.published.items, momentsType: source.published.momentsType }
-          : source.draft;
+        const { items, moments, momentsType } = setlistCopyFor(eventType, source);
         if (items.length === 0 && !moments?.length) {
           if (allowEmpty) return null;
           throw new ApiError('validation', 'empty-source-setlist');

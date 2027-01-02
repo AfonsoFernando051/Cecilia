@@ -1657,7 +1657,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 
 ## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
-**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as três primeiras, as únicas implementadas.
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as quatro primeiras, as únicas implementadas.
 
 **Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
 
@@ -1686,6 +1686,14 @@ Migração `1796702400000_draft-moments`. Sem biblioteca nova.
 - `HAS_CONTENT`, que decide se uma ocorrência que sai da repetição é apagada (BR43), passa a contar os momentos sem música.
 
 OpenAPI 0.50.0. Sem biblioteca nova.
+
+**Do ensaio ao evento (DEM-165, 01/01/2027).** `POST /events/{id}/conversion`, com `If-Match`, recebe os campos editáveis. O tipo sai do rascunho, no servidor.
+- O caso de uso fica em `events`, que confere quem pode, trava o evento e as datas e muda o tipo. O repertório responde pela porta `RehearsalSetlists`, ligada na composição como as das repetições (ADR-043), na mesma transação: uma recusa desfaz tudo.
+- O tipo do evento passa a dizer os momentos. Por isso `moments_type` volta a nulo no rascunho e nas publicações do evento; número, músicas, autor e data de cada revisão não mudam. Deixá-lo na revisão faria a missa parecer ter mudança por publicar, e a cópia por link levaria um campo que a missa recusa.
+- "Criar a partir" não tem rota: usa a criação de evento e a cópia do repertório, que o domínio adapta ao tipo de destino (`setlistCopyFor`).
+- A cópia offline não guarda o tipo do evento: na reconexão, recebe o título novo.
+
+OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
 
 ## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).

@@ -25,6 +25,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'events/[id]/edit' },
   // "Mudar a repetição" a partir de uma ocorrência (BR43).
   { name: 'events/[id]/recurrence' },
+  // Transformar o ensaio no evento que ele prepara (BR77).
+  { name: 'events/[id]/conversion', area: 'setlists' },
   { name: 'songs/new', area: 'catalog' },
   { name: 'songs/[id]', area: 'catalog' },
   { name: 'songs/[id]/new-version', area: 'catalog' },

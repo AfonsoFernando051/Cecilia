@@ -60,7 +60,7 @@ export function SetlistReuse({ ministryId, setlistId, eventType, editor }: Props
               variant="outline"
               className="h-auto min-h-11 justify-start whitespace-normal text-left"
               disabled={editor.pending}
-              onClick={() => void editor.reuseFrom(id)}
+              onClick={() => void editor.reuseFrom(id, eventType)}
             >
               {label}
             </Button>
