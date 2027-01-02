@@ -86,7 +86,7 @@ describe('AboutPage (public presentation)', () => {
     const follow = within(screen.getByRole('region', { name: 'Acompanhe o Cecília' }));
     for (const [name, url] of [
       ['Instagram', 'https://www.instagram.com/appceciliaofc/'],
-      ['Facebook', 'https://www.facebook.com/profile.php?id=61598331233967'],
+      ['Facebook', 'https://www.facebook.com/appceciliaofc'],
     ] as const) {
       const link = follow.getByRole('link', { name });
       expect(link.getAttribute('href')).toBe(url);
