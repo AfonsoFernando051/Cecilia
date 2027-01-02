@@ -4,6 +4,7 @@ import {
   applyMembershipChange,
   revokeInvitation,
   type Invitation,
+  type MembershipChange,
   type Ministry,
   type MinistryKind,
 } from '@missa/domain';
@@ -39,6 +40,20 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         entries.filter((entry) => entry.userId !== userId),
       );
     }
+  };
+
+  /** Muda os membros ou papéis como o servidor: sempre sobra quem administre (BR02). */
+  const change = (ministryId: string, membership: StoredMembership, asked: MembershipChange) => {
+    const result = applyMembershipChange(membership, asked);
+    if (!result.ok)
+      throw new ApiError(result.error === 'last-admin' ? 'conflict' : 'not_found', result.error);
+    membership.members = [...result.value.members];
+    membership.roles = [...result.value.roles];
+    if (asked.kind !== 'revoke-member') return;
+    const removed = membership.members.find(({ id }) => id === asked.memberId);
+    if (!removed) return;
+    membership.leftAt.set(removed.userId, ctx.now().toISOString());
+    leaveRosters(ministryId, removed.userId);
   };
 
   /** O convite do código, se ele deixa esta pessoa entrar agora (BR13). */
@@ -148,24 +163,22 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       await ctx.simulate();
       return personalSpace();
     },
-    async applyChange(ministryId, change) {
+    async applyChange(ministryId, asked) {
       await ctx.simulate();
       ctx.requireCapability(ministryId, 'manage_members');
       requireGroup(ministryId);
       const membership = ctx.requireMembership(ministryId);
-      const result = applyMembershipChange(membership, change);
-      if (!result.ok)
-        throw new ApiError(result.error === 'last-admin' ? 'conflict' : 'not_found', result.error);
-      membership.members = [...result.value.members];
-      membership.roles = [...result.value.roles];
-      if (change.kind === 'revoke-member') {
-        const removed = membership.members.find(({ id }) => id === change.memberId);
-        if (removed) {
-          membership.leftAt.set(removed.userId, ctx.now().toISOString());
-          leaveRosters(ministryId, removed.userId);
-        }
-      }
+      change(ministryId, membership, asked);
       return detail(ministryId, membership);
+    },
+    async leave(ministryId) {
+      await ctx.simulate();
+      const user = ctx.requireUser();
+      const membership = ctx.requireMembership(ministryId);
+      requireGroup(ministryId);
+      const me = membership.members.find((member) => member.userId === user.id);
+      if (!me) throw new ApiError('forbidden');
+      change(ministryId, membership, { kind: 'revoke-member', memberId: me.id });
     },
     async createInvitation(ministryId, roleId) {
       await ctx.simulate();

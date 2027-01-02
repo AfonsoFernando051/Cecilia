@@ -148,6 +148,8 @@ export interface MinistriesApi {
   /** O espaço de quem toca sozinho (ADR-028): cria na primeira vez, depois devolve o mesmo. */
   openPersonalSpace(): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
+  /** A própria pessoa sai, sem depender de permissão (BR87). */
+  leave(ministryId: string): Promise<void>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;
   /** Mostra o convite sem entrar no ministério. */

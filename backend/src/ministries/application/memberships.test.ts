@@ -108,6 +108,59 @@ describe('Memberships', () => {
     expect(transactions.committed).toBe(2);
   });
 
+  describe('leave (BR87)', () => {
+    it('takes out of the ministry and of its rosters whoever asks, with no permission', async () => {
+      await useCase.leave(MUSICIAN, MINISTRY.id);
+
+      expect(memberships.saved).toEqual([{ kind: 'revoke-member', memberId: 'member-2' }]);
+      expect(rosters.discarded).toEqual([{ userId: MUSICIAN, ministryId: MINISTRY.id }]);
+      expect(transactions.committed).toBe(1);
+    });
+
+    it('keeps the last administrator (BR02)', async () => {
+      expect(await refusalOf(useCase.leave(COORDINATOR, MINISTRY.id))).toEqual({
+        kind: 'conflict',
+        code: 'last-admin',
+      });
+      expect(memberships.saved).toEqual([]);
+      expect(rosters.discarded).toEqual([]);
+    });
+
+    it('refuses whoever does not take part, also after leaving once', async () => {
+      await useCase.leave(MUSICIAN, MINISTRY.id);
+
+      for (const userId of ['outsider', MUSICIAN]) {
+        expect(await refusalOf(useCase.leave(userId, MINISTRY.id))).toEqual({
+          kind: 'forbidden',
+          code: undefined,
+        });
+      }
+    });
+
+    it('answers not found for a ministry that does not exist', async () => {
+      expect(await refusalOf(useCase.leave(MUSICIAN, 'ministry-elsewhere'))).toEqual({
+        kind: 'not-found',
+        code: undefined,
+      });
+    });
+
+    it('does not take the owner out of the personal space (ADR-028)', async () => {
+      const space = new InMemoryMemberships(twoMembers(), { ...MINISTRY, kind: 'personal' });
+      const personal = new Memberships({
+        memberships: space,
+        invitations,
+        rosters,
+        transactions,
+      });
+
+      expect(await refusalOf(personal.leave(MUSICIAN, MINISTRY.id))).toEqual({
+        kind: 'conflict',
+        code: 'personal_space',
+      });
+      expect(space.saved).toEqual([]);
+    });
+  });
+
   it('shows invitations only to people who manage members', async () => {
     const forCoordinator = await useCase.detail(COORDINATOR, MINISTRY.id);
     const forMusician = await useCase.detail(MUSICIAN, MINISTRY.id);

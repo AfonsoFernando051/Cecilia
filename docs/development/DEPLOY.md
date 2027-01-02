@@ -148,7 +148,7 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 
 ## Produção
 
-**Ainda não criada em 23/12/2026.** Ficará em `https://appcecilia.com.br`, com os apps `appcecilia` (web, [configuração](../../apps/web/fly.production.toml)) e `appcecilia-api` ([configuração](../../backend/fly.production.toml)) e um banco próprio. Cria custo: só com o aceite do usuário.
+**No ar** em `https://appcecilia.com.br`. Os passos abaixo registram a criação: os apps `appcecilia` (web, [configuração](../../apps/web/fly.production.toml)) e `appcecilia-api` ([configuração](../../backend/fly.production.toml)) e um banco próprio, com o custo aceito pelo usuário. Um recurso novo que crie custo pede outro aceite.
 
 1. Crie os dois apps e o banco `appcecilia` no plano Developer, como na preparação acima, e ligue o banco à API.
 2. Grave segredos próprios. `AUTH_SIGNING_KEY` e o par VAPID são novos, nunca os da homologação. `SMTP_URL` e `MAIL_FROM` vão juntos. `GOOGLE_CLIENT_ID` é o de `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Na web, grave `INVITATION_ANDROID_SHA256`.

@@ -297,6 +297,70 @@ describe('membership changes', () => {
     expect((await detail(guest.token, ministry.id)).myCapabilities).toContain('manage_members');
   });
 
+  describe('leaving on one’s own (BR87)', () => {
+    const leave = (token: string | undefined, ministryId: string) =>
+      api.request(`/ministries/${ministryId}/leave`, token, { method: 'POST' });
+
+    it('lets a member without any permission leave, and then sees nothing', async () => {
+      const { admin, guest, ministry } = await ministryWith('Músicos');
+
+      const left = await leave(guest.token, ministry.id);
+
+      expect(left.status).toBe(204);
+      expect(await left.text()).toBe('');
+      expect((await api.request(`/ministries/${ministry.id}`, guest.token)).status).toBe(403);
+      const mine = (await (await api.request('/ministries', guest.token)).json()) as Array<{
+        ministry: { id: string };
+      }>;
+      expect(mine.map((entry) => entry.ministry.id)).not.toContain(ministry.id);
+      expect((await detail(admin.token, ministry.id)).members).toContainEqual(
+        expect.objectContaining({ userId: guest.userId, status: 'revoked' }),
+      );
+    });
+
+    it('comes back only by a link created after leaving (BR13)', async () => {
+      const { admin, guest, ministry, found } = await ministryWith('Músicos');
+      const musicians = roleNamed(found, 'Músicos');
+      const before = await issue(admin.token, ministry.id, musicians);
+      expect((await leave(guest.token, ministry.id)).status).toBe(204);
+
+      const old = await accept(guest.token, before.code);
+      const after = await issue(admin.token, ministry.id, musicians);
+
+      expect([old.status, await errorMessage(old)]).toEqual([409, 'left']);
+      expect((await accept(guest.token, after.code)).status).toBe(200);
+    });
+
+    it('keeps the last administrator (BR02)', async () => {
+      const { admin, ministry } = await ministryWith('Músicos');
+
+      const refused = await leave(admin.token, ministry.id);
+
+      expect([refused.status, await errorMessage(refused)]).toEqual([409, 'last-admin']);
+      expect((await api.request(`/ministries/${ministry.id}`, admin.token)).status).toBe(200);
+    });
+
+    it('lets only one of the two administrators who leave at the same time go', async () => {
+      const { admin, guest, ministry } = await ministryWith('Coordenação');
+
+      const answers = await Promise.all([
+        leave(admin.token, ministry.id),
+        leave(guest.token, ministry.id),
+      ]);
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([204, 409]);
+    });
+
+    it('needs a session and taking part in the ministry', async () => {
+      const { ministry } = await ministryWith('Músicos');
+      const stranger = await account();
+
+      expect((await leave(undefined, ministry.id)).status).toBe(401);
+      expect((await leave(stranger.token, ministry.id)).status).toBe(403);
+      expect((await leave(stranger.token, randomUUID())).status).toBe(404);
+    });
+  });
+
   it('keeps at least one administrator (BR02)', async () => {
     const { admin, ministry, found, adminMemberId } = await ministryWith('Músicos');
     const path = `/ministries/${ministry.id}/members/${adminMemberId}`;

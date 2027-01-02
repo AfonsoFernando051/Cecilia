@@ -127,6 +127,18 @@ for (const { width, theme } of [
       guest.page.getByRole('heading', { level: 1, name: 'Missa de domingo, 10h' }),
     ).toBeVisible();
     await expect(guest.page.getByRole('link', { name: 'Editar evento' })).toHaveCount(0);
+
+    // O músico sai por conta própria e perde o acesso na hora (BR87).
+    await guest.page.goto('/ministries');
+    await guest.page.getByRole('main').getByRole('link', { name: 'Coro E2E' }).click();
+    await guest.page.getByRole('button', { name: 'Sair do ministério' }).click();
+    const leaving = guest.page.getByRole('dialog', { name: 'Sair do ministério' });
+    await check(guest.page, 'leave-ministry', width);
+    await leaving.getByRole('button', { name: 'Sair', exact: true }).click();
+    await expect(guest.page.getByRole('heading', { level: 1, name: 'Ministérios' })).toBeVisible();
+    await expect(guest.page.getByRole('link', { name: 'Coro E2E' })).toHaveCount(0);
+    await guest.page.goto(eventUrl);
+    await expect(guest.page.getByText('Sem permissão')).toBeVisible();
     await guest.context.close();
   });
 }

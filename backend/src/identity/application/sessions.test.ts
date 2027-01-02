@@ -1,7 +1,6 @@
 import { REFRESH_REUSE_GRACE_MS } from '@missa/domain';
 import type { User } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ApplicationError } from '../../kernel/application/errors';
 import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './attempt-limiter';
 import type {
@@ -50,8 +49,25 @@ class InMemoryAccounts implements AccountRepository {
     return Promise.resolve(true);
   }
 
-  findOfGoogleSubject(): Promise<User | null> {
-    return Promise.resolve(null);
+  /** `sub` do Google → conta vinculada a ele. */
+  readonly googleLinks = new Map<string, User>();
+  /** Simula uma redefinição de senha que desfaz o vínculo durante a entrada. */
+  googleUnlinkedMeanwhile = false;
+  onGoogleLinkLock: () => void = () => {};
+
+  findOfGoogleSubject(subject: string): Promise<User | null> {
+    return Promise.resolve(this.googleLinks.get(subject) ?? null);
+  }
+
+  lockGoogleLink(userId: string, subject: string): Promise<boolean> {
+    this.onGoogleLinkLock();
+    return Promise.resolve(
+      !this.googleUnlinkedMeanwhile && this.googleLinks.get(subject)?.id === userId,
+    );
+  }
+
+  dropAddedGoogleLink(): Promise<void> {
+    return Promise.resolve();
   }
 
   linkGoogle(): Promise<GoogleLinkOutcome> {
@@ -165,7 +181,8 @@ class CountingSecrets implements Secrets {
 }
 
 const google: GoogleIdentities = {
-  verify: () => Promise.reject(new ApplicationError('unauthenticated')),
+  verify: (subject) =>
+    Promise.resolve({ subject, email: 'ana.google@x.test', displayName: 'Ana Google' }),
 };
 
 /** Segredo de renovação que ninguém usou, de uma sessão aberta. */
@@ -355,6 +372,41 @@ describe('Sessions', () => {
 
       expect(opened.csrfToken).toBeNull();
       expect(sessions.opened.get('session-2')?.csrfHash).toBeNull();
+    });
+  });
+
+  describe('sign in with Google', () => {
+    const ana: User = {
+      id: 'ana',
+      displayName: 'Ana',
+      email: 'ana@x.test',
+      isModerator: false,
+      isAdmin: false,
+    };
+
+    beforeEach(() => {
+      accounts.googleLinks.set('google-ana', ana);
+    });
+
+    it('takes the account before the link, as the erasure does', async () => {
+      const order: string[] = [];
+      onWelcomeBack = () => order.push('account');
+      accounts.onGoogleLinkLock = () => order.push('link');
+
+      const opened = await useCase.signInWithGoogle('google-ana', fromApp);
+
+      expect(opened.user).toEqual(ana);
+      expect(order).toEqual(['account', 'link']);
+    });
+
+    it('opens no session when a password reset dropped the link meanwhile', async () => {
+      accounts.googleUnlinkedMeanwhile = true;
+
+      expect(await refusalOf(useCase.signInWithGoogle('google-ana', fromApp))).toEqual({
+        kind: 'unauthenticated',
+        code: 'invalid_google_credential',
+      });
+      expect(sessions.opened.size).toBe(0);
     });
   });
 

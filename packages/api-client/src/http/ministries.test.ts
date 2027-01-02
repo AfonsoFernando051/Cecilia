@@ -103,6 +103,14 @@ describe('ministries over HTTP', () => {
     ]);
   });
 
+  it('leaves the ministry, which answers without a body', async () => {
+    const { api, server } = setup({ 'POST /ministries/m1/leave': { status: 204 } });
+
+    await expect(api.leave('m1')).resolves.toBeUndefined();
+
+    expect(server.calls[0]?.body).toBeUndefined();
+  });
+
   it('issues, revokes and accepts invitations', async () => {
     const issued = { ...invitation, code: 'codigo-de-uso-unico' };
     const { api, server } = setup({

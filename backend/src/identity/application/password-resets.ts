@@ -2,7 +2,9 @@ import { ApplicationError } from '../../kernel/application/errors';
 import type { ErrorLog, Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
 import { describeDeliveryFailure } from './delivery-failure';
+import { GOOGLE_ISSUER } from './google-accounts';
 import type {
+  AccountRepository,
   Mailer,
   PasswordHasher,
   PasswordResetRepository,
@@ -15,6 +17,7 @@ const invalidToken = () => new ApplicationError('invalid', 'invalid_reset_token'
 
 export interface PasswordResetsDependencies {
   readonly resets: PasswordResetRepository;
+  readonly accounts: Pick<AccountRepository, 'dropAddedGoogleLink'>;
   readonly sessions: SessionRepository;
   readonly passwords: PasswordHasher;
   readonly attempts: AttemptLimiter;
@@ -51,9 +54,13 @@ export class PasswordResets {
     }
   }
 
-  /** Troca a senha e encerra todas as sessões da conta. */
+  /**
+   * Troca a senha e encerra todas as sessões da conta, e também o Google acrescentado a ela: quem
+   * soube a senha antiga, ou cadastrou o e-mail alheio, poderia ter vinculado o próprio e
+   * continuaria entrando (ADR-029).
+   */
   async confirm(token: string, password: string, address: string): Promise<void> {
-    const { resets, sessions, passwords, attempts, secrets, transactions } = this.deps;
+    const { resets, accounts, sessions, passwords, attempts, secrets, transactions } = this.deps;
     await attempts.confirmPasswordReset(address);
     const tokenHash = secrets.hash(token);
     // Evita o custo do hash da senha para um token que não serve.
@@ -66,6 +73,8 @@ export class PasswordResets {
       // A credencial muda antes de encerrar as sessões: um login em andamento espera.
       await resets.updatePassword(userId, passwordHash);
       await resets.discardTokens(userId);
+      // Antes das sessões: uma entrada com Google em andamento termina, e a dela também cai.
+      await accounts.dropAddedGoogleLink(userId, GOOGLE_ISSUER);
       await sessions.revokeAllOf(userId, 'password-reset');
     });
   }

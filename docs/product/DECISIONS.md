@@ -156,6 +156,8 @@ Pediu também a pesquisa de mercado, a documentação e o início da implementa�
 
 Ainda em 21/12/2026, depois de testar com a própria voz, pediu para seguir com as próximas funções. Claude propôs e implementou "Dar o tom" (BR53), "Minha extensão" (BR50) e "Tom para a minha voz" (BR54), com as notas da melodia informadas por quem contribui, sem ser obrigatório, e conferidas pela moderação. Depois, no mesmo dia, o Treino vocal sem rede na web (DEM-107) e o metrônomo (BR55).
 
+Em 29/12/2026, disse que não conhece um professor de canto ou fonoaudiólogo para revisar os exercícios e decidiu avançar na medida do possível. Isso substitui o aceite da DEM-110 que pedia a revisão antes de publicar. Os tetos de cada voz continuam provisórios até essa revisão.
+
 A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
 
 ## Recuperação de senha explícita (22/12/2026)
