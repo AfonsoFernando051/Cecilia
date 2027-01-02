@@ -11,6 +11,21 @@ const press = async (name: string) => fireEvent.press(await screen.findByRole('b
 const template = (mock: MockApiClient, type: MomentTemplateType, moments: readonly string[]) =>
   mock.client.momentTemplates.create({ type, name: `De ${type}`, description: '', moments });
 
+/** Um de cada tipo pedido, de Bruno, aprovado por Carla. */
+async function shareWithEveryone(mock: MockApiClient, types: readonly MomentTemplateType[]) {
+  const { ana, bruno, carla } = MOCK_IDS.users;
+  await mock.controls.signInAs(bruno);
+  for (const type of types) {
+    const moments = type === 'mass' ? ['entrance', 'final'] : ['Alianças'];
+    await mock.client.momentTemplates.submit((await template(mock, type, moments)).id);
+  }
+  await mock.controls.signInAs(carla);
+  for (const { template: sent } of (await mock.client.moderation.templates()).submissions) {
+    await mock.client.moderation.reviewTemplate(sent.id, { kind: 'approve' });
+  }
+  await mock.controls.signInAs(ana);
+}
+
 async function openWith(prepare: (mock: MockApiClient) => Promise<unknown>) {
   const view = await renderApp(
     <Screen title="Evento">
@@ -71,5 +86,18 @@ describe('SetlistSection of a rehearsal with moments (BR76)', () => {
     const { draft } = await mock.client.setlists.get(rehearsal);
     expect(draft.momentsType).toBeUndefined();
     expect(draft.items.map(({ momentName }) => momentName)).toEqual([null]);
+  });
+
+  it('starts from a template of everyone, filtered by type (BR78)', async () => {
+    await openWith((api) => shareWithEveryone(api, ['mass', 'wedding']));
+    expect(await screen.findByText('Você ainda não tem templates.')).toBeTruthy();
+
+    await press('De todos');
+    expect(await screen.findByText('Alianças')).toBeTruthy();
+    await press('Missa');
+    expect(screen.queryByText('Alianças')).toBeNull();
+    await press('Usar template De mass');
+
+    expect(screen.getByTestId('moment-entrance')).toBeTruthy();
   });
 });

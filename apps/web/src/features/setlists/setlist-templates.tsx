@@ -4,7 +4,7 @@ import {
   momentLabel,
   useMessages,
   useMomentTemplateActions,
-  useMomentTemplates,
+  useTemplatePicker,
   type SetlistEditorController,
 } from '@missa/app-core';
 import {
@@ -16,6 +16,7 @@ import {
   type MomentTemplateType,
 } from '@missa/domain';
 import { useState, type FormEvent } from 'react';
+import { FilterGroup } from '../../components/filter-group';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import {
@@ -59,9 +60,8 @@ export function SetlistTemplates({ editor, eventType }: SetlistTemplatesProps) {
 function StartFromTemplate({ editor, eventType }: SetlistTemplatesProps) {
   const t = useMessages();
   const [open, setOpen] = useState(false);
-  const templates = useMomentTemplates({ enabled: open });
-  const types = templateTypesOf(eventType);
-  const options = templates.data?.filter(({ type }) => types.includes(type)) ?? [];
+  const picker = useTemplatePicker(eventType, { enabled: open });
+  const { query: templates, options, source } = picker;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -72,30 +72,49 @@ function StartFromTemplate({ editor, eventType }: SetlistTemplatesProps) {
       <DialogContent className="dialog-content dialog-scroll">
         <DialogTitle className="text-xl">{t.momentTemplates.start}</DialogTitle>
         <DialogDescription>{t.momentTemplates.startHint}</DialogDescription>
+        <FilterGroup
+          label={t.momentTemplates.source}
+          options={[
+            { value: 'own', label: t.momentTemplates.sources.own },
+            { value: 'public', label: t.momentTemplates.sources.public },
+          ]}
+          selected={source}
+          // Uma das duas listas está sempre à mostra: tocar na atual não a desmarca.
+          onSelect={(next) => next && picker.setSource(next)}
+        />
+        {picker.typeFilters.length > 0 && (
+          <FilterGroup
+            label={t.momentTemplates.typeFilter}
+            options={picker.typeFilters.map((value) => ({ value, label: t.eventTypes[value] }))}
+            selected={picker.type}
+            onSelect={picker.setType}
+          />
+        )}
         {templates.isPending && <LoadingState label={t.momentTemplates.loading} />}
         {templates.isError && (
           <ErrorState error={templates.error} onRetry={() => void templates.refetch()} />
         )}
         {templates.isSuccess && options.length === 0 && (
           <div className="grid justify-items-start gap-3">
-            <p>
-              {eventType === 'rehearsal'
-                ? t.momentTemplates.none
-                : t.momentTemplates.noneForType(t.eventTypes[eventType].toLowerCase())}
-            </p>
-            <ButtonLink variant="outline" href="/moment-templates/new">
-              {t.momentTemplates.newTemplate}
-            </ButtonLink>
+            <p>{picker.emptyMessage}</p>
+            {source === 'own' && (
+              <ButtonLink variant="outline" href="/moment-templates/new">
+                {t.momentTemplates.newTemplate}
+              </ButtonLink>
+            )}
           </div>
         )}
         {options.length > 0 && (
-          <ul aria-label={t.momentTemplates.listLabel} className="divided">
+          <ul aria-label={picker.listLabel} className="divided">
             {options.map(({ id, type, name, description, moments }) => (
               <li key={id} className="grid justify-items-start gap-1.5 py-3">
                 <span className="font-semibold wrap-anywhere">{name}</span>
-                {eventType === 'rehearsal' && (
-                  <span className="text-sm text-muted-foreground">{t.eventTypes[type]}</span>
-                )}
+                <span className="text-sm text-muted-foreground">
+                  {[
+                    ...(eventType === 'rehearsal' ? [t.eventTypes[type]] : []),
+                    t.momentTemplates.momentCount(moments.length),
+                  ].join(' · ')}
+                </span>
                 {description && <span className="text-sm wrap-anywhere">{description}</span>}
                 <span className="text-sm wrap-anywhere text-muted-foreground">
                   {moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}

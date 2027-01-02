@@ -200,4 +200,62 @@ describe('moderation over HTTP', () => {
 
     await expect(api.queue()).rejects.toMatchObject({ message: 'unexpected_response' });
   });
+
+  it('reads and decides the moment templates, apart from the songs (BR78)', async () => {
+    const template = {
+      id: 't1',
+      type: 'wedding',
+      name: 'Casamento',
+      description: '',
+      moments: ['Entrada'],
+    };
+    const { id: _id, type: _type, ...content } = template;
+    const desk = {
+      submissions: [
+        {
+          template,
+          submittedAt: '2027-01-01T12:00:00.000Z',
+          authorName: 'Ana',
+          ownSubmission: true,
+          published: content,
+        },
+      ],
+      published: [{ template, authorName: null }],
+      history: [
+        {
+          id: 'a1',
+          at: '2027-01-01T12:00:00.000Z',
+          actorName: 'Carla',
+          action: 'template-approved',
+          templateName: null,
+          note: 'Template aprovado.',
+        },
+      ],
+    };
+    const { server, api } = setup({
+      'GET /moderation/moment-templates': {
+        status: 200,
+        body: {
+          submissions: [
+            { ...desk.submissions[0], published: template },
+            { ...desk.submissions[0], template: { ...template, type: 'vigil' } },
+          ],
+          published: desk.published,
+          history: [...desk.history, { ...desk.history[0], action: 'template-archived' }],
+        },
+      },
+      'POST /moderation/moment-templates/submissions/t1/review': { status: 204 },
+      'POST /moderation/moment-templates/t1/take-down': { status: 204 },
+    });
+
+    // Um tipo ou uma decisão que esta versão não conhece fica de fora, sem esconder o resto.
+    expect(await api.templates()).toEqual(desk);
+    await api.reviewTemplate('t1', { kind: 'reject', reason: 'Repetido' });
+    await api.takeDownTemplate('t1', 'Nome de pessoas');
+
+    expect(server.calls.slice(1).map(({ body }) => body)).toEqual([
+      { kind: 'reject', reason: 'Repetido' },
+      { reason: 'Nome de pessoas' },
+    ]);
+  });
 });

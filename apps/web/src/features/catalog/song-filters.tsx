@@ -15,7 +15,7 @@ import {
   type LiturgicalSeason,
   type SongGenre,
 } from '@missa/domain';
-import { FilterGroup } from './filter-group';
+import { FilterGroup } from '../../components/filter-group';
 import { THEME_ICONS } from './theme-icons';
 
 interface SongFiltersProps {

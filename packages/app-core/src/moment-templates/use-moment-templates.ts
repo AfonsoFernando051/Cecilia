@@ -13,3 +13,13 @@ export function useMomentTemplates({ enabled = true }: { enabled?: boolean } = {
     enabled,
   });
 }
+
+/** Os aprovados pela moderação, para todos (BR78). */
+export function usePublicMomentTemplates({ enabled = true }: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.publicMomentTemplates,
+    queryFn: () => api.momentTemplates.listPublic(),
+    enabled,
+  });
+}

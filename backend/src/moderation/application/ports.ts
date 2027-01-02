@@ -2,10 +2,12 @@ import type {
   AuditAction,
   CatalogEntry,
   CatalogSong,
+  PublicMomentTemplate,
   SongLinks,
   SongReport,
   SongTags,
   SongVersion,
+  TemplateAuditAction,
   VersionChoice,
   VersionOf,
 } from '@missa/domain';
@@ -57,4 +59,42 @@ export interface AuditLog {
   record(entry: Omit<AuditRecord, 'id' | 'occurredAt'>): Promise<void>;
   /** Decisões mais recentes primeiro. */
   recent(): Promise<AuditRecord[]>;
+}
+
+export interface TemplateDecision {
+  readonly id: string;
+  readonly actorId: string;
+  readonly action: TemplateAuditAction;
+  readonly submissionId: string;
+  readonly note: string;
+  readonly occurredAt: Date;
+}
+
+/** As decisões sobre templates, à parte das músicas: cada lista tem o próprio limite (BR78). */
+export interface TemplateAuditLog {
+  recordTemplate(decision: Omit<TemplateDecision, 'id' | 'occurredAt'>): Promise<void>;
+  /** Mais recentes primeiro. */
+  recentTemplates(): Promise<TemplateDecision[]>;
+}
+
+/** Um envio de template como a moderação o vê. */
+export interface ReviewableTemplate {
+  readonly template: PublicMomentTemplate;
+  readonly templateId: string | null;
+  readonly authorId: string | null;
+  readonly submittedAt: string;
+}
+
+/**
+ * O que este módulo precisa dos templates de momentos, sem acessar as tabelas deles. Chamado
+ * dentro da transação da moderação, grava a decisão e a auditoria juntas.
+ */
+export interface TemplatesForReview {
+  pending(): Promise<ReviewableTemplate[]>;
+  published(): Promise<ReviewableTemplate[]>;
+  /** Os nomes dos envios que ainda existem. */
+  names(submissionIds: readonly string[]): Promise<Map<string, string>>;
+  approve(submissionId: string): Promise<void>;
+  reject(submissionId: string, reason: string): Promise<void>;
+  takeDown(submissionId: string, reason: string): Promise<void>;
 }

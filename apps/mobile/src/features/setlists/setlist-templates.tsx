@@ -2,7 +2,7 @@ import {
   momentLabel,
   useMessages,
   useMomentTemplateActions,
-  useMomentTemplates,
+  useTemplatePicker,
   type SetlistEditorController,
 } from '@missa/app-core';
 import {
@@ -97,38 +97,68 @@ function StartSheet({
   const t = useMessages();
   const router = useRouter();
   const { spacing } = useTheme();
-  const templates = useMomentTemplates();
-  const types = templateTypesOf(eventType);
-  const options = templates.data?.filter(({ type }) => types.includes(type)) ?? [];
+  const picker = useTemplatePicker(eventType);
+  const { query: templates, options, source } = picker;
+  const row = { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] } as const;
   return (
     <BottomSheet title={t.momentTemplates.start} onClose={onClose}>
       <View style={{ gap: spacing[3] }}>
         <Muted>{t.momentTemplates.startHint}</Muted>
+        <View accessibilityLabel={t.momentTemplates.source} style={row}>
+          {(['own', 'public'] as const).map((value) => (
+            <Button
+              key={value}
+              label={t.momentTemplates.sources[value]}
+              variant="outline"
+              selected={source === value}
+              onPress={() => picker.setSource(value)}
+            />
+          ))}
+        </View>
+        {picker.typeFilters.length > 0 && (
+          <>
+            <Muted>{t.momentTemplates.typeFilter}</Muted>
+            <View style={row}>
+              {picker.typeFilters.map((value) => (
+                <Button
+                  key={value}
+                  label={t.eventTypes[value]}
+                  variant="outline"
+                  selected={picker.type === value}
+                  onPress={() => picker.setType(picker.type === value ? '' : value)}
+                />
+              ))}
+            </View>
+          </>
+        )}
         {templates.isPending && <LoadingState label={t.momentTemplates.loading} />}
         {templates.isError && (
           <ErrorState error={templates.error} onRetry={() => void templates.refetch()} />
         )}
         {templates.isSuccess && options.length === 0 && (
           <>
-            <Body>
-              {eventType === 'rehearsal'
-                ? t.momentTemplates.none
-                : t.momentTemplates.noneForType(t.eventTypes[eventType].toLowerCase())}
-            </Body>
-            <Button
-              label={t.momentTemplates.newTemplate}
-              variant="outline"
-              onPress={() => {
-                onClose();
-                router.push('/moment-templates/new');
-              }}
-            />
+            <Body>{picker.emptyMessage}</Body>
+            {source === 'own' && (
+              <Button
+                label={t.momentTemplates.newTemplate}
+                variant="outline"
+                onPress={() => {
+                  onClose();
+                  router.push('/moment-templates/new');
+                }}
+              />
+            )}
           </>
         )}
         {options.map(({ id, type, name, description, moments }) => (
           <View key={id} style={{ gap: spacing[1] }}>
             <Strong>{name}</Strong>
-            {eventType === 'rehearsal' && <Muted>{t.eventTypes[type]}</Muted>}
+            <Muted>
+              {[
+                ...(eventType === 'rehearsal' ? [t.eventTypes[type]] : []),
+                t.momentTemplates.momentCount(moments.length),
+              ].join(' · ')}
+            </Muted>
             {description !== '' && <Body>{description}</Body>}
             <Muted>{moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}</Muted>
             <Button

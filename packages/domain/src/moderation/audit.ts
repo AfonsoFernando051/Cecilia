@@ -6,3 +6,9 @@ export type AuditAction =
   | 'reports-dismissed'
   | 'links-changed'
   | 'tags-changed';
+
+/**
+ * Decisões sobre templates de momentos (BR78). Ficam à parte: um app anterior recusa a fila das
+ * músicas inteira se encontrar uma ação que não conhece.
+ */
+export type TemplateAuditAction = 'template-approved' | 'template-rejected' | 'template-taken-down';

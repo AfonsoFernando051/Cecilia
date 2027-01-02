@@ -1,4 +1,4 @@
-import type { AuditAction, ReviewDecision, SongReport } from '@missa/domain';
+import type { AuditAction, ReviewDecision, SongReport, TemplateAuditAction } from '@missa/domain';
 import type {
   AuditEntry,
   ModerationApi,
@@ -6,8 +6,12 @@ import type {
   ModerationQueue,
   ModerationReport,
   ModerationSubmission,
+  TemplateAuditEntry,
+  TemplateModeration,
+  TemplateSubmission,
 } from '../ports';
 import { requester, type Send } from './http';
+import { isKnownType, parsePublicTemplate } from './moment-templates';
 import { flag, listOf, nullable, oneOf, record, text } from './responses';
 import { parseSong, parseVersion } from './songs';
 
@@ -86,6 +90,60 @@ function parseCase(value: unknown): ModerationCase {
   };
 }
 
+const TEMPLATE_ACTIONS: readonly TemplateAuditAction[] = [
+  'template-approved',
+  'template-rejected',
+  'template-taken-down',
+];
+
+function parseTemplateSubmission(value: unknown): TemplateSubmission {
+  const entry = record(value);
+  return {
+    template: parsePublicTemplate(entry.template),
+    submittedAt: text(entry.submittedAt),
+    authorName: text(entry.authorName),
+    ownSubmission: flag(entry.ownSubmission),
+    published: nullable((published) => {
+      const { name, description, moments } = parsePublicTemplate(published);
+      return { name, description, moments };
+    })(entry.published),
+  };
+}
+
+function parseTemplateAudit(value: unknown): TemplateAuditEntry {
+  const entry = record(value);
+  return {
+    id: text(entry.id),
+    at: text(entry.at),
+    actorName: text(entry.actorName),
+    action: oneOf(TEMPLATE_ACTIONS, entry.action),
+    templateName: nullable(text)(entry.templateName),
+    note: text(entry.note),
+  };
+}
+
+/** O que esta versão não conhece fica de fora, em vez de esconder o resto. */
+function parseTemplateModeration(value: unknown): TemplateModeration {
+  const desk = record(value);
+  const rows = listOf((item) => item);
+  const known = (item: unknown) => isKnownType(record(item).template);
+  return {
+    submissions: rows(desk.submissions).filter(known).map(parseTemplateSubmission),
+    published: rows(desk.published)
+      .filter(known)
+      .map((item) => {
+        const { template, authorName } = record(item);
+        return {
+          template: parsePublicTemplate(template),
+          authorName: nullable(text)(authorName),
+        };
+      }),
+    history: rows(desk.history)
+      .filter((item) => TEMPLATE_ACTIONS.some((action) => action === record(item).action))
+      .map(parseTemplateAudit),
+  };
+}
+
 /** A API recusa campos desconhecidos na decisão. */
 const decisionBody = (decision: ReviewDecision) =>
   decision.kind === 'reject'
@@ -99,6 +157,21 @@ export function createHttpModerationApi(send: Send): ModerationApi {
   const ask = requester(send);
   const done = () => undefined;
   return {
+    templates: () => ask('/moderation/moment-templates', parseTemplateModeration),
+    reviewTemplate: (submissionId, decision) =>
+      ask(
+        `/moderation/moment-templates/submissions/${encodeURIComponent(submissionId)}/review`,
+        done,
+        { method: 'POST', body: decisionBody(decision) },
+        204,
+      ),
+    takeDownTemplate: (submissionId, reason) =>
+      ask(
+        `/moderation/moment-templates/${encodeURIComponent(submissionId)}/take-down`,
+        done,
+        { method: 'POST', body: { reason } },
+        204,
+      ),
     queue: () => ask('/moderation/queue', parseQueue),
     get: (songId) => ask(songPath(songId), parseCase),
     // A decisão é sobre a versão; a música não entra no caminho.

@@ -47,6 +47,8 @@ import type {
   MomentTemplate,
   MomentTemplateContent,
   MomentTemplateType,
+  PublicMomentTemplate,
+  TemplateAuditAction,
   MomentsType,
 } from '@missa/domain';
 
@@ -387,7 +389,45 @@ export interface ModerationCase {
 }
 
 /** Exclusivo de moderadores globais (BR02); o servidor recusa os demais. */
+/** Um envio em análise, com a cópia pública que ele substituiria. */
+export interface TemplateSubmission {
+  /** O id é o do envio. */
+  readonly template: PublicMomentTemplate;
+  readonly submittedAt: string;
+  readonly authorName: string;
+  readonly ownSubmission: boolean;
+  readonly published: MomentTemplateContent | null;
+}
+
+export interface SharedTemplate {
+  readonly template: PublicMomentTemplate;
+  /** `null`: a conta do autor foi excluída. */
+  readonly authorName: string | null;
+}
+
+export interface TemplateAuditEntry {
+  readonly id: string;
+  readonly at: string;
+  readonly actorName: string;
+  readonly action: TemplateAuditAction;
+  /** `null`: o autor excluiu o template. */
+  readonly templateName: string | null;
+  readonly note: string;
+}
+
+/** O que a moderação vê dos templates de momentos (BR78), à parte da fila das músicas. */
+export interface TemplateModeration {
+  readonly submissions: readonly TemplateSubmission[];
+  readonly published: readonly SharedTemplate[];
+  readonly history: readonly TemplateAuditEntry[];
+}
+
 export interface ModerationApi {
+  templates(): Promise<TemplateModeration>;
+  /** A recusa exige motivo, que o autor lê. */
+  reviewTemplate(submissionId: string, decision: ReviewDecision): Promise<void>;
+  /** Tira da lista de todos. Os eventos que o usaram não mudam. */
+  takeDownTemplate(submissionId: string, reason: string): Promise<void>;
   queue(): Promise<ModerationQueue>;
   get(songId: string): Promise<ModerationCase>;
   review(songId: string, versionId: string, decision: ReviewDecision): Promise<void>;
@@ -512,6 +552,16 @@ export interface MomentTemplatesApi {
   /** `conflict` se a revisão não é a atual. */
   save(templateId: string, input: SaveMomentTemplateInput): Promise<MomentTemplate>;
   remove(templateId: string): Promise<void>;
+  /** Os aprovados, para todos, em ordem de nome (BR78). */
+  listPublic(): Promise<PublicMomentTemplate[]>;
+  /**
+   * Envia uma cópia do template à moderação. `conflict` se já há uma em análise; `validation`
+   * acima de 5 na conta ou se a cópia pública já é igual.
+   */
+  submit(templateId: string): Promise<void>;
+  cancelSubmission(templateId: string): Promise<void>;
+  /** Tira do ar a cópia pública e cancela a atualização em análise. */
+  stopSharing(templateId: string): Promise<void>;
 }
 
 export interface PlaylistsApi {

@@ -18,6 +18,21 @@ const template = (mock: MockApiClient, type: MomentTemplateType, names: readonly
     moments: names,
   });
 
+/** Um de cada tipo pedido, de Bruno, aprovado por Carla. */
+async function shareWithEveryone(mock: MockApiClient, types: readonly MomentTemplateType[]) {
+  const { ana, bruno, carla } = MOCK_IDS.users;
+  await mock.controls.signInAs(bruno);
+  for (const type of types) {
+    const moments = type === 'mass' ? ['entrance', 'final'] : ['Alianças'];
+    await mock.client.momentTemplates.submit((await template(mock, type, moments)).id);
+  }
+  await mock.controls.signInAs(carla);
+  for (const { template: sent } of (await mock.client.moderation.templates()).submissions) {
+    await mock.client.moderation.reviewTemplate(sent.id, { kind: 'approve' });
+  }
+  await mock.controls.signInAs(ana);
+}
+
 async function openWith(prepare: (mock: MockApiClient) => Promise<unknown>) {
   const user = userEvent.setup();
   const view = await renderApp(
@@ -95,5 +110,20 @@ describe('SetlistSection of a rehearsal with moments (BR76)', () => {
       name: 'Outro',
       moments: ['final'],
     });
+  });
+
+  it('starts from a template of everyone, filtered by type (BR78)', async () => {
+    const { user } = await openWith((api) => shareWithEveryone(api, ['mass', 'wedding']));
+    const dialog = await screen.findByRole('dialog', { name: 'Começar com um template' });
+    expect(await within(dialog).findByText('Você ainda não tem templates.')).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'De todos' }));
+    const list = await within(dialog).findByRole('list', { name: 'Templates de todos' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    await user.click(within(dialog).getByRole('button', { name: 'Missa' }));
+    expect(within(dialog).queryByText('Alianças')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Usar template De mass' }));
+
+    expect(moments()).toEqual(['Entrada', 'Final']);
   });
 });

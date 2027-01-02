@@ -282,7 +282,16 @@ export {
   type ReviewDecision,
   type ReviewError,
 } from './moderation/review';
-export type { AuditAction } from './moderation/audit';
+export type { AuditAction, TemplateAuditAction } from './moderation/audit';
+export {
+  describeSharing,
+  isSameTemplate,
+  PENDING_TEMPLATES_MAX,
+  templateChanges,
+  type TemplateChanges,
+  type TemplateSharing,
+  type TemplateSubmissionStatus,
+} from './moment-templates/template-sharing';
 export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
 export { changeSongTags, proposedSongTags, type SongTagging } from './moderation/song-tags';
 export {
@@ -317,6 +326,7 @@ export type {
   MomentTemplateContent,
   MomentTemplateError,
   MomentTemplateType,
+  PublicMomentTemplate,
 } from './moment-templates/moment-template';
 export { playlistToSetlistItems } from './playlists/to-setlist-items';
 export { MAX_CAPO, isArrangement } from './playlists/types';

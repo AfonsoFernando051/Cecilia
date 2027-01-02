@@ -1,6 +1,7 @@
 import { TEMPLATES_PER_ACCOUNT_MAX, type MomentTemplate } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
+import { InMemorySubmissions } from './fakes';
 import { MomentTemplates } from './moment-templates';
 import type { MomentTemplateRepository } from './ports';
 
@@ -49,6 +50,7 @@ const input = {
 } as const;
 
 let templates: InMemoryTemplates;
+let submissions: InMemorySubmissions;
 let useCase: MomentTemplates;
 
 const refusalOf = async (work: Promise<unknown>) => {
@@ -62,9 +64,11 @@ const refusalOf = async (work: Promise<unknown>) => {
 
 beforeEach(() => {
   templates = new InMemoryTemplates();
+  submissions = new InMemorySubmissions();
   let next = 0;
   useCase = new MomentTemplates({
     templates,
+    submissions,
     ids: { next: () => `template-${++next}` },
     clock: { now: () => NOW },
     transactions: { run: (work) => work() },
@@ -138,6 +142,7 @@ describe('MomentTemplates (BR73)', () => {
     expect(await useCase.list('ana')).toHaveLength(1);
     await useCase.eraseOf('ana');
 
+    expect(submissions.released).toEqual(['ana']);
     expect(templates.stored.map((t) => t.ownerId)).toEqual(['bruno']);
   });
 });

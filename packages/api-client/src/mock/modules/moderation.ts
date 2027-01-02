@@ -13,6 +13,7 @@ import {
 } from '@missa/domain';
 import { resolveArtists } from './artist-credit';
 import { createSongGroups } from './song-groups';
+import { createTemplateSubmissions, toPublicTemplate } from './template-submissions';
 import { ApiError } from '../../errors';
 import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
 import type { MockContext } from '../context';
@@ -28,6 +29,7 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
   };
 
   const groups = createSongGroups(ctx);
+  const templates = createTemplateSubmissions(ctx);
   const findEntry = (songId: string): CatalogEntry => {
     const entry = ctx.db().songs.find((candidate) => candidate.song.id === songId);
     if (!entry) throw new ApiError('not_found');
@@ -89,6 +91,56 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
   };
 
   return {
+    async templates() {
+      const user = await requireModerator();
+      const approved = templates.withStatus('approved');
+      const publicOf = (templateId: string) =>
+        approved.find((submission) => submission.templateId === templateId);
+      return copy({
+        submissions: templates.withStatus('pending').map((submission) => {
+          const inUse = publicOf(submission.templateId);
+          return {
+            template: toPublicTemplate(submission),
+            submittedAt: submission.submittedAt,
+            authorName: nameOf(submission.ownerId) ?? 'Conta removida',
+            ownSubmission: submission.ownerId === user.id,
+            published: inUse ? toPublicTemplate(inUse) : null,
+          };
+        }),
+        published: approved.map((submission) => ({
+          template: toPublicTemplate(submission),
+          authorName: nameOf(submission.ownerId),
+        })),
+        history: ctx.db().templateAudit.map(({ submissionId, ...entry }) => ({
+          ...entry,
+          templateName:
+            ctx.db().templateSubmissions.find(({ id }) => id === submissionId)?.name ?? null,
+        })),
+      });
+    },
+    async reviewTemplate(submissionId, decision) {
+      const user = await requireModerator();
+      if (decision.kind === 'reject') requireReason(decision.reason);
+      const sent = templates.require(submissionId, 'pending', 'template-not-in-review');
+      if (decision.kind === 'reject') {
+        templates.setStatus(submissionId, 'rejected', decision.reason.trim());
+        templates.record(user, 'template-rejected', sent, decision.reason);
+        return;
+      }
+      const previous = templates
+        .ofTemplate(sent.templateId)
+        .find(({ status }) => status === 'approved');
+      if (previous) templates.setStatus(previous.id, 'replaced');
+      templates.setStatus(submissionId, 'approved');
+      templates.record(user, 'template-approved', sent, 'Template aprovado.');
+    },
+    async takeDownTemplate(submissionId, reason) {
+      const user = await requireModerator();
+      requireReason(reason);
+      const sent = templates.require(submissionId, 'approved', 'template-not-shared');
+      templates.setStatus(submissionId, 'taken-down', reason.trim());
+      templates.record(user, 'template-taken-down', sent, reason);
+    },
     async queue() {
       await requireModerator();
       const submissions: ModerationSubmission[] = ctx

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { MockApiClient } from '@missa/api-client/mock';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import type { ReviewDecision } from '@missa/domain';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { MomentTemplateScreen } from './moment-template-screen';
@@ -47,6 +48,62 @@ describe('MomentTemplatesScreen (BR73)', () => {
       expect(screen.queryByRole('link', { name: 'Editar Retiro curto' })).toBeNull(),
     );
     expect(screen.getByText('Cópia de Retiro curto')).toBeTruthy();
+  });
+});
+
+/** O template de Ana, enviado e decidido pela moderação. */
+const decided = (decision: ReviewDecision) => async (mock: MockApiClient) => {
+  const { id } = await mock.client.momentTemplates.create(retreat);
+  await mock.client.momentTemplates.submit(id);
+  await mock.controls.signInAs(MOCK_IDS.users.carla);
+  const [sent] = (await mock.client.moderation.templates()).submissions;
+  await mock.client.moderation.reviewTemplate(sent?.template.id ?? '', decision);
+  await mock.controls.signInAs(MOCK_IDS.users.ana);
+};
+
+describe('sharing a template with everyone (BR78)', () => {
+  it('warns about names of people before sending, and lets the author cancel', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<MomentTemplatesScreen />, { setup: withRetreat });
+    expect(await screen.findByText('Só para você')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Compartilhar com todos: Retiro curto' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/nomes de pessoas, como os dos noivos/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar para análise' }));
+
+    expect(await screen.findByText('Em análise')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Compartilhar com todos/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancelar envio: Retiro curto' }));
+    expect(await screen.findByText('Só para você')).toBeTruthy();
+    expect(await mock.client.momentTemplates.listPublic()).toEqual([]);
+  });
+
+  it('shows why the moderation refused it', async () => {
+    await renderApp(<MomentTemplatesScreen />, {
+      setup: decided({ kind: 'reject', reason: 'Já existe um igual' }),
+    });
+
+    expect(await screen.findByText('Recusado')).toBeTruthy();
+    expect(screen.getByText('Motivo: Já existe um igual')).toBeTruthy();
+  });
+
+  it('asks before it stops sharing, and explains the refusal of an equal copy', async () => {
+    const user = userEvent.setup();
+    await renderApp(<MomentTemplatesScreen />, { setup: decided({ kind: 'approve' }) });
+    expect(await screen.findByText('Disponível para todos')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Enviar atualização: Retiro curto' }));
+    await user.click(await screen.findByRole('button', { name: 'Enviar para análise' }));
+    expect(await screen.findByText(/já é igual a esta/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Excluir Retiro curto' }));
+    expect(await screen.findByText(/também sai da análise e da lista de todos/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Parar de compartilhar: Retiro curto' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Parar de compartilhar' }));
+    expect(await screen.findByText('Só para você')).toBeTruthy();
   });
 });
 

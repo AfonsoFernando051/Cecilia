@@ -46,10 +46,13 @@ export const queryKeys = {
   /** Os lembretes particulares da conta (BR72). */
   songNotes: ['song-notes'] as const,
   momentTemplates: ['moment-templates'] as const,
+  /** Sob a chave de cima: compartilhar ou retirar um atualiza as duas listas. */
+  publicMomentTemplates: ['moment-templates', 'public'] as const,
   playlists: ['playlists'] as const,
   playlist: (playlistId: string) => ['playlists', playlistId] as const,
   offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,
   moderation: ['moderation'] as const,
+  templateModeration: ['template-moderation'] as const,
   moderationCase: (songId: string) => ['moderation', songId] as const,
   /** Prefixo de todas as buscas de contas. */
   allAdminUsers: ['admin-users'] as const,

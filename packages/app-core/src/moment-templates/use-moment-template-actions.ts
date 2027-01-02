@@ -54,5 +54,10 @@ export function useMomentTemplateActions() {
         }),
       ),
     remove: (templateId: string) => run(() => api.momentTemplates.remove(templateId)),
+    /** Envia a cópia para a moderação, nova ou como atualização da que é de todos (BR78). */
+    submit: (templateId: string) => run(() => api.momentTemplates.submit(templateId)),
+    cancelSubmission: (templateId: string) =>
+      run(() => api.momentTemplates.cancelSubmission(templateId)),
+    stopSharing: (templateId: string) => run(() => api.momentTemplates.stopSharing(templateId)),
   };
 }

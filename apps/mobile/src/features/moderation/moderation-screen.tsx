@@ -8,6 +8,7 @@ import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { ModeratorOnly } from './moderator-only';
+import { TemplateModerationSection } from './template-moderation';
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
@@ -18,6 +19,7 @@ export function ModerationScreen() {
       {demo && <Badge label={t.moderation.simulated} tone="mock" />}
       <ModeratorOnly>
         <Queue />
+        <TemplateModerationSection />
       </ModeratorOnly>
     </Screen>
   );
