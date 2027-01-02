@@ -1,3 +1,4 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore as mockCreateInMemoryOfflineStore } from '@missa/sync';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { MobileProviders } from '../../providers/mobile-providers';
@@ -6,6 +7,7 @@ import { fakeApi } from '../../test/fake-api';
 import { account, fakeSession } from '../../test/render-real-app';
 import { renderApp } from '../../test/render-app';
 import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
+import { acceptYouthMass } from '../../test/youth-mass-guest';
 import { DownloadsScreen } from './downloads-screen';
 
 jest.mock('expo-network', () => ({ addNetworkStateListener: () => ({ remove: jest.fn() }) }));
@@ -53,6 +55,20 @@ describe('DownloadsScreen', () => {
     expect(await screen.findByText('Sábado, 19 de dezembro e mais 1 data')).toBeTruthy();
     expect(screen.getByText('Domingo, 6 de dezembro')).toBeTruthy();
     expect(screen.getAllByText('Ainda não baixado.')).toHaveLength(2);
+  });
+
+  it('offers the setlists of the events the person plays as a guest (BR62)', async () => {
+    await renderApp(<DownloadsScreen />, {
+      userId: MOCK_IDS.users.bruno,
+      justSignedIn: true,
+      setup: acceptYouthMass,
+    });
+
+    expect(await screen.findByText('Como convidado')).toBeTruthy();
+    expect(screen.getByText('Missa jovem')).toBeTruthy();
+    expect(screen.queryByText('Nada para baixar ainda')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Baixar repertório (simulado)' }));
+    expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
   });
 
   it('lists published setlists, downloads and removes all', async () => {

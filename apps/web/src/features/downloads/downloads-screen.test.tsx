@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
+import { acceptYouthMass } from '../../test/youth-mass-guest';
 import { DownloadsScreen } from './downloads-screen';
 
 describe('DownloadsScreen', () => {
@@ -85,5 +86,31 @@ describe('DownloadsScreen', () => {
 
     expect(await screen.findByText('Nada para baixar ainda')).toBeTruthy();
     expect(MOCK_IDS.events.sundayMass).toBeTruthy();
+  });
+
+  it('offers the setlists of the events the person plays as a guest (BR62)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<DownloadsScreen />, { userId: MOCK_IDS.users.bruno, setup: acceptYouthMass });
+
+    const list = await screen.findByRole('list', { name: 'Como convidado' });
+    expect(within(list).getByRole('link', { name: /Missa jovem/ })).toBeTruthy();
+    await user.click(within(list).getByRole('button', { name: 'Baixar repertório (simulado)' }));
+
+    expect(
+      await within(list).findByText(/Baixado · revisão 1/, undefined, { timeout: 3000 }),
+    ).toBeTruthy();
+    const own = screen.getByRole('list', { name: 'Repertórios publicados' });
+    expect(within(own).queryByRole('link', { name: /Missa jovem/ })).toBeNull();
+  });
+
+  it('does not say there is nothing to download when there is an event as a guest', async () => {
+    await renderApp(<DownloadsScreen />, {
+      userId: MOCK_IDS.users.bruno,
+      justSignedIn: true,
+      setup: acceptYouthMass,
+    });
+
+    expect(await screen.findByRole('list', { name: 'Como convidado' })).toBeTruthy();
+    expect(screen.queryByText('Nada para baixar ainda')).toBeNull();
   });
 });

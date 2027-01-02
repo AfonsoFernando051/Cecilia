@@ -9,6 +9,7 @@ import {
   type MinistryEvent,
 } from '@missa/domain';
 import { useQueries } from '@tanstack/react-query';
+import { useGuestEvents } from '../event-guests/use-guest-events';
 import { useMinistryEvents } from '../events/queries';
 import { useApi, useClock } from '../platform/services';
 
@@ -22,12 +23,11 @@ export interface PublishedSetlist {
   readonly revision: number;
 }
 
-/** Os repertórios publicados do ministério, um por evento, para baixar (RF20). */
-export function usePublishedSetlists(ministryId: string) {
+/** O repertório publicado de cada evento da lista, um por evento, mesmo com várias datas. */
+function usePublicationsOf(events: readonly MinistryEvent[]) {
   const api = useApi();
   const now = useClock()();
-  const events = useMinistryEvents(ministryId);
-  const series = groupBySeries((events.data ?? []).filter(isEventEditable)).flatMap((dates) => {
+  const series = groupBySeries(events.filter(isEventEditable)).flatMap((dates) => {
     const event = relevantDate(dates, now);
     return event ? [{ setlistId: seriesIdOf(event), event, otherDates: dates.length - 1 }] : [];
   });
@@ -41,9 +41,19 @@ export function usePublishedSetlists(ministryId: string) {
     const revision = queries[index]?.data?.published;
     return revision ? [{ ...entry, revision: revision.number }] : [];
   });
-  return {
-    setlists,
-    events,
-    isPending: events.isPending || queries.some((query) => query.isPending),
-  };
+  return { setlists, isPending: queries.some((query) => query.isPending) };
+}
+
+/** Os repertórios publicados do ministério, um por evento, para baixar (RF20). */
+export function usePublishedSetlists(ministryId: string) {
+  const events = useMinistryEvents(ministryId);
+  const { setlists, isPending } = usePublicationsOf(events.data ?? []);
+  return { setlists, events, isPending: events.isPending || isPending };
+}
+
+/** Os repertórios publicados dos eventos em que a pessoa toca como convidada (BR62). */
+export function useGuestSetlists() {
+  const guest = useGuestEvents();
+  const { setlists, isPending } = usePublicationsOf(guest.events);
+  return { setlists, isPending: guest.isLoading || isPending };
 }
