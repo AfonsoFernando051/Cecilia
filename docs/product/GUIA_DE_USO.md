@@ -63,13 +63,14 @@ Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. C
 
 ## Use templates de momentos
 
-Um template é uma lista de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê.
+Um template é uma lista de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê, a menos que compartilhe.
 
-- **No evento sem momentos,** toque em **Começar com um template** e escolha um. Ajuste o que quiser e salve o rascunho.
+- **No evento sem momentos,** toque em **Começar com um template** e escolha um em **Meus** ou em **De todos**, que traz os aprovados pela moderação. Ajuste o que quiser e salve o rascunho.
 - **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
 
 - **No ensaio,** servem os templates de missa, retiro e casamento. O de missa usa os momentos do rito. Para voltar à lista única, toque em **Tirar a divisão em momentos**: as músicas ficam.
 - **Do ensaio ao evento,** use as reticências do ensaio já dividido e salvo. **Transformar em missa** muda o próprio ensaio, sem como desfazer. **Criar missa a partir deste ensaio** cria outro evento, com o repertório, e mantém o ensaio. O mesmo vale para retiro e casamento. O ensaio que se repete, tem várias datas ou já começou só permite criar.
+- **Para compartilhar,** toque em **Compartilhar com todos** no template, confira se não há nomes de pessoas e envie. A moderação aprova ou recusa com motivo, e o seu nome não aparece para os outros. Mudou o template? **Enviar atualização** manda a versão nova; até a aprovação, vale a anterior. **Parar de compartilhar** o tira da lista na hora.
 - **Para passar uma música a outro momento,** use **Mudar momento**, nas reticências dela.
 
 Mudar ou excluir o template depois não altera os eventos que já o usaram.

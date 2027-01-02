@@ -1,6 +1,6 @@
 # Templates de momentos — especificação
 
-**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, a DEM-163, dos templates privados no retiro e no casamento, a DEM-164, do ensaio com momentos, e a DEM-165, do ensaio que vira evento; a DEM-166 ainda não existe no app.
+**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). As cinco etapas estão implementadas (DEM-162 a DEM-166). Onde o texto e o ADR-059 divergirem sobre tabelas e estados, vale o ADR-059.
 
 Escrita em 29/12/2026, a partir do pedido do usuário. Código conferido na `develop`, em `a9c1fc3`.
 
@@ -153,11 +153,11 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 ## 6. API
 
-Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, a DEM-164, à 0.50.0, e a DEM-165, à 0.54.0.
+Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, a DEM-164, à 0.50.0, a DEM-165, à 0.54.0, e a DEM-166, à 0.56.0.
 
 | Rota | Uso |
 |---|---|
-| `GET /moment-templates` | Lista os meus (feito na DEM-163). `scope=public`, para os de todos, entra na DEM-166 |
+| `GET /moment-templates` | Lista os meus (feito na DEM-163). `scope=public` traz os de todos (feito na DEM-166) |
 | `POST /moment-templates` | Cria (feito na DEM-163) |
 | `PUT` e `DELETE /moment-templates/{id}` | Edita e exclui (feito na DEM-163) |
 | `POST /moment-templates/{id}/submission` | Envia à moderação |
@@ -272,7 +272,7 @@ Estados em todas: carregando, vazio, sem rede e erro com nova tentativa. Criar e
 | DEM-163 (implementada) | Templates privados no retiro e no casamento | DEM-162 |
 | DEM-164 (implementada) | Ensaio com momentos e template de missa | DEM-163 |
 | DEM-165 (implementada) | Transformar o ensaio e criar evento a partir dele | DEM-164 |
-| DEM-166 | Compartilhamento, moderação e lista de todos | DEM-163 |
+| DEM-166 (implementada) | Compartilhamento, moderação e lista de todos | DEM-163 |
 
 Cada etapa pode ser lançada sozinha, na web e no app. DEM-165 e DEM-166 não dependem uma da outra.
 

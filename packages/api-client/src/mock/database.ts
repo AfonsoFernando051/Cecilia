@@ -11,13 +11,15 @@ import type {
   Role,
   SignupNoticePreferences,
   MomentTemplate,
+  PublicMomentTemplate,
+  TemplateSubmissionStatus,
   SetlistDraft,
   SetlistRevision,
   SheetKind,
   SongReport,
   User,
 } from '@missa/domain';
-import type { AuditEntry, LinkFillRequest } from '../ports';
+import type { AuditEntry, TemplateAuditEntry, LinkFillRequest } from '../ports';
 import { demoShift } from './demo-dates';
 import { MOCK_IDS } from './fixtures/ids';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
@@ -88,6 +90,19 @@ export interface StoredSetlist {
   publications: Map<string, number>;
 }
 
+/** Uma cópia de template enviada à moderação, com a conta que enviou. */
+export interface StoredTemplateSubmission extends PublicMomentTemplate {
+  readonly templateId: string;
+  readonly ownerId: string;
+  readonly status: TemplateSubmissionStatus;
+  readonly reason: string | null;
+  readonly submittedAt: string;
+}
+
+export interface StoredTemplateDecision extends Omit<TemplateAuditEntry, 'templateName'> {
+  readonly submissionId: string;
+}
+
 /** Estado do "servidor" simulado. Mutável apenas dentro do mock. */
 export interface MockDatabase {
   currentUserId: string | null;
@@ -124,6 +139,9 @@ export interface MockDatabase {
   playlists: StoredPlaylist[];
   /** Os templates de momentos de cada conta (BR73). */
   readonly momentTemplates: Map<string, Map<string, MomentTemplate>>;
+  /** As cópias enviadas para todos, na ordem de chegada (BR78). */
+  templateSubmissions: StoredTemplateSubmission[];
+  templateAudit: StoredTemplateDecision[];
   /** ID da conta → ID da música → o lembrete particular (BR72). */
   songNotes: Map<string, Map<string, string>>;
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
@@ -222,6 +240,8 @@ export function createDatabase(now: Date): MockDatabase {
     rosters: copyOfRosters(),
     playlists: [],
     momentTemplates: new Map(),
+    templateSubmissions: [],
+    templateAudit: [],
     songNotes: new Map(),
     guestLinks: [],
     guestLinksCreated: 0,

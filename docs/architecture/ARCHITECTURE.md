@@ -1659,7 +1659,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 
 ## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
-**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as quatro primeiras, as únicas implementadas.
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as cinco.
 
 **Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
 
@@ -1696,6 +1696,16 @@ OpenAPI 0.50.0. Sem biblioteca nova.
 - A cópia offline não guarda o tipo do evento: na reconexão, recebe o título novo.
 
 OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
+
+**Templates de todos (DEM-166, 01/01/2027).** O que é público é uma cópia, em `moment_template_submissions`, e não o template: assim, editar não muda o que foi aprovado. A lista de todos traz o `id` do envio, que não diz de qual template nem de quem saiu.
+- O módulo `moment-templates` guarda os envios e as regras de transição. A moderação decide pela porta `TemplatesForReview`, na transação que também grava a auditoria, como faz com o catálogo.
+- Quem decide trava o template antes do envio, na mesma ordem de quem edita, cancela ou exclui. Os índices parciais garantem um envio em análise e um aprovado por template.
+- `GET /moderation/moment-templates` traz fila, lista pública e histórico dos templates. O histórico não entra em `/moderation/queue`, porque os apps instalados recusam a fila inteira diante de uma ação desconhecida. O cliente novo ignora ações e tipos que não conhece.
+- `audit_events` passa a ser de uma música ou de um envio, com `CHECK`. O registro não tem chave para o envio: ele continua, sem o nome, se o autor excluir o template.
+- Na eliminação da conta, a cópia aprovada perde o vínculo com o template, que é apagado. Não há coluna com o autor no envio; quem decidiu está na auditoria.
+- Diferenças da especificação: dois estados a mais (`replaced` e `taken-down`), sem `reviewer_id`, e o template é apagado em vez de ficar sem dono.
+
+OpenAPI 0.56.0. Migração `1796803200000_template-submissions`. Sem biblioteca nova. **Publicar o servidor antes dos clientes:** o servidor anterior ignora `scope=public` e devolve os da própria conta. Um servidor desfeito para antes da migração perde os templates compartilhados e as decisões sobre eles; os das contas ficam.
 
 ## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).

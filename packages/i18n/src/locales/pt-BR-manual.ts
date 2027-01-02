@@ -195,10 +195,19 @@ export const ptBRManual: {
           title: 'Usar um template',
           steps: [
             'Abra o repertório de um retiro, casamento ou ensaio que ainda não tem momentos.',
-            'Toque em “Começar com um template” e escolha um dos seus.',
+            'Toque em “Começar com um template” e escolha um em “Meus” ou em “De todos”.',
             'Ajuste o que quiser e salve o rascunho.',
           ],
-          tip: 'Só você vê os seus templates. Mudar ou excluir um deles não altera os eventos que já o usaram.',
+          tip: 'Mudar ou excluir um template não altera os eventos que já o usaram.',
+        },
+        {
+          title: 'Compartilhar um template com todos',
+          steps: [
+            'Em Perfil, abra “Templates de momentos” e toque em “Compartilhar com todos” no template.',
+            'Confira se não há nomes de pessoas, como os dos noivos, e toque em “Enviar para análise”.',
+            'Acompanhe ali mesmo: “Em análise”, “Disponível para todos” ou “Recusado”, com o motivo da moderação.',
+          ],
+          tip: 'Só você vê os seus templates até a moderação aprovar, e o seu nome não aparece para os outros. Se mudar o template, toque em “Enviar atualização”. “Parar de compartilhar” o tira da lista de todos na hora.',
         },
         {
           title: 'Dividir um ensaio em momentos',

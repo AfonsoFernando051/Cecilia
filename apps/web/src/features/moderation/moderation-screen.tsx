@@ -8,6 +8,7 @@ import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ModeratorOnly } from './moderator-only';
+import { TemplateModerationSection } from './template-moderation';
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
@@ -20,7 +21,10 @@ export function ModerationScreen() {
         {...(demo ? { description: <MockBadge label={t.moderation.simulated} /> } : {})}
       />
       <ModeratorOnly>
-        <Queue />
+        <div className="grid gap-8">
+          <Queue />
+          <TemplateModerationSection />
+        </div>
       </ModeratorOnly>
     </>
   );

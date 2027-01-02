@@ -347,7 +347,17 @@ export { useAddToPlaylist } from './playlists/use-add-to-playlist';
 export { momentLabel } from './moment-templates/moment-label';
 export { useMomentTemplateActions } from './moment-templates/use-moment-template-actions';
 export { useMomentTemplateForm } from './moment-templates/use-moment-template-form';
+export {
+  describeTemplateSharing,
+  type TemplateSharingView,
+} from './moment-templates/template-sharing';
 export { useMomentTemplates } from './moment-templates/use-moment-templates';
+export { useTemplatePicker, type TemplateSource } from './moment-templates/use-template-picker';
+export {
+  templateChangeLines,
+  useTemplateModeration,
+  useTemplateModerationActions,
+} from './moderation/template-moderation';
 export { useNewMoment } from './setlists/use-new-moment';
 export { useCreatePlaylist } from './playlists/use-create-playlist';
 export {

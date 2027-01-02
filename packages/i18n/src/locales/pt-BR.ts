@@ -15,6 +15,7 @@ import type {
   SongGenre,
   SongTheme,
   SuggestionReason,
+  TemplateAuditAction,
 } from '@missa/domain';
 
 /** Nomes das notas lidos pelo leitor de tela, de Dó (0) a Si (11). */
@@ -164,6 +165,11 @@ export const ptBR = {
     'links-changed': 'Links alterados',
     'tags-changed': 'Momentos, tempos e categorias alterados',
   } satisfies Record<AuditAction, string>,
+  templateAuditActions: {
+    'template-approved': 'Template aprovado',
+    'template-rejected': 'Template recusado',
+    'template-taken-down': 'Template retirado',
+  } satisfies Record<TemplateAuditAction, string>,
   suggestionReasons: {
     moment: 'Indicada para o momento',
     season: 'Adequada ao tempo litúrgico',
@@ -1117,6 +1123,38 @@ export const ptBR = {
       saved: 'Marcações salvas.',
     },
     missingReason: 'Informe o motivo.',
+    /** Templates de momentos enviados para todos (BR78). */
+    templates: {
+      title: 'Templates de momentos',
+      loading: 'Carregando os templates',
+      waiting: 'Templates em análise',
+      nothingWaiting: 'Nenhum template em análise.',
+      newTemplate: (author: string) => `Novo · enviado por ${author}`,
+      update: (author: string) => `Atualização · enviada por ${author}`,
+      ownSubmission: 'Você enviou este template e pode aprová-lo ou recusá-lo.',
+      changes: 'O que muda na versão de todos',
+      changedName: (before: string) => `Nome, antes: ${before}`,
+      changedDescription: (before: string) => `Descrição, antes: ${before}`,
+      addedDescription: 'Descrição nova',
+      addedMoments: (moments: string) => `Entram: ${moments}`,
+      removedMoments: (moments: string) => `Saem: ${moments}`,
+      reordered: 'A ordem dos momentos muda.',
+      approve: 'Aprovar template',
+      reject: 'Recusar template',
+      named: (action: string, name: string) => `${action}: ${name}`,
+      rejectHint: 'O autor lê este texto.',
+      reason: 'Motivo',
+      published: 'Templates de todos',
+      nonePublished: 'Nenhum template disponível para todos.',
+      sentBy: (author: string) => `Enviado por ${author}`,
+      noAuthor: 'A conta de quem enviou foi excluída',
+      takeDown: 'Retirar template',
+      takeDownHint:
+        'Ele sai da lista de todos. Os eventos que já o usaram não mudam. O autor lê este texto.',
+      history: 'Decisões sobre templates',
+      noHistory: 'Nenhuma decisão sobre templates.',
+      deletedTemplate: 'template excluído pelo autor',
+    },
   },
 
   /** Papéis globais das contas, só para quem administra a plataforma (BR24). */
@@ -1462,6 +1500,7 @@ export const ptBR = {
             'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
             'As anotações da equipe aparecem para os membros do ministério e para os convidados do evento. Os seus lembretes nas músicas, só para você. O link de repertório não mostra nenhum dos dois.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
+            'Os seus templates de momentos são só seus. Se você compartilhar um, a moderação vê o seu nome e, depois de aprovado, quem tem conta vê o template, sem o seu nome. Não escreva nele nomes de pessoas.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
             'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
           ],
@@ -1498,7 +1537,7 @@ export const ptBR = {
         {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
-            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, lembretes nas músicas e espaço pessoal são eliminados.',
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, templates de momentos, lembretes nas músicas e espaço pessoal são eliminados. O template já aprovado para todos fica, sem o seu nome.',
             'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
             'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
@@ -3056,7 +3095,7 @@ export const ptBR = {
   momentTemplates: {
     title: 'Templates de momentos',
     intro:
-      'Listas de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Só você vê os seus.',
+      'Listas de momentos para começar o repertório de um retiro, de um casamento ou de um ensaio. Só você vê os seus, até os compartilhar com todos.',
     loading: 'Carregando os templates',
     listLabel: 'Seus templates',
     emptyTitle: 'Nenhum template ainda',
@@ -3075,6 +3114,8 @@ export const ptBR = {
     confirmRemove: 'Excluir template',
     removeQuestion: (name: string) =>
       `Excluir "${name}"? Os eventos que já o usaram continuam como estão.`,
+    /** Acrescentado à pergunta quando há cópia enviada ou aprovada. */
+    removeShared: 'Ele também sai da análise e da lista de todos.',
     typeLabel: 'Tipo de evento',
     typeHint: 'O tipo não muda depois de criado. O de missa serve para ensaios.',
     nameLabel: 'Nome do template',
@@ -3092,6 +3133,40 @@ export const ptBR = {
     none: 'Você ainda não tem templates.',
     chooseMoments: 'Marque os momentos da missa. Eles seguem a ordem do rito.',
     noneForType: (type: string) => `Você ainda não tem template de ${type}.`,
+    /** De quem são os templates oferecidos no repertório (BR78). */
+    source: 'Quais templates mostrar',
+    sources: { own: 'Meus', public: 'De todos' },
+    publicListLabel: 'Templates de todos',
+    nonePublic: 'Ainda não há template disponível para todos.',
+    nonePublicForType: (type: string) => `Ainda não há template de ${type} disponível para todos.`,
+    typeFilter: 'Filtrar por tipo',
+    sharing: {
+      status: {
+        private: 'Só para você',
+        pending: 'Em análise',
+        rejected: 'Recusado',
+        'taken-down': 'Retirado pela moderação',
+        published: 'Disponível para todos',
+        'published-pending': 'Disponível para todos · atualização em análise',
+        'published-rejected': 'Disponível para todos · atualização recusada',
+      },
+      reason: (reason: string) => `Motivo: ${reason}`,
+      share: 'Compartilhar com todos',
+      update: 'Enviar atualização',
+      cancel: 'Cancelar envio',
+      stop: 'Parar de compartilhar',
+      /** O rótulo lido pelo leitor de tela, para saber de qual template é o botão. */
+      named: (action: string, name: string) => `${action}: ${name}`,
+      shareExplanation:
+        'Uma cópia vai para a moderação. Aprovada, qualquer pessoa no Cecília pode usá-la, sem ver o seu nome. Mudar o template depois não muda a cópia.',
+      updateExplanation:
+        'O template como está agora vai para a moderação. Até ela aprovar, todos continuam com a versão anterior.',
+      peopleWarning:
+        'Antes de enviar, confira se não há nomes de pessoas, como os dos noivos, no nome, na descrição e nos momentos.',
+      send: 'Enviar para análise',
+      stopQuestion: (name: string) =>
+        `Parar de compartilhar "${name}"? Ele sai agora da lista de todos. Os eventos que já o usaram continuam como estão, e o template continua com você.`,
+    },
     use: 'Usar template',
     useNamed: (name: string) => `Usar template ${name}`,
     saveFromSetlist: 'Salvar momentos como template',
@@ -3104,6 +3179,12 @@ export const ptBR = {
       'invalid-template-moments': 'Um template tem de 1 a 40 momentos, cada um com nome.',
       'duplicate-template-moment': 'Dois momentos não podem ter o mesmo nome.',
       'template-limit': 'Você chegou ao limite de 50 templates. Exclua um para criar outro.',
+      'template-in-review': 'Este template já está em análise.',
+      'template-already-shared': 'A versão disponível para todos já é igual a esta.',
+      'template-review-limit':
+        'Você já tem 5 templates em análise. Espere a moderação ou cancele um envio.',
+      'template-not-in-review': 'Este envio não está mais em análise. Abra a lista de novo.',
+      'template-not-shared': 'Este template não está mais disponível para todos.',
       'stale-template': 'O template mudou em outro aparelho. Volte à lista e abra-o de novo.',
     } as Readonly<Record<string, string>>,
   },
@@ -3679,6 +3760,7 @@ export const ptBR = {
     musicianRole: 'Músicos',
     /** No lugar do nome de uma conta que não existe mais. */
     removedAccount: 'Conta removida',
+    templateApproved: 'Template aprovado.',
     /** Registro da auditoria quando a moderação aprova uma versão. */
     versionApproved: 'Versão aprovada.',
     /** Gravado no registro vazio que a exclusão de conta deixa (ADR-022). */

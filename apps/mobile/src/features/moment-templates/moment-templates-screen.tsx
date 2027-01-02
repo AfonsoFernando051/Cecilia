@@ -1,10 +1,12 @@
 import {
+  describeTemplateSharing,
   momentLabel,
   useMessages,
   useMomentTemplateActions,
   useMomentTemplates,
 } from '@missa/app-core';
 import type { MomentTemplate } from '@missa/domain';
+import type { Messages } from '@missa/i18n';
 import { useRouter } from 'expo-router';
 import { Copy, Pencil, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -16,8 +18,9 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Strong } from '../../ui/text';
+import { TemplateSharingActions } from './template-sharing-actions';
 
-/** Os templates de momentos da conta (BR73). */
+/** Os templates de momentos da conta (BR73) e como cada um está para os outros (BR78). */
 export function MomentTemplatesScreen() {
   const t = useMessages();
   const router = useRouter();
@@ -44,16 +47,15 @@ export function MomentTemplatesScreen() {
         <TemplateCard
           key={template.id}
           template={template}
-          pending={actions.pending}
+          actions={actions}
           onEdit={() => router.push(`/moment-templates/${template.id}`)}
-          onCopy={() => void actions.copy(template)}
           onRemove={() => setRemoving(template)}
         />
       ))}
       {removing && (
         <ConfirmDialog
           title={t.momentTemplates.confirmRemove}
-          message={t.momentTemplates.removeQuestion(removing.name)}
+          message={removalMessage(removing, t)}
           confirmLabel={t.momentTemplates.confirmRemove}
           confirmVariant="destructive"
           onConfirm={() => void actions.remove(removing.id)}
@@ -64,18 +66,28 @@ export function MomentTemplatesScreen() {
   );
 }
 
+/** Excluir também tira da análise e da lista de todos (BR78). */
+function removalMessage({ name, sharing }: MomentTemplate, t: Messages): string {
+  const view = describeTemplateSharing(sharing, t);
+  const question = t.momentTemplates.removeQuestion(name);
+  return view?.canStop || view?.canCancel
+    ? `${question} ${t.momentTemplates.removeShared}`
+    : question;
+}
+
 interface TemplateCardProps {
   readonly template: MomentTemplate;
-  readonly pending: boolean;
+  readonly actions: ReturnType<typeof useMomentTemplateActions>;
   readonly onEdit: () => void;
-  readonly onCopy: () => void;
   readonly onRemove: () => void;
 }
 
-function TemplateCard({ template, pending, onEdit, onCopy, onRemove }: TemplateCardProps) {
+function TemplateCard({ template, actions, onEdit, onRemove }: TemplateCardProps) {
   const t = useMessages();
   const { spacing } = useTheme();
-  const { type, name, description, moments } = template;
+  const { type, name, description, moments, sharing } = template;
+  const { pending } = actions;
+  const view = describeTemplateSharing(sharing, t);
   return (
     <Panel>
       <View style={{ gap: spacing[1] }}>
@@ -83,6 +95,8 @@ function TemplateCard({ template, pending, onEdit, onCopy, onRemove }: TemplateC
         <Muted>{`${t.eventTypes[type]} · ${t.momentTemplates.momentCount(moments.length)}`}</Muted>
         {description !== '' && <Body>{description}</Body>}
         <Muted>{moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}</Muted>
+        {view && <Strong>{view.status}</Strong>}
+        {view?.reason && <Body>{view.reason}</Body>}
       </View>
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         <Button
@@ -98,7 +112,7 @@ function TemplateCard({ template, pending, onEdit, onCopy, onRemove }: TemplateC
           icon={Copy}
           iconOnly
           disabled={pending}
-          onPress={onCopy}
+          onPress={() => void actions.copy(template)}
         />
         <Button
           label={t.momentTemplates.remove(name)}
@@ -109,6 +123,7 @@ function TemplateCard({ template, pending, onEdit, onCopy, onRemove }: TemplateC
           onPress={onRemove}
         />
       </View>
+      {view && <TemplateSharingActions template={template} view={view} actions={actions} />}
     </Panel>
   );
 }

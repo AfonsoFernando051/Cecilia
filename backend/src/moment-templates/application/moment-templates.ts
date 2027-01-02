@@ -1,5 +1,6 @@
 import {
   checkMomentTemplate,
+  describeSharing,
   TEMPLATES_PER_ACCOUNT_MAX,
   type MomentTemplate,
   type MomentTemplateContent,
@@ -8,10 +9,11 @@ import {
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
-import type { MomentTemplateRepository } from './ports';
+import type { MomentTemplateRepository, TemplateSubmissionRepository } from './ports';
 
 export interface MomentTemplatesDependencies {
   readonly templates: MomentTemplateRepository;
+  readonly submissions: TemplateSubmissionRepository;
   readonly ids: Ids;
   readonly clock: Clock;
   readonly transactions: Transactions;
@@ -41,8 +43,14 @@ function validContent(
 export class MomentTemplates {
   constructor(private readonly deps: MomentTemplatesDependencies) {}
 
-  list(userId: string): Promise<MomentTemplate[]> {
-    return this.deps.templates.listOf(userId);
+  /** Com o que aconteceu a cada um no compartilhamento (BR78). */
+  async list(userId: string): Promise<MomentTemplate[]> {
+    const templates = await this.deps.templates.listOf(userId);
+    const sent = await this.deps.submissions.ofTemplates(templates.map(({ id }) => id));
+    return templates.map((template) => ({
+      ...template,
+      sharing: describeSharing(sent.filter(({ templateId }) => templateId === template.id)),
+    }));
   }
 
   create(userId: string, input: CreateMomentTemplate): Promise<MomentTemplate> {
@@ -87,9 +95,14 @@ export class MomentTemplates {
     });
   }
 
-  /** Na eliminação da conta, depois do prazo (ADR-022). */
+  /** Na eliminação da conta, depois do prazo (ADR-022): só as cópias aprovadas ficam (BR78). */
   eraseOf(userId: string): Promise<void> {
-    return this.deps.templates.deleteAllOf(userId);
+    const { templates, submissions, transactions } = this.deps;
+    return transactions.run(async () => {
+      await templates.lockOwner(userId);
+      await submissions.releaseApprovedOf(userId);
+      await templates.deleteAllOf(userId);
+    });
   }
 
   private now(): string {

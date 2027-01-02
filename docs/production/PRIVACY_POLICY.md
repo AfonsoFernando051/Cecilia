@@ -50,7 +50,7 @@ No Android configurado para receber notificações, o Firebase Cloud Messaging d
 
 Você pode solicitar a exclusão em **Perfil**. Na web, a página `/delete-account` traz orientações. Se você for a única pessoa que pode administrar um grupo com outros membros ou a plataforma, talvez precise transferir a função antes. Se não conseguir, procure [canal de assistência acessível sem login].
 
-Quando o pedido é aceito, as sessões são revogadas. Entrar novamente dentro de 15 dias desfaz o pedido. Após o prazo, o processamento de exclusão remove as credenciais e o vínculo Google, substitui o nome e o e-mail no cadastro e elimina playlists e o espaço pessoal. Eventos e repertórios de grupo, contribuições e registros de revisão podem permanecer. Dados em aparelhos desconectados podem depender da reconexão para a limpeza.
+Quando o pedido é aceito, as sessões são revogadas. Entrar novamente dentro de 15 dias desfaz o pedido. Após o prazo, o processamento de exclusão remove as credenciais e o vínculo Google, substitui o nome e o e-mail no cadastro e elimina playlists, templates de momentos e o espaço pessoal. A cópia de um template já aprovada para todos permanece, sem o autor. Eventos e repertórios de grupo, contribuições e registros de revisão podem permanecer. Dados em aparelhos desconectados podem depender da reconexão para a limpeza.
 
 [Informar prazo efetivo da eliminação após a janela, dados residuais, finalidades, prazos ou critérios por categoria, cópias de segurança e hipóteses de preservação. Conferir o conteúdo de notificações, históricos de entrega e campos livres. Não garantir anonimização sem evidência.]
 

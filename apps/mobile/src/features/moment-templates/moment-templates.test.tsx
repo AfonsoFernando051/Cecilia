@@ -1,4 +1,5 @@
-import type { MockApiClient } from '@missa/api-client/mock';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import type { ReviewDecision } from '@missa/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
@@ -38,6 +39,51 @@ describe('MomentTemplatesScreen (BR73)', () => {
     await press('Excluir template');
     await waitFor(() => expect(screen.queryByText('Retiro curto')).toBeNull());
     expect(screen.getByText('Cópia de Retiro curto')).toBeTruthy();
+  });
+});
+
+/** O template de Ana, enviado e decidido pela moderação. */
+const decided = (decision: ReviewDecision) => async (mock: MockApiClient) => {
+  const { id } = await mock.client.momentTemplates.create(retreat);
+  await mock.client.momentTemplates.submit(id);
+  await mock.controls.signInAs(MOCK_IDS.users.carla);
+  const [sent] = (await mock.client.moderation.templates()).submissions;
+  await mock.client.moderation.reviewTemplate(sent?.template.id ?? '', decision);
+  await mock.controls.signInAs(MOCK_IDS.users.ana);
+};
+
+describe('sharing a template with everyone (BR78)', () => {
+  it('warns about names of people before sending, and lets the author cancel', async () => {
+    await renderApp(<MomentTemplatesScreen />, { setup: withRetreat });
+    expect(await screen.findByText('Só para você')).toBeTruthy();
+
+    await press('Compartilhar com todos: Retiro curto');
+    expect(screen.getByText(/nomes de pessoas, como os dos noivos/)).toBeTruthy();
+    await press('Enviar para análise');
+
+    expect(await screen.findByText('Em análise')).toBeTruthy();
+    await press('Cancelar envio: Retiro curto');
+    expect(await screen.findByText('Só para você')).toBeTruthy();
+  });
+
+  it('shows why the moderation refused it', async () => {
+    await renderApp(<MomentTemplatesScreen />, {
+      setup: decided({ kind: 'reject', reason: 'Já existe um igual' }),
+    });
+
+    expect(await screen.findByText('Recusado')).toBeTruthy();
+    expect(screen.getByText('Motivo: Já existe um igual')).toBeTruthy();
+  });
+
+  it('asks before it stops sharing', async () => {
+    await renderApp(<MomentTemplatesScreen />, { setup: decided({ kind: 'approve' }) });
+    expect(await screen.findByText('Disponível para todos')).toBeTruthy();
+
+    await press('Parar de compartilhar: Retiro curto');
+    expect(screen.getByText(/Ele sai agora da lista de todos/)).toBeTruthy();
+    await press('Parar de compartilhar');
+
+    expect(await screen.findByText('Só para você')).toBeTruthy();
   });
 });
 

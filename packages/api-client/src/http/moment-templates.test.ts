@@ -42,4 +42,33 @@ describe('the moment templates over HTTP (BR73)', () => {
 
     expect(await api.list()).toEqual([template]);
   });
+
+  it('reads how each one is shared, and sends, cancels and stops (BR78)', async () => {
+    const sharing = { published: true, review: 'rejected' as const, reason: 'Repetido' };
+    const { server, api } = setup({
+      'GET /moment-templates': { status: 200, body: [{ ...template, sharing }] },
+      'POST /moment-templates/t1/submission': { status: 204 },
+      'DELETE /moment-templates/t1/submission': { status: 204 },
+      'DELETE /moment-templates/t1/publication': { status: 204 },
+    });
+
+    expect(await api.list()).toEqual([{ ...template, sharing }]);
+    await api.submit('t1');
+    await api.cancelSubmission('t1');
+    await api.stopSharing('t1');
+
+    expect(server.calls).toHaveLength(4);
+  });
+
+  it('lists the public ones, without the types it does not know (BR78)', async () => {
+    const shared = { id: 's1', type: 'retreat' as const, ...content };
+    const { api } = setup({
+      'GET /moment-templates?scope=public': {
+        status: 200,
+        body: [shared, { ...shared, type: 'vigil' }],
+      },
+    });
+
+    expect(await api.listPublic()).toEqual([shared]);
+  });
 });

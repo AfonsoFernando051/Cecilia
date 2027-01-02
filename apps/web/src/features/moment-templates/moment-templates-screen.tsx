@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  describeTemplateSharing,
   momentLabel,
   useMessages,
   useMomentTemplateActions,
@@ -19,8 +20,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
+import { TemplateSharingActions } from './template-sharing-actions';
 
-/** Os templates de momentos da conta (BR73). */
+/** Os templates de momentos da conta (BR73) e como cada um está para os outros (BR78). */
 export function MomentTemplatesScreen() {
   const t = useMessages();
   const templates = useMomentTemplates();
@@ -49,13 +51,7 @@ export function MomentTemplatesScreen() {
       {templates.isSuccess && templates.data.length > 0 && (
         <ul aria-label={t.momentTemplates.listLabel} className="panel divided max-w-3xl px-4">
           {templates.data.map((template) => (
-            <TemplateRow
-              key={template.id}
-              template={template}
-              pending={actions.pending}
-              onCopy={() => void actions.copy(template)}
-              onRemove={() => void actions.remove(template.id)}
-            />
+            <TemplateRow key={template.id} template={template} actions={actions} />
           ))}
         </ul>
       )}
@@ -65,14 +61,14 @@ export function MomentTemplatesScreen() {
 
 interface TemplateRowProps {
   readonly template: MomentTemplate;
-  readonly pending: boolean;
-  readonly onCopy: () => void;
-  readonly onRemove: () => void;
+  readonly actions: ReturnType<typeof useMomentTemplateActions>;
 }
 
-function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) {
+function TemplateRow({ template, actions }: TemplateRowProps) {
   const t = useMessages();
-  const { id, type, name, description, moments } = template;
+  const { id, type, name, description, moments, sharing } = template;
+  const { pending } = actions;
+  const view = describeTemplateSharing(sharing, t);
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-4">
       <div className="grid min-w-0 flex-1 basis-60 gap-1">
@@ -84,6 +80,8 @@ function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) 
         <span className="text-sm wrap-anywhere text-muted-foreground">
           {moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}
         </span>
+        {view && <span className="text-sm font-semibold">{view.status}</span>}
+        {view?.reason && <span className="text-sm wrap-anywhere">{view.reason}</span>}
       </div>
       <div className="flex gap-1">
         <ButtonLink
@@ -99,7 +97,7 @@ function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) 
           size="icon"
           aria-label={t.momentTemplates.copy(name)}
           disabled={pending}
-          onClick={onCopy}
+          onClick={() => void actions.copy(template)}
         >
           <Copy aria-hidden size={18} />
         </Button>
@@ -116,10 +114,13 @@ function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) 
           </DialogTrigger>
           <DialogContent>
             <DialogTitle className="text-xl">{t.momentTemplates.confirmRemove}</DialogTitle>
-            <DialogDescription>{t.momentTemplates.removeQuestion(name)}</DialogDescription>
+            <DialogDescription>
+              {t.momentTemplates.removeQuestion(name)}
+              {(view?.canStop || view?.canCancel) && ` ${t.momentTemplates.removeShared}`}
+            </DialogDescription>
             <div className="flex flex-wrap gap-2">
               <DialogClose asChild>
-                <Button variant="destructive" onClick={onRemove}>
+                <Button variant="destructive" onClick={() => void actions.remove(id)}>
                   {t.momentTemplates.confirmRemove}
                 </Button>
               </DialogClose>
@@ -130,6 +131,11 @@ function TemplateRow({ template, pending, onCopy, onRemove }: TemplateRowProps) 
           </DialogContent>
         </Dialog>
       </div>
+      {view && (
+        <div className="basis-full">
+          <TemplateSharingActions template={template} view={view} actions={actions} />
+        </div>
+      )}
     </li>
   );
 }

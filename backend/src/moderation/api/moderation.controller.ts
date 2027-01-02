@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { songLinksSchema, songTagsSchema, versionChoiceSchema } from '../../catalog';
 import { CurrentUser, ModeratorsOnly } from '../../identity';
 import { Moderation } from '../application/moderation';
+import { TemplateModerationDesk } from '../application/template-moderation';
 
 const note = z.string().trim().min(1).max(1000);
 const decisionSchema = z.discriminatedUnion('kind', [
@@ -27,7 +28,10 @@ const reasonSchema = z.strictObject({ reason: note });
 @Controller('moderation')
 @UseGuards(ModeratorsOnly)
 export class ModerationController {
-  constructor(@Inject(Moderation) private readonly moderation: Moderation) {}
+  constructor(
+    @Inject(Moderation) private readonly moderation: Moderation,
+    @Inject(TemplateModerationDesk) private readonly templates: TemplateModerationDesk,
+  ) {}
 
   @Get('queue')
   queue() {
@@ -97,5 +101,30 @@ export class ModerationController {
     @Body({ schema: reasonSchema }) { reason }: z.infer<typeof reasonSchema>,
   ) {
     await this.moderation.dismissReports(user, songId, reason);
+  }
+
+  @Get('moment-templates')
+  listTemplates(@CurrentUser() user: User) {
+    return this.templates.describe(user);
+  }
+
+  @Post('moment-templates/submissions/:submissionId/review')
+  @HttpCode(204)
+  async reviewTemplate(
+    @CurrentUser() user: User,
+    @Param('submissionId', ParseUUIDPipe) submissionId: string,
+    @Body({ schema: decisionSchema }) decision: z.infer<typeof decisionSchema>,
+  ) {
+    await this.templates.review(user, submissionId, decision);
+  }
+
+  @Post('moment-templates/:submissionId/take-down')
+  @HttpCode(204)
+  async takeDownTemplate(
+    @CurrentUser() user: User,
+    @Param('submissionId', ParseUUIDPipe) submissionId: string,
+    @Body({ schema: reasonSchema }) { reason }: z.infer<typeof reasonSchema>,
+  ) {
+    await this.templates.takeDown(user, submissionId, reason);
   }
 }

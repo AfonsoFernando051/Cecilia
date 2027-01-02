@@ -8,6 +8,7 @@ import {
   normalizeMomentName,
 } from '../setlists/moments';
 import { fail, ok, type Result } from '../shared/result';
+import type { TemplateSharing } from './template-sharing';
 
 /** Limites do template (BR73); o servidor os aplica. */
 export const TEMPLATE_NAME_MAX = 60;
@@ -44,6 +45,14 @@ export interface MomentTemplate extends MomentTemplateContent {
   /** Sobe uma unidade a cada mudança. */
   readonly revision: number;
   readonly updatedAt: string;
+  /** Como está para os outros (BR78). Ausente fora da lista e em servidores anteriores. */
+  readonly sharing?: TemplateSharing;
+}
+
+/** Um template aprovado, para todos: sem o autor, que só a moderação vê (BR78). */
+export interface PublicMomentTemplate extends MomentTemplateContent {
+  readonly id: string;
+  readonly type: MomentTemplateType;
 }
 
 export type MomentTemplateError =
