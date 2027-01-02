@@ -394,3 +394,13 @@ export { useRosterInvitations } from './rosters/use-roster-invitations';
 export { placeTourPanel, TOUR_PANEL_GAP, type TourPanelPlace } from './home-tour/place-tour-panel';
 export { useTeamNoteForm } from './setlists/use-team-note-form';
 export { usePersonalNote } from './song-notes/use-personal-note';
+export {
+  MAX_VIDEO_LINKS,
+  useCanImportSongs,
+  useSongImport,
+  type ImportItem,
+  type ImportStatus,
+  type SongImport,
+} from './song-import/use-song-import';
+export type { ImportNote, TextOrigin } from './song-import/imported-song';
+export { useArtistGenres, useSameTitleSongs } from './song-import/use-library-hints';

@@ -928,7 +928,7 @@ Uso previsto:
 ## ADR-035 — Finalizar o evento no lugar da duração fixa (DEM-046)
 **Aceita** em 2026-12-12, a pedido do usuário: o evento de um dia (missa, ensaio, louvor e adoração) deixa de valer como "em andamento" por um tempo fixo; fica em andamento até a equipe finalizar. Escolhas do usuário: sem ninguém finalizar, ele continua em andamento; quem pode editar o evento pode finalizá-lo.
 
-**Revisão de 2027-01-01 (DEM-186), a pedido do usuário.** O evento de um dia que ninguém finalizou sai sozinho na virada do dia, no fuso dele, e nunca antes de quatro horas do início. `eventPhase` calcula isso pela hora; `finishedAt` continua nulo, sem rotina no servidor, migração nem mudança de contrato, e os eventos antigos esquecidos passam para os anteriores assim que a versão entra. O servidor aplica a mesma regra ao convite de quem toca e à escala. Um app ou uma aba anterior mostra o evento em andamento até ser atualizado. Vale no lugar de "sem ninguém finalizar, ele continua em andamento", da alternativa descartada da meia-noite e do primeiro limite abaixo.
+**Revisão de 2027-01-01 (DEM-187), a pedido do usuário.** O evento de um dia que ninguém finalizou sai sozinho na virada do dia, no fuso dele, e nunca antes de quatro horas do início. `eventPhase` calcula isso pela hora; `finishedAt` continua nulo, sem rotina no servidor, migração nem mudança de contrato, e os eventos antigos esquecidos passam para os anteriores assim que a versão entra. O servidor aplica a mesma regra ao convite de quem toca e à escala. Um app ou uma aba anterior mostra o evento em andamento até ser atualizado. Vale no lugar de "sem ninguém finalizar, ele continua em andamento", da alternativa descartada da meia-noite e do primeiro limite abaixo.
 
 **Dado.** Coluna nova `events.finished_at` (`timestamptz`, nula); `MinistryEvent.finishedAt` é opcional no cliente, para cópias guardadas antes do campo, e vale como `null`. Não é um novo `status`: o evento finalizado continua agendado e editável (BR10 só trava o cancelado), e cancelar segue definitivo.
 
@@ -1719,3 +1719,14 @@ OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes 
 - Num app Android anterior, o toque só abre o app.
 
 OpenAPI 0.52.0. Migração `1796799600000_signup-notices`. Sem biblioteca nova. **Publicar o servidor antes dos clientes.**
+
+## ADR-061 — Importação de músicas em lote (BR89, RF70, DEM-186)
+**Aceita** em 2027-01-01, a pedido do usuário: o trabalho de buscar, converter, enviar e aprovar cifras, feito por fora do app com automação do navegador, passa a ser uma seção do Cecília, para quem modera ou administra.
+
+**Onde roda.** A conversão é pura e fica no cliente, em `packages/chords`: `readVideoSheet` lê a descrição de um vídeo e `estimateKey` deduz o tom. O texto de uma descrição é alinhado a olho na fonte do YouTube, proporcional; por isso o acorde é posto pela largura desenhada, com uma tabela das larguras da Roboto, e não pela coluna. A tabela evita medir no navegador com uma fonte que a página do Cecília não tem. O lote fica em memória, em `app-core` (`useSongImport`).
+
+**Servidor.** Módulo novo `song-import`. `POST /api/v1/song-imports` confere repetidas, envia pelo caso de uso do catálogo e aprova pelo da moderação, numa transação só, com a trava das associações: dois pedidos iguais ao mesmo tempo não duplicam, e uma falha não deixa música pela metade. `POST /api/v1/song-imports/video-texts` lê a descrição pela API oficial, com a `YOUTUBE_API_KEY` da ADR-032 (1 unidade da cota por vídeo). Nada da descrição é guardado nem vai a logs. Não há migração nem dependência nova.
+
+**Acesso.** O guard `SongImportersOnly` aceita moderador ou administrador. Os papéis seguem independentes (BR24): o administrador não ganha a fila, só a aprovação do que importou neste pedido.
+
+**Alternativas descartadas.** Ler o Cifra Club pelo servidor: o site recusa leitura automatizada com HTTP 403, e a recusa é respeitada; a pessoa copia e cola. Abrir toda a moderação ao administrador: contraria o BR24. Enviar e aprovar em chamadas separadas do cliente: uma queda entre elas deixaria música enviada sem publicar.

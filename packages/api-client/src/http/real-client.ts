@@ -7,6 +7,7 @@ import { createHttpLiturgyApi } from './liturgy';
 import { createHttpManualApi } from './manual';
 import { createHttpMinistriesApi } from './ministries';
 import { createHttpModerationApi } from './moderation';
+import { createHttpSongImportsApi } from './song-imports';
 import { createHttpNotificationsApi } from './notifications';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlansApi } from './plans';
@@ -36,6 +37,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     guests: createHttpEventGuestsApi(session.send, session.sendPublic),
     plans: createHttpPlansApi(session.send),
     moderation: createHttpModerationApi(session.send),
+    songImports: createHttpSongImportsApi(session.send),
     admin: createHttpAdminApi(session.send),
     notifications: createHttpNotificationsApi(session.send),
     rosters: createHttpRostersApi(session.send),

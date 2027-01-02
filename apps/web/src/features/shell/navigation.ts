@@ -9,6 +9,7 @@ import {
   Church,
   CircleUser,
   Download,
+  FileMusic,
   HeartHandshake,
   House,
   ListMusic,
@@ -82,7 +83,7 @@ function groupOf(href: string): SidebarGroupName {
   if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
     return 'songs';
   if (['/profile', '/manual', '/android', '/support'].includes(href)) return 'account';
-  if (['/moderation', '/admin', '/usage'].includes(href)) return 'admin';
+  if (['/moderation', '/import-songs', '/admin', '/usage'].includes(href)) return 'admin';
   return 'ministry';
 }
 
@@ -106,6 +107,7 @@ const AREA_OF: Readonly<Record<string, keyof Features>> = {
   '/calendar': 'liturgy',
   '/downloads': 'downloads',
   '/moderation': 'moderation',
+  '/import-songs': 'moderation',
 };
 
 /** Tira da navegação o que ainda não está ligado (ADR-013). */
@@ -121,6 +123,13 @@ export const moderationItem = (t: Messages): NavItem => ({
   href: '/moderation',
   label: t.navigation.moderation,
   icon: ShieldCheck,
+});
+
+/** Importação em lote, de quem modera ou administra (BR89). */
+export const importSongsItem = (t: Messages): NavItem => ({
+  href: '/import-songs',
+  label: t.songImport.title,
+  icon: FileMusic,
 });
 
 /** Acrescentado só para administradores da plataforma, na barra lateral e no Perfil. */
@@ -150,6 +159,7 @@ export function itemsBeyondTheBar(
   return [
     ...sidebarItems(undefined, t),
     ...(isModerator ? [moderationItem(t)] : []),
+    ...(isModerator || isAdmin ? [importSongsItem(t)] : []),
     ...(isAdmin ? [usersItem(t), usageItem(t)] : []),
   ].filter(({ href }) => !inTheBar.has(href));
 }

@@ -22,6 +22,7 @@ export {
   mediaProviderLabels,
   NO_LINKS,
   parseMediaReference,
+  youtubeVideoId,
   type MediaProvider,
   type MediaReference,
   type SongLinks,
@@ -465,3 +466,5 @@ export {
   type RosterNoticeKind,
   type RosterNoticeSubject,
 } from './rosters/notices';
+export { isSameSheet, isSameTitle } from './catalog/same-sheet';
+export { canImportSongs } from './ministries/platform-access';

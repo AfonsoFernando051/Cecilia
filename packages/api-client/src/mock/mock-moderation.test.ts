@@ -307,3 +307,24 @@ describe('a version proposed by the moderation (BR06)', () => {
     });
   });
 });
+
+describe('importing songs', () => {
+  const song = {
+    title: 'Canção Importada',
+    artists: ['Autor Exemplo'],
+    chordPro: '[G]Luz',
+    originalKey: 'G',
+    moments: [],
+  };
+
+  it('publishes at once, refuses a repeated song and who has no such role', async () => {
+    const { songId, status } = await api.songImports.import({ song, publish: true });
+    expect(status).toBe('published');
+    expect((await api.songs.get(songId)).song.status).toBe('published');
+    await expect(api.songImports.import({ song, publish: true })).rejects.toMatchObject({
+      message: 'song-already-published',
+    });
+    await signInAs(users.ana);
+    await expectApiError(api.songImports.import({ song, publish: false }), 'forbidden');
+  });
+});
