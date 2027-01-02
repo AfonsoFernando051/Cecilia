@@ -45,17 +45,18 @@ describe('event queries', () => {
     const over = event('antes', '2026-11-30T09:00:00.000Z', {
       finishedAt: '2026-11-30T10:30:00.000Z',
     });
-    // Sem ninguém finalizar, a missa de horas atrás segue em andamento (BR18).
-    const forgotten = event('esquecida', '2026-11-30T08:00:00.000Z');
+    // Sem ninguém finalizar, a missa segue em andamento no dia dela e sai na virada (BR18).
+    const unfinished = event('sem finalizar', '2026-11-30T08:00:00.000Z');
+    const yesterday = event('de ontem', '2026-11-29T22:00:00.000Z');
 
     const { result } = await renderCoreHook(() =>
-      useEventsByPhase([over, forgotten, retreat, now, later]),
+      useEventsByPhase([yesterday, over, unfinished, retreat, now, later]),
     );
 
     expect(result.current).toEqual({
-      inProgress: [forgotten, retreat, now],
+      inProgress: [unfinished, retreat, now],
       upcoming: [later],
-      past: [over],
+      past: [yesterday, over],
     });
   });
 

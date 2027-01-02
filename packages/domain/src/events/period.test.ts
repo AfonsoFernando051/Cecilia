@@ -86,11 +86,35 @@ describe('eventPhase', () => {
     expect(phaseAt('2026-12-11T21:59:59.000Z')).toBe('upcoming');
   });
 
-  it('keeps an event in progress from its start until someone finishes it', () => {
+  it('keeps an event nobody finished in progress until its local day is over', () => {
     expect(phaseAt('2026-12-11T22:00:00.000Z')).toBe('in-progress');
-    // Sem horário de término, nem horas nem dias depois ele sai sozinho.
-    expect(phaseAt('2026-12-12T03:00:00.000Z')).toBe('in-progress');
-    expect(phaseAt('2026-12-20T22:00:00.000Z')).toBe('in-progress');
+    // Meia-noite em São Paulo é 3h UTC.
+    expect(phaseAt('2026-12-12T02:59:00.000Z')).toBe('in-progress');
+    expect(phaseAt('2026-12-12T03:00:00.000Z')).toBe('past');
+    expect(phaseAt('2026-12-20T22:00:00.000Z')).toBe('past');
+  });
+
+  it('turns the day in the time zone of the event', () => {
+    // Meia-noite em Rio Branco é 5h UTC.
+    const acre = { timezone: 'America/Rio_Branco' };
+
+    expect(phaseAt('2026-12-12T04:59:00.000Z', acre)).toBe('in-progress');
+    expect(phaseAt('2026-12-12T05:00:00.000Z', acre)).toBe('past');
+  });
+
+  it('does not end at midnight a mass that started late: it has four hours', () => {
+    // Das 23h de 24/12 em São Paulo (2h UTC) às 3h (6h UTC).
+    const christmas = { startsAt: '2026-12-25T02:00:00.000Z' };
+
+    expect(phaseAt('2026-12-25T03:30:00.000Z', christmas)).toBe('in-progress');
+    expect(phaseAt('2026-12-25T05:59:00.000Z', christmas)).toBe('in-progress');
+    expect(phaseAt('2026-12-25T06:00:00.000Z', christmas)).toBe('past');
+  });
+
+  it('puts an event back in progress when it is moved to a later day', () => {
+    const moved = { startsAt: '2026-12-18T22:00:00.000Z' };
+
+    expect(phaseAt('2026-12-18T22:30:00.000Z', moved)).toBe('in-progress');
   });
 
   it('moves a finished event to the past', () => {

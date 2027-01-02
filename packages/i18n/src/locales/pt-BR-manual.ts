@@ -126,7 +126,7 @@ export const ptBRManual: {
         },
         {
           title: 'Finalizar ou cancelar',
-          text: 'Um evento de um dia fica em andamento até alguém tocar em “Finalizar evento”. O retiro termina sozinho, no horário informado. “Cancelar evento” não pode ser desfeito.',
+          text: 'Um evento de um dia fica em andamento até alguém tocar em “Finalizar evento” ou, se ninguém tocar, até a virada do dia. O retiro termina sozinho, no horário informado. “Cancelar evento” não pode ser desfeito.',
         },
       ],
     },
