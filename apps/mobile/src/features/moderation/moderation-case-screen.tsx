@@ -1,11 +1,13 @@
 import type { ModerationCase } from '@missa/api-client';
 import {
+  describeDiagnostic,
   describeSongTags,
   useModerationActions,
   useModerationCase,
   useMessages,
   useNoteName,
 } from '@missa/app-core';
+import { parseChordPro } from '@missa/chords';
 import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
@@ -113,6 +115,9 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}
         </Muted>
       )}
+      {parseChordPro(version.chordPro).diagnostics.map((diagnostic, index) => (
+        <Muted key={index}>{describeDiagnostic(diagnostic, t)}</Muted>
+      ))}
       <Panel>
         <ChordSheet
           source={version.chordPro}

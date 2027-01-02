@@ -49,6 +49,7 @@ export interface SongMetadata {
 export type DiagnosticCode =
   | 'unclosed-chord'
   | 'unrecognized-chord'
+  | 'ambiguous-major'
   | 'malformed-directive'
   | 'unknown-directive'
   | 'invalid-key'

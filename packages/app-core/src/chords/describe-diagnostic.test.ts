@@ -16,6 +16,7 @@ describe('describeDiagnostic', () => {
     const codes = [
       'unclosed-chord',
       'unrecognized-chord',
+      'ambiguous-major',
       'malformed-directive',
       'unknown-directive',
       'invalid-key',

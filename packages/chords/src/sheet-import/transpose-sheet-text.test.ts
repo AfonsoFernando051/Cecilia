@@ -7,6 +7,12 @@ describe('transposeSheetText', () => {
       { text: '[Intro] C#/F    | (2x)\r\nTexto de teste\r\n', chordCount: 1 },
     );
   });
+  it('transposes every chord of a line pasted with invisible characters', () => {
+    expect(transposeSheetText('E  G#m\u200B', 1, 'flats')).toEqual({
+      text: 'F  Am',
+      chordCount: 2,
+    });
+  });
   it('preserves suffixes, bracket labels, comments and lyrics', () => {
     expect(
       transposeSheetText('{key: Dm}\n[Verso]\nA [Dm7(b5)]palavra\n# [D]\nE a letra', -1, 'flats'),
