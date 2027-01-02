@@ -35,3 +35,8 @@ export function soundingPitches(frets: Frets): Set<PitchClass> {
 export function readFrets(text: string): Frets {
   return [...text].map((symbol) => (symbol === 'x' ? MUTED : Number(symbol)));
 }
+
+/** Se a segunda forma é a primeira com as mesmas cordas ou com menos cordas soando. */
+export function coversFrets(frets: Frets, other: Frets): boolean {
+  return other.every((fret, index) => fret === MUTED || fret === frets[index]);
+}

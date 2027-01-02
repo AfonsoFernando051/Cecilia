@@ -11,7 +11,7 @@ Módulos identity, ministries, catalog, moderation, events, setlists, liturgy, s
 ## ADR-003 — Cifras
 ChordPro como fonte canônica; parser TypeScript compartilhado, AST com segmentos acorde/letra, renderização específica por plataforma. Transpor raiz e baixo, preservar qualidade e extensões; escolher grafia conforme tonalidade. Testar C/G, F#m7, Bb9, G7M, retorno de 12 semitons e texto malformado. Nunca inferir acordes de espaços na renderização final.
 
-**Desenhos dos acordes (DEM-051, BR31).** O desenho no violão sai do próprio acorde, sem tabela externa nem dependência nova, em `packages/chords/src/diagram/`: `chordTones` lê o sufixo (notação brasileira e internacional) e separa as notas obrigatórias das que o violão costuma omitir; `knownShape` usa formas de referência, as abertas de C, D, G e B7 e as móveis com raiz na sexta e na quinta corda para as qualidades comuns; para o resto (extensões, baixo invertido), `searchVoicing` procura a forma de menor custo com o baixo como nota mais grave, no máximo quatro dedos e uma pestana do indicador. `chordDiagram` devolve `null` para sufixo que não sabe ler. `songChordDiagrams` lista os acordes da música já transposta. No `app-core`, `chordDiagramLayout` calcula a geometria comum e `describeChordDiagram` o texto do leitor de tela; web (SVG) e app (`react-native-svg`, já usado pelos ícones) só desenham.
+**Desenhos dos acordes (DEM-051, BR31).** O desenho no violão sai do próprio acorde, sem tabela externa nem dependência nova, em `packages/chords/src/diagram/`: `chordTones` lê o sufixo (notação brasileira e internacional) e separa as notas obrigatórias das que o violão costuma omitir; `knownShape` usa formas de referência, as abertas de C, D, G e B7 e as móveis com raiz na sexta e na quinta corda para as qualidades comuns; `searchVoicingsByPosition` procura, em cada posição da mão, a forma de menor custo com o baixo como nota mais grave, no máximo quatro dedos e uma pestana do indicador. `chordShapes` põe a de referência primeiro (ou, sem ela, a de menor custo) e as outras em seguida; `ChosenShapes` guarda a escolhida por acorde (BR86), que o `ChordShapesProvider` do `app-core` lembra por uma `ChoiceStore`. `chordDiagram` devolve `null` para sufixo que não sabe ler. `songChordDiagrams` lista os acordes da música já transposta. No `app-core`, `chordDiagramLayout` calcula a geometria comum e `describeChordDiagram` o texto do leitor de tela; web (SVG) e app (`react-native-svg`, já usado pelos ícones) só desenham.
 
 **Riffs e dedilhados (DEM-061, BR37).** `withoutRiffs`, em `packages/chords/src/riffs/`, recebe a AST e devolve outra sem as linhas do riff, sem mudar o ChordPro guardado nem o contrato: o filtro roda no aparelho, antes da transposição, e funciona sem rede. Cada linha ganha um papel (rótulo, pauta com nome da corda, pauta sem nome, marca de parte, linha só de acordes, letra), e o trecho escondido é a pauta, mais as linhas só de acordes logo abaixo de um rótulo de riff. `tab-staff.ts` é a única definição de pauta: o importador de PDF (ADR-030) usa o mesmo `isNamedTabStaff`. A web e o app aplicam o filtro na cifra transposta do modo músico conforme a preferência `showRiffs` do `app-core`; os desenhos dos acordes saem da mesma cifra filtrada.
 
@@ -542,7 +542,7 @@ O esquema e o slug `missa-musica` e os pacotes `@missa/*` continuam os mesmos.
 - Um token interceptado pode ser reapresentado até vencer (cerca de 1 hora): sem nonce, como no ADR-012.
 - Não há como desvincular o Google. Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas.
 - O vínculo exige senha: contas só do Google não vinculam outra conta Google e não tinham tela para definir senha (a recuperação de senha resolvia). **A senha no Perfil foi resolvida no [ADR-038](#adr-038--senha-para-a-conta-criada-pelo-google-dem-054).**
-- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-042).
+- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-184).
 
 **Alternativas descartadas.**
 - Vincular sozinho pelo e-mail na entrada: abre a tomada de conta descrita acima.
@@ -1050,7 +1050,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 **Alternativas descartadas.** Playlist por ministério: mistura permissão com gosto pessoal. Armazenamento offline próprio para playlist: duplicaria os adaptadores e as regras de validade. Versão fixa por música na playlist: pede ação manual a cada versão nova, e a cópia offline já fixa a versão no que importa.
 
 ## ADR-038 — Senha para a conta criada pelo Google (DEM-054)
-**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-042.
+**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-184.
 
 **Fluxo.** No Perfil, na seção "Entrar com Google" do app ou, na web, em "Criar senha", dentro de "Como você entra" (DEM-069), a conta que só entra pelo Google encontra o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
 
@@ -1070,7 +1070,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 
 **Limitações e pendências.**
 - Nenhum e-mail avisa que uma senha foi criada, como também não avisa a troca pela recuperação.
-- Desvincular o Google continua pendente (DEM-042).
+- Desvincular o Google continua pendente (DEM-184).
 - Se a pessoa mudar o e-mail no Google, a conta continua com o e-mail do cadastro (ADR-012), e é com ele que se entra por senha.
 
 **Alternativas descartadas.**
@@ -1373,7 +1373,7 @@ OpenAPI 0.32.0.
 **Aceita** em 2026-12-16, a pedido do usuário, que perguntou se dava para exportar o repertório em PowerPoint além do PDF. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); com cifra ou somente letra; fundo preto e texto branco; a forma de gerar o arquivo, a critério da implementação. Regra em BR46; requisito RF45.
 
 **Decisão.**
-- `GET /events/{eventId}/setlist/pptx/{draft|published}?format=chords|lyrics` usa o mesmo caso de uso do PDF, `SetlistExport` (antes `SetlistPdf`), que lê o repertório e confere o acesso. Só o desenho muda. Um controller, `SetlistFilesController`, atende `pdf` e `pptx`, com `Cache-Control: private, no-store` e o nome `cecilia-repertorio-{evento}-{fonte}[-letra].{pdf|pptx}`.
+- `GET /events/{eventId}/setlist/pptx/{draft|published}?format=chords|lyrics` usa o mesmo caso de uso do PDF, `SetlistExport` (antes `SetlistPdf`), que lê o repertório e confere o acesso. Só o desenho muda. Um controller, `SetlistFilesController`, atende `pdf` e `pptx`, com `Cache-Control: private, no-store` e o nome `cecilia-repertorio-{evento}-{fonte}[-letra].{pdf|pptx}` no cabeçalho. Desde 31/12/2026, a web e o app gravam o arquivo com um nome legível, montado por `setlistFileName` no `app-core`: `{título} - {DD-MM-AAAA} - {Com cifra|Somente letra}[ - Rascunho].{pdf|pptx}`.
 - `planSlides`, puro, decide os slides do BR46. `presentationFiles` escreve as partes do formato aberto do Office (ECMA-376): um mestre de fundo preto, um leiaute em branco, o tema e um slide por item. `zipArchive` empacota com o `node:zlib` (deflate e CRC-32) e data fixa, para o mesmo repertório dar os mesmos bytes.
 - Fontes Arial e Courier New, sem incorporação: o arquivo costuma abrir no computador da igreja, que pode não ter as fontes do app. O tamanho da letra vem da linha mais longa do slide, entre 48 e 28 pt; a cifra usa 28 pt, que cabem 52 colunas de Courier New. O acorde fica em âmbar e negrito; o nome da parte e as anotações, em cinza.
 - A cifra é dividida pelo mesmo `sheetRows` do PDF, que agora quebra a linha longa no último espaço sem acorde em cima, e não no meio da palavra. O PDF também ganhou essa quebra.
@@ -1657,7 +1657,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 
 ## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
-**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as três primeiras, as únicas implementadas.
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as quatro primeiras, as únicas implementadas.
 
 **Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
 
@@ -1687,6 +1687,14 @@ Migração `1796702400000_draft-moments`. Sem biblioteca nova.
 
 OpenAPI 0.50.0. Sem biblioteca nova.
 
+**Do ensaio ao evento (DEM-165, 01/01/2027).** `POST /events/{id}/conversion`, com `If-Match`, recebe os campos editáveis. O tipo sai do rascunho, no servidor.
+- O caso de uso fica em `events`, que confere quem pode, trava o evento e as datas e muda o tipo. O repertório responde pela porta `RehearsalSetlists`, ligada na composição como as das repetições (ADR-043), na mesma transação: uma recusa desfaz tudo.
+- O tipo do evento passa a dizer os momentos. Por isso `moments_type` volta a nulo no rascunho e nas publicações do evento; número, músicas, autor e data de cada revisão não mudam. Deixá-lo na revisão faria a missa parecer ter mudança por publicar, e a cópia por link levaria um campo que a missa recusa.
+- "Criar a partir" não tem rota: usa a criação de evento e a cópia do repertório, que o domínio adapta ao tipo de destino (`setlistCopyFor`).
+- A cópia offline não guarda o tipo do evento: na reconexão, recebe o título novo.
+
+OpenAPI 0.54.0. Sem migração nem biblioteca nova. **Publicar o servidor antes dos clientes.** Um app anterior abre o evento já transformado, porque conhece os três tipos.
+
 ## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).
 
@@ -1709,3 +1717,14 @@ OpenAPI 0.50.0. Sem biblioteca nova.
 - Num app Android anterior, o toque só abre o app.
 
 OpenAPI 0.52.0. Migração `1796799600000_signup-notices`. Sem biblioteca nova. **Publicar o servidor antes dos clientes.**
+
+## ADR-061 — Importação de músicas em lote (BR89, RF70, DEM-186)
+**Aceita** em 2027-01-01, a pedido do usuário: o trabalho de buscar, converter, enviar e aprovar cifras, feito por fora do app com automação do navegador, passa a ser uma seção do Cecília, para quem modera ou administra.
+
+**Onde roda.** A conversão é pura e fica no cliente, em `packages/chords`: `readVideoSheet` lê a descrição de um vídeo e `estimateKey` deduz o tom. O texto de uma descrição é alinhado a olho na fonte do YouTube, proporcional; por isso o acorde é posto pela largura desenhada, com uma tabela das larguras da Roboto, e não pela coluna. A tabela evita medir no navegador com uma fonte que a página do Cecília não tem. O lote fica em memória, em `app-core` (`useSongImport`).
+
+**Servidor.** Módulo novo `song-import`. `POST /api/v1/song-imports` confere repetidas, envia pelo caso de uso do catálogo e aprova pelo da moderação, numa transação só, com a trava das associações: dois pedidos iguais ao mesmo tempo não duplicam, e uma falha não deixa música pela metade. `POST /api/v1/song-imports/video-texts` lê a descrição pela API oficial, com a `YOUTUBE_API_KEY` da ADR-032 (1 unidade da cota por vídeo). Nada da descrição é guardado nem vai a logs. Não há migração nem dependência nova.
+
+**Acesso.** O guard `SongImportersOnly` aceita moderador ou administrador. Os papéis seguem independentes (BR24): o administrador não ganha a fila, só a aprovação do que importou neste pedido.
+
+**Alternativas descartadas.** Ler o Cifra Club pelo servidor: o site recusa leitura automatizada com HTTP 403, e a recusa é respeitada; a pessoa copia e cola. Abrir toda a moderação ao administrador: contraria o BR24. Enviar e aprovar em chamadas separadas do cliente: uma queda entre elas deixaria música enviada sem publicar.

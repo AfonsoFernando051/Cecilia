@@ -1,6 +1,9 @@
 import { parseChord } from './chord';
+import { withoutInvisible } from './invisible-characters';
 import { parseKey } from './key';
 import { NO_CHORD_ANNOTATIONS } from './no-chord';
+import { isBareTabStaff, isNamedTabStaff } from './riffs/tab-staff';
+import { parseSectionLabel } from './sheet-import/section-label';
 import type {
   ChordSymbol,
   Diagnostic,
@@ -155,25 +158,77 @@ function parseLyricsLine(text: string, lineNumber: number, builder: SongBuilder)
   return { kind: 'lyrics', segments };
 }
 
+/** Acorde de uma linha escrita sem colchetes, com a coluna em que começa. */
+interface BareChord {
+  readonly symbol: ChordSymbol;
+  readonly column: number;
+}
+
 /**
  * Linha de acordes escrita sem colchetes, como se copia de uma cifra ("F#m E/G# A"): todas as
  * palavras são acordes. Uma palavra só fica como letra, porque "A" e "E" também são palavras.
  */
-function parseBareChordLine(text: string): Line | null {
-  if (text.includes('[')) return null;
-  const parts = text.split(/(\s+)/).filter((part) => part !== '');
-  const words = parts.filter((part) => part.trim() !== '');
-  if (words.length < 2 || !words.every((word) => parseChord(word) !== null)) return null;
-  const segments: Segment[] = [];
-  const leading = parts[0]?.trim() === '' ? (parts.shift() ?? '') : '';
-  if (leading) segments.push({ chord: null, lyric: leading });
-  for (let index = 0; index < parts.length; index += 2) {
-    const word = parts[index] ?? '';
+function parseBareChords(text: string): readonly BareChord[] | null {
+  const chords: BareChord[] = [];
+  for (const { 0: word, index } of text.matchAll(/\S+/g)) {
     const chord = parseChord(word);
-    if (chord)
-      segments.push({ chord: { kind: 'chord', text: word, chord }, lyric: parts[index + 1] ?? '' });
+    if (!chord) return null;
+    chords.push({ symbol: { kind: 'chord', text: word, chord }, column: index });
   }
+  return chords.length < 2 ? null : chords;
+}
+
+/** A letra que pode receber os acordes da linha de cima; rótulo, pauta e diretiva não são letra. */
+function isPlainLyric(text: string): boolean {
+  const trimmed = text.trim();
+  return (
+    trimmed !== '' &&
+    !trimmed.startsWith(SOURCE_COMMENT_PREFIX) &&
+    !trimmed.startsWith('{') &&
+    !trimmed.includes('[') &&
+    !isNamedTabStaff(text) &&
+    !isBareTabStaff(text) &&
+    parseSectionLabel(text, (rest) => parseBareChords(rest) !== null) === null &&
+    parseBareChords(text) === null
+  );
+}
+
+/** Cada acorde sobre a coluna dele; os que passam do fim da letra seguem um após o outro. */
+function chordsOverLyric(chords: readonly BareChord[], lyric: string): Line {
+  const segments: Segment[] = [];
+  let chord: ChordSymbol | null = null;
+  let cursor = 0;
+  for (const { symbol, column } of chords) {
+    const anchor = Math.min(column, lyric.length);
+    const text = lyric.slice(cursor, anchor) + (column >= lyric.length ? ' ' : '');
+    if (chord || text) segments.push({ chord, lyric: text });
+    chord = symbol;
+    cursor = anchor;
+  }
+  segments.push({ chord, lyric: lyric.slice(cursor) });
   return { kind: 'lyrics', segments };
+}
+
+/** Os acordes sozinhos na linha, com os espaços entre eles. */
+function chordsAlone(chords: readonly BareChord[], text: string): Line {
+  const leading = text.slice(0, chords[0]?.column ?? 0);
+  const segments = chords.map(({ symbol, column }, index) => ({
+    chord: symbol,
+    lyric: text.slice(column + symbol.text.length, chords[index + 1]?.column ?? text.length),
+  }));
+  return {
+    kind: 'lyrics',
+    segments: leading ? [{ chord: null, lyric: leading }, ...segments] : segments,
+  };
+}
+
+/** "BM" é si maior, mas quem copia de um texto em maiúsculas costuma querer "Bm". */
+function reportAmbiguousMajor(line: Line, lineNumber: number, builder: SongBuilder): void {
+  if (line.kind !== 'lyrics') return;
+  const ambiguous = line.segments.some(
+    ({ chord }) => chord?.kind === 'chord' && chord.chord.suffix === 'M',
+  );
+  if (ambiguous) builder.report('ambiguous-major', 'warning', lineNumber);
 }
 
 function applyDirective(directive: Directive, lineNumber: number, builder: SongBuilder): void {
@@ -189,20 +244,36 @@ function applyDirective(directive: Directive, lineNumber: number, builder: SongB
   else builder.report('unknown-directive', 'warning', lineNumber);
 }
 
-function parseLine(rawLine: string, lineNumber: number, builder: SongBuilder): void {
+/** Lê a linha e devolve quantas linhas da fonte ela usou: os acordes levam junto a letra de baixo. */
+function parseLine(
+  rawLine: string,
+  nextLine: string | undefined,
+  lineNumber: number,
+  builder: SongBuilder,
+): number {
   const trimmed = rawLine.trim();
 
   if (trimmed === '') {
     builder.addLine({ kind: 'empty' }, lineNumber);
-  } else if (trimmed.startsWith(SOURCE_COMMENT_PREFIX)) {
-    return;
-  } else if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-    applyDirective(parseDirective(trimmed), lineNumber, builder);
-  } else {
-    if (trimmed.startsWith('{')) builder.report('malformed-directive', 'error', lineNumber);
-    const line = parseBareChordLine(rawLine) ?? parseLyricsLine(rawLine, lineNumber, builder);
-    builder.addLine(line, lineNumber);
+    return 1;
   }
+  if (trimmed.startsWith(SOURCE_COMMENT_PREFIX)) return 1;
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    applyDirective(parseDirective(trimmed), lineNumber, builder);
+    return 1;
+  }
+  if (trimmed.startsWith('{')) builder.report('malformed-directive', 'error', lineNumber);
+
+  const chords = parseBareChords(rawLine);
+  const lyric = chords && nextLine !== undefined && isPlainLyric(nextLine) ? nextLine : null;
+  const line = !chords
+    ? parseLyricsLine(rawLine, lineNumber, builder)
+    : lyric === null
+      ? chordsAlone(chords, rawLine)
+      : chordsOverLyric(chords, lyric);
+  reportAmbiguousMajor(line, lineNumber, builder);
+  builder.addLine(line, lineNumber);
+  return lyric === null ? 1 : 2;
 }
 
 /**
@@ -212,6 +283,10 @@ function parseLine(rawLine: string, lineNumber: number, builder: SongBuilder): v
 export function parseChordPro(source: string): Song {
   const builder = new SongBuilder();
   if (source === '') return builder.build();
-  source.split(/\r?\n/).forEach((line, index) => parseLine(line, index + 1, builder));
+  const lines = withoutInvisible(source).split(/\r?\n/);
+  let index = 0;
+  while (index < lines.length) {
+    index += parseLine(lines[index] ?? '', lines[index + 1], index + 1, builder);
+  }
   return builder.build();
 }

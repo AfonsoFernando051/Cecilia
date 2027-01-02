@@ -1,5 +1,15 @@
-import { chordDiagramLayout, describeChordDiagram, useMessages } from '@missa/app-core';
-import { songChordDiagrams, type ChordDiagram, type Song } from '@missa/chords';
+import {
+  chordDiagramLayout,
+  describeChordDiagram,
+  useChordShapes,
+  useMessages,
+} from '@missa/app-core';
+import {
+  songChordDiagrams,
+  type ChordDiagram,
+  type Song,
+  type SongChordDiagram,
+} from '@missa/chords';
 import { DiagramStrip } from './diagram-strip';
 import { DIAGRAM_SCALE, FretboardLines } from './fretboard-lines';
 
@@ -69,15 +79,35 @@ export function DiagramFigure({ diagram, label }: { diagram: ChordDiagram; label
   );
 }
 
+/** Passa à forma seguinte do acorde (BR86). A área de toque é o desenho inteiro. */
+function ShapeButton({ entry }: { entry: SongChordDiagram }) {
+  const t = useMessages().chordDiagrams;
+  const { showNextShape } = useChordShapes();
+  const { name, chord, shapeNumber, shapeCount } = entry;
+  if (!showNextShape || shapeCount < 2) return null;
+  return (
+    <button
+      type="button"
+      className="chord-shape"
+      aria-label={t.changeShape(name, shapeNumber, shapeCount)}
+      onClick={() => showNextShape(chord)}
+    >
+      {t.shape(shapeNumber, shapeCount)}
+    </button>
+  );
+}
+
 /** Desenhos dos acordes da música no violão, numa faixa que rola na horizontal. */
 export function ChordDiagrams({ song }: { song: Song }) {
   const t = useMessages();
+  const { chosen } = useChordShapes();
   return (
     <DiagramStrip
       label={t.chordDiagrams.title}
-      entries={songChordDiagrams(song).map((entry) => ({
+      entries={songChordDiagrams(song, chosen).map((entry) => ({
         name: entry.name,
         figure: <DiagramFigure diagram={entry.diagram} label={describeChordDiagram(entry, t)} />,
+        action: <ShapeButton entry={entry} />,
       }))}
     />
   );

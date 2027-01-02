@@ -76,6 +76,52 @@ describe('parseChordPro lyrics', () => {
     expect(segmentsOf(line).every((segment) => segment.lyric.trim() === '')).toBe(true);
   });
 
+  it('reads the chords of a text pasted from the web, with invisible characters', () => {
+    const zeroWidth = '\u200B';
+    const [chords] = lyricLines(`E   G#m${zeroWidth}`);
+    const [inline] = lyricLines(`[F#m${zeroWidth}]Can${zeroWidth}to`);
+
+    expect(segmentsOf(chords).map(chordText)).toEqual(['E', 'G#m']);
+    expect(segmentsOf(inline)).toMatchObject([{ chord: { text: 'F#m' }, lyric: 'Canto' }]);
+  });
+
+  it('puts a line of bare chords over the lyrics below, by column', () => {
+    const lines = lyricLines('    G     D/F#\nLuz que brilha\nOutra linha');
+
+    expect(lines).toHaveLength(2);
+    expect(segmentsOf(lines[0]).map(({ chord, lyric }) => [chord?.text ?? null, lyric])).toEqual([
+      [null, 'Luz '],
+      ['G', 'que br'],
+      ['D/F#', 'ilha'],
+    ]);
+  });
+
+  it('keeps bare chords past the end of the lyrics close to it, in order', () => {
+    const [line] = lyricLines('G                    C         D\nLuz');
+
+    expect(segmentsOf(line).map(({ chord, lyric }) => [chord?.text ?? null, lyric])).toEqual([
+      ['G', 'Luz '],
+      ['C', ' '],
+      ['D', ''],
+    ]);
+  });
+
+  it.each([
+    ['an empty line', 'G D\n\nLuz'],
+    ['a line with its own chords', 'G D\n[C]Luz'],
+    ['another line of chords', 'G D\nEm C'],
+    ['a tablature', 'G D\nE|--0--3--|'],
+    ['a directive', 'G D\n{comment: Luz}'],
+    ['a section label', 'G D\nRefrão:'],
+  ])('leaves bare chords on their own line before %s', (_case, source) => {
+    const [line] = lyricLines(source);
+
+    expect(segmentsOf(line).map(({ chord, lyric }) => [chord?.text, lyric])).toEqual([
+      ['G', ' '],
+      ['D', ''],
+    ]);
+  });
+
   it('keeps as lyrics a short line that is also a word, or a line with any other word', () => {
     expect(segmentsOf(lyricLines('E')[0]).map(chordText)).toEqual([null]);
     expect(segmentsOf(lyricLines('A Deus')[0]).map(chordText)).toEqual([null]);
@@ -91,6 +137,15 @@ describe('parseChordPro lyrics', () => {
         .map((s) => s.lyric)
         .join(''),
     ).toBe('  Canto  novo, canto  simples  ');
+  });
+
+  it('warns that a chord with a capital M alone is read as major', () => {
+    const song = parseChordPro('[BM]Luz\nD BM\n[CM7]no [Bm]caminho');
+
+    expect(song.diagnostics).toEqual([
+      { code: 'ambiguous-major', severity: 'warning', line: 1 },
+      { code: 'ambiguous-major', severity: 'warning', line: 2 },
+    ]);
   });
 
   it('treats unknown bracket content as an annotation with a warning', () => {

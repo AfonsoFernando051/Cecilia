@@ -1,4 +1,9 @@
-import { chordDiagramLayout, describeChordDiagram, useMessages } from '@missa/app-core';
+import {
+  chordDiagramLayout,
+  describeChordDiagram,
+  useChordShapes,
+  useMessages,
+} from '@missa/app-core';
 import { songChordDiagrams, type ChordDiagram, type Song } from '@missa/chords';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../theme/theme';
@@ -75,12 +80,21 @@ export function DiagramFigure({ diagram, label }: { diagram: ChordDiagram; label
 /** Desenhos dos acordes da música no violão, numa faixa que rola na horizontal. */
 export function ChordDiagrams({ song }: { song: Song }) {
   const t = useMessages();
+  const { chosen, showNextShape } = useChordShapes();
   return (
     <DiagramStrip
       label={t.chordDiagrams.title}
-      entries={songChordDiagrams(song).map((entry) => ({
+      entries={songChordDiagrams(song, chosen).map((entry) => ({
         name: entry.name,
         figure: <DiagramFigure diagram={entry.diagram} label={describeChordDiagram(entry, t)} />,
+        action:
+          showNextShape && entry.shapeCount > 1
+            ? {
+                text: t.chordDiagrams.shape(entry.shapeNumber, entry.shapeCount),
+                label: t.chordDiagrams.changeShape(entry.name, entry.shapeNumber, entry.shapeCount),
+                onPress: () => showNextShape(entry.chord),
+              }
+            : null,
       }))}
     />
   );

@@ -6,6 +6,7 @@ import { Screen, useScreenNotice } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted } from '../../ui/text';
 import { InvitationsSection } from './invitations-section';
+import { LeaveMinistry } from './leave-ministry';
 import { MembersSection } from './members-section';
 import { MinistryScope, type MinistryScopeValue } from './ministry-scope';
 import { RolesSection } from './roles-section';
@@ -85,6 +86,7 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
         variant="outline"
         onPress={() => router.push('/join')}
       />
+      {detail && <LeaveMinistry ministryId={ministryId} />}
     </Screen>
   );
 }

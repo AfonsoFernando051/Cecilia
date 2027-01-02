@@ -37,6 +37,7 @@ import {
   bottomItems,
   detailParent,
   isCurrent,
+  importSongsItem,
   moderationItem,
   usageItem,
   usersItem,
@@ -170,6 +171,7 @@ function Sidebar() {
     [
       ...sections,
       ...(isModerator ? [moderationItem(t)] : []),
+      ...(isModerator || isAdmin ? [importSongsItem(t)] : []),
       ...(isAdmin ? [usersItem(t), usageItem(t)] : []),
     ],
     features,

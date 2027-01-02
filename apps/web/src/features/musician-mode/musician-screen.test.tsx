@@ -107,6 +107,47 @@ describe('MusicianScreen', () => {
     }
   });
 
+  it('reads the whole song with the pedal before moving to the next one (BR82)', async () => {
+    const page = fakePage(1500);
+    const press = (key: string) => fireEvent.keyDown(document.body, { key });
+    try {
+      await renderApp(<MusicianScreen eventId={events.sundayMass} />);
+      await title('Luz da Manhã');
+
+      // `false`: a página não rola por conta própria, e a música seguinte abre no alto.
+      expect(press('PageDown')).toBe(false);
+      expect(page.scrolled()).toBeGreaterThan(0);
+      expect(page.scrolled()).toBeLessThan(window.innerHeight);
+      expect(screen.getByRole('heading', { name: 'Luz da Manhã' })).toBeTruthy();
+
+      press('PageUp');
+      expect(page.scrolled()).toBeLessThanOrEqual(0);
+
+      press('PageDown');
+      press('PageDown');
+      expect(page.scrolled()).toBeGreaterThanOrEqual(1500 - window.innerHeight);
+      press('PageDown');
+      expect(await title('Perdão, Senhor (exemplo)')).toBeTruthy();
+      expect(page.scrolled()).toBe(0);
+
+      press('PageUp');
+      expect(await title('Luz da Manhã')).toBeTruthy();
+    } finally {
+      page.restore();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('leaves the keys alone while a field has the focus', async () => {
+    const user = userEvent.setup();
+    await open();
+    await title('Luz da Manhã');
+    await openKeyPanel(user);
+
+    expect(fireEvent.keyDown(screen.getByLabelText('Tom'), { key: 'PageDown' })).toBe(true);
+    expect(await title('Luz da Manhã')).toBeTruthy();
+  });
+
   it('starts at the requested item', async () => {
     await open(8);
 

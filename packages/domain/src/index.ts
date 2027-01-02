@@ -22,6 +22,7 @@ export {
   mediaProviderLabels,
   NO_LINKS,
   parseMediaReference,
+  youtubeVideoId,
   type MediaProvider,
   type MediaReference,
   type SongLinks,
@@ -113,6 +114,7 @@ export {
   songThemeOfEvent,
   type NamedMomentsEvent,
 } from './events/song-scope';
+export { checkRehearsalConversion, type RehearsalConversionRefusal } from './events/conversion';
 export {
   checkEventFinish,
   checkEventPeriod,
@@ -203,6 +205,14 @@ export {
   type PlanId,
 } from './plans/entitlements';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
+export {
+  convertRehearsalSetlist,
+  hasLeftoverGloria,
+  setlistCopyFor,
+  type ConvertedSetlist,
+  type RehearsalSetlistRefusal,
+  type SetlistSource,
+} from './setlists/rehearsal-conversion';
 export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
@@ -456,3 +466,5 @@ export {
   type RosterNoticeKind,
   type RosterNoticeSubject,
 } from './rosters/notices';
+export { isSameSheet, isSameTitle } from './catalog/same-sheet';
+export { canImportSongs } from './ministries/platform-access';

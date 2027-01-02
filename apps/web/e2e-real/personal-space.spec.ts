@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { check } from './accessible';
 import { SONG, signUp, expectActiveSpace } from './journeys';
 
+/**
+ * O nome que o navegador do teste informa. O app grava com espaços; o WebKit do Playwright, no
+ * Linux, informa `_` no lugar deles.
+ */
+const reportedName = (page: Page, name: string) =>
+  page.context().browser()?.browserType().name() === 'webkit' ? name.replaceAll(' ', '_') : name;
+
 /** O botão "Exportar", a fonte e, no diálogo, o arquivo e o conteúdo (ADR-045). */
 async function exportFile(
   page: Page,
@@ -25,11 +32,11 @@ async function exportFile(
 async function expectPdf(
   page: Page,
   action: string,
-  filename: RegExp,
+  filename: string,
   format: 'Com cifra' | 'Somente letra',
 ) {
   const download = await exportFile(page, action, 'PDF', format);
-  expect(download.suggestedFilename()).toMatch(filename);
+  expect(download.suggestedFilename()).toBe(reportedName(page, filename));
   const bytes = await readFile(await download.path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
 
@@ -87,21 +94,33 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
   await expect(page.getByRole('button', { name: 'Exportar repertório' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.')).toBeVisible();
-  await expectPdf(page, 'Exportar rascunho salvo', /-rascunho\.pdf$/, 'Com cifra');
+  await expectPdf(
+    page,
+    'Exportar rascunho salvo',
+    'Estudo da semana - 10-01-2027 - Com cifra - Rascunho.pdf',
+    'Com cifra',
+  );
   await page.getByRole('button', { name: 'Publicar repertório' }).click();
   await page
     .getByRole('dialog', { name: 'Publicar repertório' })
     .getByRole('button', { name: 'Publicar', exact: true })
     .click();
   await expect(page.getByText('Repertório publicado.')).toBeVisible();
-  await expectPdf(page, 'Exportar revisão publicada', /-publicado-letra\.pdf$/, 'Somente letra');
+  await expectPdf(
+    page,
+    'Exportar revisão publicada',
+    'Estudo da semana - 10-01-2027 - Somente letra.pdf',
+    'Somente letra',
+  );
   const slides = await exportFile(
     page,
     'Exportar revisão publicada',
     'PowerPoint',
     'Somente letra',
   );
-  expect(slides.suggestedFilename()).toMatch(/-publicado-letra\.pptx$/);
+  expect(slides.suggestedFilename()).toBe(
+    reportedName(page, 'Estudo da semana - 10-01-2027 - Somente letra.pptx'),
+  );
   const presentation = await readFile(await slides.path());
   // ZIP com os nomes das partes à vista: capa, abertura e estrofe de cada uma das duas músicas.
   expect(presentation.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004');

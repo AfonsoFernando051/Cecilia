@@ -28,6 +28,10 @@ for (const width of [360, 1440]) {
       await dialog.getByLabel('Para quem').selectOption({ label: audience });
       await dialog.getByLabel('Anotação', { exact: true }).fill(text);
       await dialog.getByRole('button', { name: 'Guardar no rascunho' }).click();
+      // Sem esperar, uma anotação que não entrou só apareceria como falta no modo músico.
+      await expect(
+        dialog.getByRole('list', { name: 'Anotações da equipe' }).getByText(text),
+      ).toBeVisible();
     }
     await page.screenshot({ path: test.info().outputPath(`dialog-${width}.png`) });
     expect(await axeViolations(page)).toEqual([]);

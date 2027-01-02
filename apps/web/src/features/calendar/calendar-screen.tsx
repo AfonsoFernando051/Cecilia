@@ -20,7 +20,7 @@ import {
   useApiMode,
   useClock,
   useEventsByPhase,
-  useMinistryEvents,
+  useEventsToPlay,
   useMinistryRecurrences,
   type ProjectedOccurrence,
   type YearMonth,
@@ -136,14 +136,14 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     queryKey: queryKeys.liturgyMonth(month.year, month.month),
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
-  const events = useMinistryEvents(ministry.ministry.id);
+  const { ministryEvents, events, hostOf } = useEventsToPlay(ministry.ministry.id);
   const recurrences = useMinistryRecurrences(ministry.ministry.id);
-  const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
+  const eventsOn = (date: string) => events.filter((e) => eventCoversDate(e, date));
   const cells = monthGrid(month);
   const days = cells.filter((cell) => cell !== null);
   const projected = projectedOccurrences(
     recurrences.data ?? [],
-    events.data ?? [],
+    ministryEvents,
     { from: days[0] ?? '', to: days.at(-1) ?? '' },
     now,
   );
@@ -151,6 +151,10 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
   const phases = useEventsByPhase(selected ? eventsOn(selected) : []);
   const toneOf = (event: MinistryEvent): CalendarTone =>
     phases.inProgress.includes(event) ? 'now' : phases.past.includes(event) ? 'past' : 'next';
+  const noteOf = (event: MinistryEvent) => {
+    const host = hostOf(event.id);
+    return host && t.eventInvite.hostedBy(host.name);
+  };
   const dayOn = (date: string) => liturgy.data?.find((d) => d.date === date);
 
   const move = (step: -1 | 1) => {
@@ -242,7 +246,12 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         >
           <LiturgicalDaySummary day={dayOn(selected) ?? null} sourceNote={false} />
           {eventsOn(selected).length > 0 ? (
-            <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} tone={toneOf} />
+            <EventList
+              label={t.calendar.eventsOfDay}
+              events={eventsOn(selected)}
+              tone={toneOf}
+              noteOf={noteOf}
+            />
           ) : (
             <p className="text-muted-foreground">{t.calendar.noEvents}</p>
           )}

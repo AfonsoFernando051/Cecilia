@@ -1,4 +1,5 @@
 import { parseChord } from '../chord';
+import { withoutInvisible } from '../invisible-characters';
 import { parseKey } from '../key';
 import { convertChordSheet, type ChordSheetConversion } from './convert-chord-sheet';
 
@@ -160,7 +161,7 @@ function readSong(lines: readonly string[]): Omit<ChordProFile, 'songCount'> {
  * acordes na linha de cima da letra é convertido como o de um PDF.
  */
 export function readChordProFile(text: string): ChordProFile {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const lines = withoutInvisible(text).split(/\r\n?|\n/);
   if (!lines.some(isChordProLine)) {
     return { ...convertChordSheet(lines.join('\n')), capo: null, songCount: 1 };
   }

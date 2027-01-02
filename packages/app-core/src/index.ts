@@ -36,6 +36,7 @@ export {
   type ReadingInstrument,
   type ReadingInstrumentStore,
 } from './preferences/reading-instrument';
+export { parseChosenShapes, useChordShapes } from './preferences/chord-shapes';
 export type { ChoiceStore } from './preferences/choice-store';
 export {
   validateSongSubmission,
@@ -92,7 +93,11 @@ export { useVersionProposal, type VersionProposalAccess } from './catalog/use-ve
 export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
-export { usePublishedSetlists } from './downloads/use-published-setlists';
+export {
+  useGuestSetlists,
+  usePublishedSetlists,
+  type PublishedSetlist,
+} from './downloads/use-published-setlists';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { useErrorDescription } from './errors/use-error-description';
 export { useEventDateParts, useFormatEventDate } from './events/use-format-event-date';
@@ -129,6 +134,8 @@ export {
 } from './auth/access-forms';
 export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
+  conversionValues,
+  preparedEventValues,
   changeEventDate,
   chosenDays,
   EVENT_TIMEZONES,
@@ -173,6 +180,11 @@ export {
   type RecurrenceChangeValues,
 } from './events/use-recurrence-change';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
+export { preparedEventType } from './events/prepared-event';
+export {
+  useRehearsalConversion,
+  type RehearsalConversion,
+} from './events/use-rehearsal-conversion';
 export { useAddEventDate } from './events/use-add-event-date';
 export { useEventDates } from './events/use-event-dates';
 export { useFinishEvent } from './events/use-finish-event';
@@ -194,6 +206,7 @@ export {
   useSelectMinistry,
   type ActiveMinistry,
 } from './ministries/active-ministry';
+export { useLeaveMinistry } from './ministries/use-leave-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export {
   useSetlistNavigation,
@@ -226,6 +239,7 @@ export {
   eventInvitationLink,
 } from './event-guests/event-invitation-link';
 export { useCanInviteTo, useEventSharing } from './event-guests/use-event-sharing';
+export { useEventsToPlay } from './event-guests/use-events-to-play';
 export { useGuestEvents, useLeaveEvent } from './event-guests/use-guest-events';
 export { useEventInvitation } from './event-guests/use-event-invitation';
 export { useApplySharedSetlist } from './shared-setlists/use-apply-shared-setlist';
@@ -380,3 +394,13 @@ export { useRosterInvitations } from './rosters/use-roster-invitations';
 export { placeTourPanel, TOUR_PANEL_GAP, type TourPanelPlace } from './home-tour/place-tour-panel';
 export { useTeamNoteForm } from './setlists/use-team-note-form';
 export { usePersonalNote } from './song-notes/use-personal-note';
+export {
+  MAX_VIDEO_LINKS,
+  useCanImportSongs,
+  useSongImport,
+  type ImportItem,
+  type ImportStatus,
+  type SongImport,
+} from './song-import/use-song-import';
+export type { ImportNote, TextOrigin } from './song-import/imported-song';
+export { useArtistGenres, useSameTitleSongs } from './song-import/use-library-hints';

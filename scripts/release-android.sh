@@ -88,6 +88,9 @@ fi
 STORE_PASSWORD="$store_password" keytool -list -keystore "$keystore" -alias "$key_alias" \
   -storepass:env STORE_PASSWORD >/dev/null 2>&1 || block "senha ou alias da chave de upload."
 
+# Só celulares: x86 e x86_64 são de emulador e quase dobravam o APK do site.
+abis=arm64-v8a,armeabi-v7a
+
 work=$(mktemp -d "${TMPDIR:-/var/tmp}/cecilia-android.XXXXXX")
 work=$(cd "$work" && pwd -P)
 clean_up() {
@@ -105,7 +108,8 @@ cp "$google_services" "$work/source/apps/mobile/google-services.json"
   cd apps/mobile
   CI=1 pnpm exec expo prebuild --platform android --no-install
   cd android
-  NODE_ENV=production ./gradlew --max-workers=2 --no-daemon app:bundleRelease
+  NODE_ENV=production ./gradlew --max-workers=2 --no-daemon \
+    -PreactNativeArchitectures="$abis" app:bundleRelease
 )
 unsigned=$work/source/apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
 
@@ -124,6 +128,9 @@ java -jar "$bundletool" validate --bundle="$signed" >/dev/null || block "o pacot
 [[ "$(manifest /manifest/@package)" == "$package" ]] || block "o pacote compilado não é $package."
 [[ "$(manifest /manifest/@android:versionCode)" == "$build" ]] ||
   block "o código compilado não é $build."
+built_abis=$(unzip -Z1 "$signed" 'base/lib/*' | cut -d/ -f3 | sort -u | paste -sd, -) || true
+[[ "$built_abis" == "$abis" ]] ||
+  block "o pacote tem os processadores ${built_abis:-(nenhum)}, e o esperado é $abis."
 unzip -p "$signed" base/assets/index.android.bundle | grep -acF "$origin/api/v1" >/dev/null ||
   block "o app compilado não aponta para $origin."
 

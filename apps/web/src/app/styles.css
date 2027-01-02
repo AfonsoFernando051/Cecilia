@@ -1098,6 +1098,22 @@
     overscroll-behavior-x: contain;
     padding-block-end: 0.25rem;
   }
+  .chord-shape {
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--mm-muted-foreground);
+  }
+  /* O desenho inteiro responde ao toque. */
+  .chord-shape::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.5rem;
+    content: '';
+  }
+  .chord-shape:hover {
+    color: var(--mm-foreground);
+  }
   /* A faixa some nas bordas onde ainda há desenhos para ver: rolar mostra o resto. Sem rolagem,
      a linha do tempo fica inativa e nada some. */
   @supports (animation-timeline: scroll()) {

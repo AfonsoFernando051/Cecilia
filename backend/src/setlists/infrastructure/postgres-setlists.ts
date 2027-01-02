@@ -157,6 +157,12 @@ export class PostgresSetlists implements SetlistRepository {
     return rows.length > 0;
   }
 
+  async dropPublishedMomentsType(setlistId: string): Promise<void> {
+    await this.db.query('UPDATE setlist_revisions SET moments_type = NULL WHERE event_id = $1', [
+      setlistId,
+    ]);
+  }
+
   async insertRevision(
     setlistId: string,
     revision: SetlistRevision,

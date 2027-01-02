@@ -16,6 +16,7 @@ import { renderSetlistPdf } from './infrastructure/render-setlist-pdf';
 import { renderSetlistSlides } from './infrastructure/render-setlist-slides';
 import { SetlistSharesController } from './api/setlist-shares.controller';
 import { SetlistsController } from './api/setlists.controller';
+import { RehearsalSetlists } from './application/rehearsal-setlists';
 import { SetlistShares } from './application/setlist-shares';
 import { Setlists } from './application/setlists';
 import { SetlistsOfSpace } from './application/setlists-of-space';
@@ -37,6 +38,11 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
     PostgresOccurrenceSetlists,
     PostgresSetlistShares,
     RandomShareCodes,
+    {
+      provide: RehearsalSetlists,
+      inject: [PostgresSetlists],
+      useFactory: (setlists: PostgresSetlists) => new RehearsalSetlists(setlists),
+    },
     {
       provide: SetlistShares,
       inject: [
@@ -120,6 +126,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
     Setlists,
     SetlistsOfSpace,
     SetlistShares,
+    RehearsalSetlists,
     PostgresOccurrenceSetlists,
     PostgresSetlistActivity,
   ],

@@ -9,6 +9,7 @@ import { Body, Strong } from '../../ui/text';
 import { MinistryScope } from '../ministry/ministry-scope';
 import { DuplicateEventScreen } from './duplicate-event-screen';
 import { EventForm } from './event-form';
+import { PreparedEventScreen } from './rehearsal-conversion-screen';
 
 interface EventFormScreenProps {
   readonly initialDate?: string | undefined;
@@ -18,9 +19,12 @@ interface EventFormScreenProps {
   readonly sharedCode?: string;
   /** Evento a duplicar: preenche o formulário e leva o repertório (BR61). */
   readonly sourceEventId?: string;
+  /** Ensaio que prepara o evento: dá o tipo, os dados e o repertório, e não muda (BR77). */
+  readonly rehearsalId?: string;
 }
 
-export function EventFormScreen({ sourceEventId, ...start }: EventFormScreenProps) {
+export function EventFormScreen({ sourceEventId, rehearsalId, ...start }: EventFormScreenProps) {
+  if (rehearsalId) return <PreparedEventScreen rehearsalId={rehearsalId} />;
   return sourceEventId ? (
     <DuplicateEventScreen sourceEventId={sourceEventId} />
   ) : (
@@ -32,7 +36,7 @@ function NewEventScreen({
   initialDate,
   playlistId,
   sharedCode,
-}: Omit<EventFormScreenProps, 'sourceEventId'>) {
+}: Omit<EventFormScreenProps, 'sourceEventId' | 'rehearsalId'>) {
   const t = useMessages();
   const router = useRouter();
   const { spacing } = useTheme();

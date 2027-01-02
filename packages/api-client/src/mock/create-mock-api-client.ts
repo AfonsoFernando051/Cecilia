@@ -19,6 +19,7 @@ import { createRostersApi } from './modules/rosters';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSharingApi } from './modules/sharing';
+import { createSongImportsApi } from './modules/song-imports';
 import { createSongNotesApi } from './modules/song-notes';
 import { createSongsApi } from './modules/songs';
 
@@ -93,6 +94,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     guests: createEventGuestsApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
+    songImports: createSongImportsApi(ctx, createSongsApi(ctx)),
     admin: createAdminApi(ctx),
     notifications: createNotificationsApi(ctx),
     rosters: createRostersApi(ctx),

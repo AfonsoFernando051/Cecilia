@@ -8,11 +8,20 @@ import { EventsController } from './api/events.controller';
 import { RecurrencesController } from './api/recurrences.controller';
 import { EventGuests } from './application/event-guests';
 import { Events } from './application/events';
-import type { EventRosters, OccurrenceRosters, OccurrenceSetlists } from './application/ports';
+import type {
+  EventRosters,
+  OccurrenceRosters,
+  OccurrenceSetlists,
+  RehearsalSetlists,
+} from './application/ports';
 import { EventRecurrences } from './application/recurrences';
 import { KernelModule } from '../kernel/kernel.module';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
-import { OCCURRENCE_ROSTERS, OCCURRENCE_SETLISTS } from './occurrence-setlists.token';
+import {
+  OCCURRENCE_ROSTERS,
+  OCCURRENCE_SETLISTS,
+  REHEARSAL_SETLISTS,
+} from './occurrence-setlists.token';
 import { PostgresEventActivity } from './infrastructure/postgres-event-activity';
 import { PostgresEventGuests } from './infrastructure/postgres-event-guests';
 import { PostgresEvents } from './infrastructure/postgres-events';
@@ -48,6 +57,8 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
         PostgresLocations,
         // Fornecido pela composição da API, a partir da escala (ADR-054).
         OCCURRENCE_ROSTERS,
+        // Fornecido pela composição da API, a partir dos repertórios (ADR-059).
+        REHEARSAL_SETLISTS,
         PostgresEventGuests,
         MinistryAccess,
         Database,
@@ -57,11 +68,13 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
         events: PostgresEvents,
         locations: PostgresLocations,
         rosters: EventRosters,
+        setlists: RehearsalSetlists,
         guests: PostgresEventGuests,
         access: MinistryAccess,
         transactions: Database,
         clock: SystemClock,
-      ) => new Events({ events, locations, rosters, guests, access, transactions, clock }),
+      ) =>
+        new Events({ events, locations, rosters, setlists, guests, access, transactions, clock }),
     },
     {
       provide: EventGuests,

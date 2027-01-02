@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { AccountMembershipsModule } from './account-memberships.module';
 import { CatalogModule } from './catalog';
 import { CatalogLinksModule } from './catalog-links';
+import { SongImportModule } from './song-import';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
@@ -48,6 +49,7 @@ export async function createApp(
       CatalogModule,
       ModerationModule,
       CatalogLinksModule,
+      SongImportModule,
       SetlistsModule,
       RostersModule,
       EventOccurrencesModule,

@@ -28,8 +28,9 @@ async function openApp(page: Page, width: number, theme: 'light' | 'dark') {
   const section = async (label: string) => nav().getByRole('link', { name: label }).click();
   // Abaixo de 1024 px, Calendário, Downloads e Apoiar ficam no Perfil.
   const secondary = async (label: string) => {
-    if (!wide) await section('Perfil');
     const area = wide ? nav() : page.getByRole('navigation', { name: 'Mais seções' });
+    // Já no Perfil, tocar nele de novo abriria uma segunda navegação junto com a do link.
+    if (!wide && !(await area.isVisible())) await section('Perfil');
     await area.getByRole('link', { name: label }).click();
   };
 

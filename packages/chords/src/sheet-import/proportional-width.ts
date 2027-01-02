@@ -1,0 +1,101 @@
+/**
+ * Larguras da Roboto Regular, a fonte com que o YouTube mostra as descrições, em 1/2048 da
+ * fonte. É nela que o autor do vídeo alinha os acordes com a letra.
+ */
+const CHARACTERS_BY_WIDTH: ReadonlyArray<readonly [number, string]> = [
+  [358, "'"],
+  [403, ','],
+  [408, '‘’'],
+  [433, ';'],
+  [490, 'j'],
+  [496, ':'],
+  [498, 'il'],
+  [500, '|¡'],
+  [507, 'ìíîï'],
+  [508, ' '],
+  [528, '!'],
+  [540, '.'],
+  [543, '[]'],
+  [557, 'IÌÍÎÏ'],
+  [566, '-'],
+  [656, '"'],
+  [670, 't'],
+  [693, '{}'],
+  [694, 'r'],
+  [701, '('],
+  [712, 'f'],
+  [713, ')'],
+  [724, '“'],
+  [732, '”'],
+  [765, '°'],
+  [841, '\\'],
+  [845, '/'],
+  [882, '*'],
+  [916, 'ª'],
+  [924, '_'],
+  [932, 'º'],
+  [968, '?'],
+  [969, 'yýÿ'],
+  [992, 'v'],
+  [1016, 'xz'],
+  [1038, 'k'],
+  [1057, 's'],
+  [1072, 'cç'],
+  [1086, 'eèéêë'],
+  [1103, 'L'],
+  [1114, 'aàáâãäå'],
+  [1124, '='],
+  [1128, 'h'],
+  [1129, 'uùúûü'],
+  [1130, 'J'],
+  [1131, 'nñ'],
+  [1132, 'F'],
+  [1150, 'bgp'],
+  [1151, '$0123456789'],
+  [1155, 'd'],
+  [1162, '+'],
+  [1164, 'EqÈÉÊË'],
+  [1168, 'oòóôõö'],
+  [1216, 'S'],
+  [1222, 'T'],
+  [1227, 'Z'],
+  [1230, 'YÝ'],
+  [1261, '#'],
+  [1262, 'R'],
+  [1274, '&'],
+  [1276, 'B'],
+  [1284, 'X'],
+  [1285, 'K'],
+  [1292, 'P'],
+  [1304, 'V'],
+  [1328, 'UÙÚÛÜ'],
+  [1333, 'CÇ'],
+  [1336, 'AÀÁÂÃÄÅ'],
+  [1344, 'D–'],
+  [1370, '…'],
+  [1395, 'G'],
+  [1409, 'OQÒÓÔÕÖ'],
+  [1461, 'HNÑ'],
+  [1500, '%'],
+  [1539, 'w'],
+  [1599, '—'],
+  [1788, 'M'],
+  [1796, 'm'],
+  [1817, 'W'],
+  [1839, '@'],
+];
+
+const WIDTHS: ReadonlyMap<string, number> = new Map(
+  CHARACTERS_BY_WIDTH.flatMap(([width, characters]) =>
+    [...characters].map((character) => [character, width] as const),
+  ),
+);
+/** Largura de um algarismo, a média da fonte, para o que não está na tabela. */
+const USUAL_WIDTH = 1151;
+
+/** Largura do texto desenhado na fonte das descrições do YouTube. */
+export function proportionalWidth(text: string): number {
+  let width = 0;
+  for (const character of text) width += WIDTHS.get(character) ?? USUAL_WIDTH;
+  return width;
+}

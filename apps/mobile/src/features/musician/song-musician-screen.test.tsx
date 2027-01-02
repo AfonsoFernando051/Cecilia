@@ -1,7 +1,7 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { nativeTheme } from '@missa/design-tokens';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Linking } from 'react-native';
 import { fakeFrames, measureSheet } from '../../test/fake-frames';
@@ -400,5 +400,27 @@ describe('the versions in the musician mode (BR58)', () => {
 
     expect(await screen.findByText('Versão riff')).toBeTruthy();
     expect(screen.getByText(/A tablatura não muda com o tom/)).toBeTruthy();
+  });
+});
+
+describe('changing the shape of a chord (BR86)', () => {
+  const change = () => screen.getByRole('button', { name: /^Forma \d\/\d de G\./ });
+  const diagram = () => String(screen.getByLabelText(/^G: /).props.accessibilityLabel);
+
+  it('draws the next shape, also in the sheet that opens on tap', async () => {
+    await open();
+    await ready();
+    const reference = diagram();
+
+    await fireEvent.press(change());
+
+    expect(await screen.findByRole('button', { name: /^Forma 2\/\d de G\./ })).toBeTruthy();
+    const chosen = diagram();
+    expect(chosen).not.toBe(reference);
+    // A faixa esconde o nome do acorde do leitor de tela: o primeiro à vista é o da cifra.
+    const [chord] = within(screen.getByTestId('chord-sheet')).getAllByText('G');
+    if (!chord) throw new Error('sem acorde na cifra');
+    await fireEvent.press(chord);
+    expect(within(screen.getByTestId('chord-preview')).getByLabelText(chosen)).toBeTruthy();
   });
 });

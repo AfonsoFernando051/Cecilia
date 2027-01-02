@@ -38,6 +38,7 @@ import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
+import { chordShapesStorage } from './chord-shapes-storage';
 import { createSecureReadingInstrumentStore } from './secure-reading-instrument-store';
 import { createSecureReferenceA4Store } from './secure-reference-a4-store';
 import { createSecureVocalSettingsStore } from './secure-vocal-settings-store';
@@ -139,6 +140,7 @@ function compose({
     appVisibility: appVisibility ?? device.appVisibility,
     frames,
     readingInstrument: createSecureReadingInstrumentStore(),
+    chordShapes: chordShapesStorage,
     // Na demonstração, só o de mentira dos testes: lá não há serviço de push (ADR-044).
     pushDevice,
   };

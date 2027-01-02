@@ -29,23 +29,43 @@ export class Memberships {
       const state = await this.deps.memberships.load(ministryId);
       requireCapability(state, userId, 'manage_members');
       requireGroup(ministry);
-      // Regra do domínio: alvo precisa ser deste ministério e sobrar um administrador.
-      const result = applyMembershipChange(state, change);
-      if (!result.ok) {
-        throw result.error === 'last-admin'
-          ? new ApplicationError('conflict', result.error)
-          : new ApplicationError('not-found');
-      }
-      await this.deps.memberships.save(ministryId, change);
-      if (change.kind === 'revoke-member') {
-        // Quem volta depois começa sem a escala antiga, e sem o motivo que deu (BR59).
-        const { userId: leaving } = requireFound(
-          state.members.find(({ id }) => id === change.memberId),
-        );
-        await this.deps.rosters.discardOf(leaving, ministryId);
-      }
+      await this.apply(ministryId, state, change);
       return this.viewOf(ministry, await this.deps.memberships.load(ministryId), userId);
     });
+  }
+
+  /** Sair por conta própria não depende de permissão nenhuma, só de participar (BR87). */
+  leave(userId: string, ministryId: string): Promise<void> {
+    return this.deps.transactions.run(async () => {
+      const ministry = requireFound(await this.deps.memberships.lock(ministryId));
+      const state = await this.deps.memberships.load(ministryId);
+      const me = activeMember(state, userId);
+      if (!me) throw new ApplicationError('forbidden');
+      requireGroup(ministry);
+      await this.apply(ministryId, state, { kind: 'revoke-member', memberId: me.id });
+    });
+  }
+
+  private async apply(
+    ministryId: string,
+    state: MembershipState,
+    change: MembershipChange,
+  ): Promise<void> {
+    // Regra do domínio: alvo precisa ser deste ministério e sobrar um administrador.
+    const result = applyMembershipChange(state, change);
+    if (!result.ok) {
+      throw result.error === 'last-admin'
+        ? new ApplicationError('conflict', result.error)
+        : new ApplicationError('not-found');
+    }
+    await this.deps.memberships.save(ministryId, change);
+    if (change.kind === 'revoke-member') {
+      // Quem volta depois começa sem a escala antiga, e sem o motivo que deu (BR59).
+      const { userId: leaving } = requireFound(
+        state.members.find(({ id }) => id === change.memberId),
+      );
+      await this.deps.rosters.discardOf(leaving, ministryId);
+    }
   }
 
   /**

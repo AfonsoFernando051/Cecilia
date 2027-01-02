@@ -1,4 +1,3 @@
-import { parseChordPro, parseKey } from '@missa/chords';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -23,37 +22,11 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../../identity';
 import { Songs } from '../application/songs';
-import { versionChoiceSchema } from './version-choice.schema';
+import { nameSchema, sheetFields, songSubmissionSchema } from './song-submission.schema';
 
-const MAX_SHEET_LENGTH = 20_000;
-
-const isReadableSheet = (source: string) =>
-  source.trim().length > 0 &&
-  !parseChordPro(source).diagnostics.some((diagnostic) => diagnostic.severity === 'error');
-
-const sheetFields = {
-  chordPro: z.string().max(MAX_SHEET_LENGTH).refine(isReadableSheet, 'Invalid ChordPro'),
-  originalKey: z
-    .string()
-    .max(8)
-    .refine((key) => parseKey(key) !== null, 'Unknown key'),
-  melody: z.strictObject({ lowest: z.number().int(), highest: z.number().int() }).optional(),
-};
-const name = z.string().trim().min(1).max(200);
-const submissionSchema = z.strictObject({
-  title: name,
-  artists: z.array(name).min(1).max(MAX_SONG_ARTISTS),
-  moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
-  seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
-  themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length).optional(),
-  genres: z.array(z.enum(SONG_GENRES)).max(SONG_GENRES.length).optional(),
-  links: songLinksSchema.optional(),
-  versionOf: versionChoiceSchema.optional(),
-  ...sheetFields,
-});
 const proposalSchema = z.strictObject({
   links: songLinksSchema.optional(),
-  artists: z.array(name).min(1).max(MAX_SONG_ARTISTS).optional(),
+  artists: z.array(nameSchema).min(1).max(MAX_SONG_ARTISTS).optional(),
   tags: songTagsSchema.optional(),
   ...sheetFields,
 });
@@ -107,7 +80,7 @@ export class SongsController {
   @Post('submissions')
   submit(
     @CurrentUser() user: User,
-    @Body({ schema: submissionSchema }) input: z.infer<typeof submissionSchema>,
+    @Body({ schema: songSubmissionSchema }) input: z.infer<typeof songSubmissionSchema>,
   ) {
     return this.songs.submit(viewerOf(user), input);
   }

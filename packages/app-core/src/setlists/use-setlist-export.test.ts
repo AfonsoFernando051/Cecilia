@@ -53,7 +53,7 @@ describe('useSetlistExport', () => {
     expect(exportFile).toHaveBeenCalledWith(eventId, 'pdf', 'draft', 'lyrics');
     expect(saveFile).toHaveBeenCalledWith(
       bytes,
-      expect.stringMatching(/-rascunho-letra\.pdf$/),
+      'Missa das 10h - 06-12-2026 - Somente letra - Rascunho.pdf',
       'application/pdf',
     );
   });
@@ -66,7 +66,7 @@ describe('useSetlistExport', () => {
     expect(exportFile).toHaveBeenCalledWith(eventId, 'pptx', 'published', 'chords');
     expect(saveFile).toHaveBeenCalledWith(
       bytes,
-      `cecilia-repertorio-${eventId}-publicado.pptx`,
+      'Missa das 10h - 06-12-2026 - Com cifra.pptx',
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     );
   });

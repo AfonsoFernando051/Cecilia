@@ -21,6 +21,7 @@ const good = {
   BUILT_CODE: code,
   BUILT_PACKAGE: 'br.com.cecilia',
   BUILT_API: 'https://appcecilia.com.br/api/v1',
+  BUILT_ABIS: 'arm64-v8a armeabi-v7a',
 };
 
 /** Roda o script com as ferramentas de mentira: nada é compilado, assinado ou enviado. */
@@ -81,7 +82,13 @@ while [[ $# -gt 0 ]]; do [[ "$1" == -signedjar ]] && echo signed > "$2"; shift; 
  *) exit 2 ;;
 esac`,
   );
-  fake('unzip', 'echo "lixo $BUILT_API lixo"');
+  fake(
+    'unzip',
+    `case "$1" in
+ -Z1) for abi in $BUILT_ABIS; do echo "base/lib/$abi/libapp.so"; echo "base/lib/$abi/libhermes.so"; done ;;
+ *) echo "lixo $BUILT_API lixo" ;;
+esac`,
+  );
   fake(
     'node',
     `case "$2" in
@@ -183,6 +190,16 @@ test('sends nothing when the built bundle is not the expected one', (t) => {
     assert.notEqual(p.status, 0, JSON.stringify(change));
     assert.doesNotMatch(p.stdout, /send/, JSON.stringify(change));
     assert.match(p.stdout, /worktree removed/);
+  }
+});
+
+test('builds only for the processors of phones, and refuses a bundle with others', (t) => {
+  assert.match(release(t).stdout, /gradlew .*-PreactNativeArchitectures=arm64-v8a,armeabi-v7a /);
+  for (const BUILT_ABIS of ['arm64-v8a armeabi-v7a x86 x86_64', 'arm64-v8a', '']) {
+    const p = release(t, { BUILT_ABIS });
+    assert.equal(p.status, 1, p.output);
+    assert.match(p.stderr, /processadores/);
+    assert.doesNotMatch(p.stdout, /send cecilia/);
   }
 });
 

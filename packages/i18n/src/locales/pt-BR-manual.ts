@@ -205,6 +205,15 @@ export const ptBRManual: {
           text: 'No ensaio, “Começar com um template” aceita os de missa, retiro e casamento. As músicas que já estavam na lista ficam em “Sem momento”, o que serve também para o aquecimento. Para voltar à lista única, toque em “Tirar a divisão em momentos”: as músicas ficam.',
         },
         {
+          title: 'Do ensaio à missa, ao retiro ou ao casamento',
+          steps: [
+            'Divida o ensaio em momentos e salve o rascunho.',
+            'Nas reticências do ensaio, toque em “Transformar em missa”, ou no nome do tipo que ele prepara, para mudar o próprio evento.',
+            'Para manter o ensaio na agenda, toque em “Criar missa a partir deste ensaio” e escolha a data.',
+          ],
+          tip: 'Transformar não pode ser desfeito. O ensaio que se repete, tem várias datas ou já começou só permite criar outro evento.',
+        },
+        {
           title: 'Mudar uma música de lugar',
           text: 'Nas reticências da música, toque em “Mudar momento” e escolha o destino. Ao remover um momento que tem músicas, você decide se elas ficam em “Sem momento” ou saem junto.',
         },
@@ -280,7 +289,7 @@ export const ptBRManual: {
         {
           title: 'Tocar o repertório',
           steps: [
-            'Use “Próxima” e “Anterior” para trocar de música.',
+            'Use “Próxima” e “Anterior” para trocar de música. No navegador, um pedal que envie PageDown avança a cifra e, no fim dela, passa à próxima.',
             'Toque em “Rolar” para a cifra andar sozinha e em “Pausar” para parar.',
             'Se precisar, mude o tom; no navegador, pelo botão “Tom”. Só a sua tela muda. Use “Voltar ao tom do evento” para desfazer.',
           ],
@@ -292,6 +301,10 @@ export const ptBRManual: {
         {
           title: 'Ajustar a leitura',
           text: 'Em “Ajustes de leitura” ficam o tamanho da letra, a velocidade da rolagem, o tema claro ou escuro e o que aparece na tela: acordes, desenhos dos acordes, riffs e dedilhados. O “Modo ensaio” mostra os links para ouvir a música. No navegador, a “Tela cheia” também fica ali, e a linha “Desenhos dos acordes”, acima da cifra, abre e recolhe os desenhos.',
+        },
+        {
+          title: 'Mudar a forma de um acorde',
+          text: 'Quando um desenho trouxer embaixo a contagem de formas, como Forma 1/5, toque nele para ver o mesmo acorde em outro lugar do braço. Depois da última forma, volta a primeira. O aparelho lembra a escolha em todas as músicas.',
         },
         {
           title: 'Cantar no tom certo',
@@ -344,7 +357,7 @@ export const ptBRManual: {
         {
           title: 'Preparar o aparelho',
           steps: [
-            'Com internet, abra o evento ou Downloads e toque em “Baixar repertório”. Na playlist, toque em “Baixar playlist”.',
+            'Com internet, abra o evento ou Downloads e toque em “Baixar repertório”. Os eventos em que você toca como convidado também estão em Downloads. Na playlist, toque em “Baixar playlist”.',
             'Ative o modo avião, feche o Cecília e abra de novo.',
             'Abra a cópia e passe por duas ou três músicas. Se abriu, está pronto.',
           ],
@@ -375,6 +388,11 @@ export const ptBRManual: {
           title: 'Definir quem faz o quê',
           text: 'As permissões são “Gerenciar membros e permissões”, “Gerenciar eventos”, “Editar repertórios” e “Publicar repertórios”. Quem coordena decide quais cada papel tem. Quem não tem nenhuma vê os eventos e toca os repertórios publicados.',
           tip: 'Não achou um botão descrito aqui? Pode faltar a permissão. Fale com quem coordena.',
+        },
+        {
+          title: 'Sair de um ministério',
+          text: 'Abra o ministério e toque em “Sair do ministério”, no fim da tela. Você perde o acesso aos eventos e sai das escalas. Para voltar, precisa de um convite novo.',
+          tip: 'Se só você administra, dê antes a outra pessoa um papel que gerencie membros.',
         },
       ],
     },

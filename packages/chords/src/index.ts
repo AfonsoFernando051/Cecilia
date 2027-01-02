@@ -23,6 +23,7 @@ export {
   type DiagramString,
   type Finger,
 } from './diagram/chord-diagram';
+export { withNextShape, type ChosenShapes } from './diagram/chosen-shapes';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
 export {
   bassDiagram,
@@ -96,3 +97,5 @@ export {
 export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
 export { keyChord } from './key-chord';
 export { transposeSheetText } from './sheet-import/transpose-sheet-text';
+export { estimateKey, type KeyEstimate } from './estimate-key';
+export { readVideoSheet, type VideoSheet, type VideoText } from './sheet-import/read-video-sheet';

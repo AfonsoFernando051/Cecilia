@@ -18,9 +18,11 @@ import { isApiError } from '@missa/api-client';
 import {
   EVENT_TYPES,
   followsLiturgicalCalendar,
+  hasLeftoverGloria,
   hasNamedMoments,
   isRecurringEventType,
   type MinistryEvent,
+  type SetlistItem,
 } from '@missa/domain';
 import type { Messages } from '@missa/i18n';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -36,6 +38,8 @@ import { RepeatFields } from './repeat-fields';
 interface EventFormProps {
   readonly target: EventTarget;
   readonly initial: EventFormValues;
+  /** As músicas que o evento já traz de um ensaio: avisa do Glória num dia sem ele (BR77). */
+  readonly items?: readonly SetlistItem[];
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly onSaved: (event: MinistryEvent) => void;
@@ -48,6 +52,7 @@ interface EventFormProps {
 export function EventForm({
   target,
   initial,
+  items = [],
   submitLabel,
   pendingLabel,
   onSaved,
@@ -57,10 +62,7 @@ export function EventForm({
   const t = useMessages();
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
-  const asksRosterAgain = useExpiringAnswers(
-    target.kind === 'existing' ? target.event : null,
-    values,
-  );
+  const asksRosterAgain = useExpiringAnswers(target.kind === 'new' ? null : target.event, values);
   const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
   const features = useFeatures();
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
@@ -97,7 +99,9 @@ export function EventForm({
         ) : (
           <p>
             <span className="font-semibold">{t.events.typeIs(t.eventTypes[values.type])}</span>{' '}
-            <span className="text-muted-foreground">{t.events.typeFixed}</span>
+            {target.kind === 'existing' && (
+              <span className="text-muted-foreground">{t.events.typeFixed}</span>
+            )}
           </p>
         )}
         {target.kind === 'existing' && <OtherDatesNotice event={target.event} />}
@@ -168,7 +172,7 @@ export function EventForm({
           {liturgical && (
             <>
               <h2 id="day-title">{t.liturgy.day}</h2>
-              <LiturgicalDays days={chosenDays(values)} />
+              <LiturgicalDays days={chosenDays(values)} items={items} />
             </>
           )}
           {nextStep && <p className="text-sm text-muted-foreground">{nextStep}</p>}
@@ -185,14 +189,26 @@ function OtherDatesNotice({ event }: { event: MinistryEvent }) {
   return repeats ? <p className="notice">{t.events.dates.titleForAll}</p> : null;
 }
 
-/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
-function LiturgicalDays({ days }: { days: readonly string[] }) {
-  const t = useMessages();
-  if (days.length === 0) return <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>;
-  return days.map((date) => <DayPreview key={date} date={date} named={days.length > 1} />);
+interface LiturgicalDaysProps {
+  readonly days: readonly string[];
+  readonly items: readonly SetlistItem[];
 }
 
-function DayPreview({ date, named }: { date: string; named: boolean }) {
+/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
+function LiturgicalDays({ days, items }: LiturgicalDaysProps) {
+  const t = useMessages();
+  if (days.length === 0) return <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>;
+  return days.map((date) => (
+    <DayPreview key={date} date={date} named={days.length > 1} items={items} />
+  ));
+}
+
+interface DayPreviewProps extends Pick<LiturgicalDaysProps, 'items'> {
+  readonly date: string;
+  readonly named: boolean;
+}
+
+function DayPreview({ date, named, items }: DayPreviewProps) {
   const t = useMessages();
   const day = useLiturgicalDay(date);
   return (
@@ -204,6 +220,11 @@ function DayPreview({ date, named }: { date: string; named: boolean }) {
         <ErrorState error={day.error} />
       ) : (
         <LiturgicalDaySummary day={day.data ?? null} />
+      )}
+      {hasLeftoverGloria(items, day.data ?? null) && (
+        <p role="status" className="notice notice-warning">
+          {t.events.conversion.gloriaStays}
+        </p>
       )}
     </div>
   );

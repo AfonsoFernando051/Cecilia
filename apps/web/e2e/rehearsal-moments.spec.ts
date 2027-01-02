@@ -54,5 +54,27 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { level: 3, name: 'Sem momento' })).toBeVisible();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
+
+    // O ensaio dá origem a uma missa e, depois, vira ele mesmo a missa (BR77).
+    await page.getByRole('button', { name: 'Mais ações do evento' }).click();
+    await page.getByRole('button', { name: 'Transformar em missa' }).click();
+    await expect(page.getByText(/Não dá para desfazer/)).toBeVisible();
+    await check('conversion');
+    await page.getByRole('link', { name: 'Criar missa a partir deste ensaio' }).click();
+    await expect(page.getByText('A partir do ensaio: Ensaio de exemplo')).toBeVisible();
+    await page.getByLabel('Data', { exact: true }).fill('2026-12-13');
+    await check('create');
+    await page.getByRole('button', { name: 'Criar evento' }).click();
+    await expect(page.getByText(/Repertório copiado/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Presença' })).toBeVisible();
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Rascunho salvo.')).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await page.getByLabel('Título').fill('Missa de exemplo');
+    await page.getByRole('button', { name: 'Transformar em missa' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Missa de exemplo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Presença' })).toBeVisible();
+    await check('converted');
   });
 }

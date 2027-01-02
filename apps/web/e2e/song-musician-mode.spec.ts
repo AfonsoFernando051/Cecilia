@@ -98,3 +98,40 @@ for (const width of [360, 1440]) {
     await expect(staff).toBeVisible();
   });
 }
+
+/** BR86, RF68: mudar a forma de um acorde, lembrada no navegador. */
+for (const width of [390, 1440]) {
+  test(`changes the shape of a chord at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await useDemoClock(page);
+    const openStage = async () => {
+      await page.goto('/sign-in');
+      await page.getByRole('button', { name: /Carla Souza/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+      const section = page.getByRole('navigation', {
+        name: width >= 1024 ? 'Principal' : 'Seções',
+      });
+      await section.getByRole('link', { name: 'Biblioteca' }).click();
+      await openSong(page, 'Luz da Manhã');
+      await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+    };
+    await openStage();
+    // A página da Biblioteca, que fica à vista até o palco abrir, também tem os desenhos.
+    const diagrams = page.getByTestId('stage').getByRole('region', { name: 'Acordes da música' });
+    const reference = diagrams.getByRole('img', { name: /^G: corda 6 na casa 3/ });
+    await expect(reference).toBeVisible();
+
+    // O desenho inteiro responde ao toque, não só o texto embaixo dele.
+    const box = await reference.boundingBox();
+    if (!box) throw new Error('sem desenho');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    const second = diagrams.getByRole('button', { name: /^Forma 2\/\d de G\./ });
+    await expect(second).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`chord-shape-${width}.png`) });
+
+    await openStage();
+    await expect(second).toBeVisible();
+  });
+}

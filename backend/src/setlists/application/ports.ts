@@ -34,6 +34,8 @@ export interface SetlistRepository {
     revision: SetlistRevision,
     idempotencyKey: string,
   ): Promise<void>;
+  /** As publicações deixam de dizer o tipo dos momentos, que passa a ser o do evento (BR77). */
+  dropPublishedMomentsType(setlistId: string): Promise<void>;
 }
 
 /** O que este módulo precisa dos eventos: o evento, para quem participa do ministério dele. */

@@ -123,6 +123,16 @@ describe('events over HTTP', () => {
     expect(server.calls[0]?.body).toEqual(fields);
   });
 
+  it('turns a rehearsal into the event it prepares, whose type the server decides', async () => {
+    const { api, server } = setup({ 'POST /events/e1/conversion': { status: 200, body: event } });
+    const input = { ...fields, type: 'wedding' as const };
+
+    await expect(api.convertRehearsal('e1', input, 2)).resolves.toEqual(event);
+
+    expect(server.calls[0]?.headers['if-match']).toBe('"2"');
+    expect(server.calls[0]?.body).toEqual(fields);
+  });
+
   it('cancels an event', async () => {
     const cancelled = { ...event, status: 'cancelled' };
     const { api } = setup({ 'POST /events/e1/cancel': { status: 200, body: cancelled } });

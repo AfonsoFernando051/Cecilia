@@ -35,6 +35,24 @@ async function sentByTheModerator() {
 }
 
 describe('ModerationCaseScreen', () => {
+  it('points out the problems of the sheet to whoever reviews it', async () => {
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, {
+      ...asModerator,
+      setup: async (mock) => {
+        await mock.controls.signInAs(users.ana);
+        await mock.client.songs.proposeVersion(songs.morningLight, {
+          chordPro: '[G]Proposta [BM]fictícia',
+          originalKey: 'G',
+        });
+        await mock.controls.signInAs(users.carla);
+      },
+    });
+
+    const problems = await screen.findByRole('list', { name: 'Problemas na cifra' });
+    expect(within(problems).getAllByRole('listitem')).toHaveLength(1);
+    expect(problems.textContent).toMatch(/^Linha 1: acorde com “M” maiúsculo/);
+  });
+
   it('approves a new song and publishes it', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);

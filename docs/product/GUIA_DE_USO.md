@@ -54,7 +54,8 @@ Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respos
 ## Compartilhe com a pessoa certa
 
 - **Convite para um evento** chama alguém de fora do ministério para tocar numa data. Toque no ícone de compartilhar no cartão do evento, no Início ou em Eventos, ou em **Compartilhar evento** nas reticências dele. Quem aceitar vê o evento e o repertório publicado e abre o modo músico, sem alterar nada. Na mesma janela você vê quem aceitou, tira alguém ou desativa os links. O convite vale até o evento ser finalizado.
-- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
+- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem saiu ou foi removido precisa de um link novo.
+- **Sair do ministério** não depende da coordenação: abra o ministério e toque em **Sair do ministério**, no fim da tela. Você perde o acesso aos eventos e sai das escalas. Se só você administra, passe antes a função a outra pessoa.
 - **Link do repertório** permite a qualquer pessoa que o tenha, mesmo sem conta, ver e tocar a última publicação com internet. Para criar um evento com ele ou guardá-lo numa playlist, a pessoa entra ou cria uma conta. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
 - **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
 
@@ -68,6 +69,7 @@ Um template é uma lista de momentos para começar o repertório de um retiro, d
 - **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
 
 - **No ensaio,** servem os templates de missa, retiro e casamento. O de missa usa os momentos do rito. Para voltar à lista única, toque em **Tirar a divisão em momentos**: as músicas ficam.
+- **Do ensaio ao evento,** use as reticências do ensaio já dividido e salvo. **Transformar em missa** muda o próprio ensaio, sem como desfazer. **Criar missa a partir deste ensaio** cria outro evento, com o repertório, e mantém o ensaio. O mesmo vale para retiro e casamento. O ensaio que se repete, tem várias datas ou já começou só permite criar.
 - **Para passar uma música a outro momento,** use **Mudar momento**, nas reticências dela.
 
 Mudar ou excluir o template depois não altera os eventos que já o usaram.
@@ -106,7 +108,7 @@ Para um lembrete só seu, toque em **Anotar para mim** no modo músico. Ele acom
 ## Leia e ensaie
 
 - Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.
-- Use os desenhos dos acordes como referência para violão em afinação padrão. Desligue **Mostrar riffs e dedilhados** para simplificar a leitura sem editar a cifra.
+- Use os desenhos dos acordes como referência para violão em afinação padrão. Toque num desenho para ver outra forma do acorde; o aparelho lembra a escolha em todas as músicas. Desligue **Mostrar riffs e dedilhados** para simplificar a leitura sem editar a cifra.
 - Ligue **Rolagem automática** quando estiver pronto. Há cinco velocidades, começando na terceira. Rolar manualmente, mudar de música ou chegar ao fim interrompe a rolagem. Ligue novamente para continuar.
 - Ative o **Modo ensaio** para abrir links disponíveis do YouTube e Spotify com internet.
 - Ao abrir o afinador, permita o microfone para reconhecer a nota. O áudio é processado no aparelho e descartado. Fechar o afinador ou enviar a tela para segundo plano interrompe a captura.
@@ -140,6 +142,12 @@ Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, t�
 
 Em **Esta música é**, deixe **Principal** ou escolha **Versão de outra música** se ela já está na Biblioteca por outro artista, ou se a sua cifra é simplificada ou só o riff. Busque a música principal, escolha-a e diga o que a versão traz. Depois de aprovada, ela aparece na busca com um selo e no campo **Versões** da página de cada uma, onde também há **Só a letra**.
 
+### Importar várias músicas de uma vez
+
+Para quem modera o catálogo ou administra a plataforma, na web. Em **Importar músicas**, junte as cifras num lote: cole links de vídeos do YouTube que têm a cifra na descrição, cole uma cifra copiada de um site ou escolha um arquivo. Confira cada música na prévia e nos avisos, sobretudo o tom, quando ele foi deduzido dos acordes. Marque a declaração e escolha **Publicar**. Com **Publicar já** desmarcado, as músicas ficam na fila da moderação. O lote some ao recarregar a página.
+
+### Depois do envio
+
 A submissão aguarda moderação. Quem enviou ou quem modera pode abrir a música e escolher **Propor correção**, para corrigir a cifra daquela música. Para acrescentar a de outro artista, uma simplificada ou um riff, use **Contribuir com cifra**. O título fica fixo. Em **Artista ou autor**, corrija o nome ou escolha uma sugestão. Use **Adicionar artista** ou remova campos extras para ajustar os créditos. Deixe de um a cinco nomes na ordem desejada, com até 200 caracteres no crédito completo. Confira a cifra, os links e as marcações e envie para moderação.
 
 A moderação vê **Artistas propostos** quando há mudança. Até a aprovação, a Biblioteca mantém o crédito antigo. Uma recusa também o preserva. A aprovação atualiza a busca e os vínculos dessa música com os artistas, sem renomeá-los nas outras músicas. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.
@@ -149,6 +157,8 @@ A moderação vê **Artistas propostos** quando há mudança. Até a aprovação
 No repertório do evento, toque em **Exportar**. Escolha a última publicação para distribuir o repertório da equipe. Para revisar uma edição em andamento, salve o rascunho antes de exportar. Essa opção exige permissão para gerenciar repertórios.
 
 Depois, escolha o arquivo e o conteúdo. O **PDF** serve para imprimir ou enviar. O **PowerPoint** serve para projetar: fundo preto, letra branca, uma capa e um slide de abertura por música. **Somente letra** mostra cada estrofe em slides de até 6 linhas, para a assembleia cantar. **Com cifra** mostra cada parte com os acordes, para a equipe. O texto continua editável, para ajustar algum slide antes da celebração.
+
+O arquivo leva o nome do evento, a data e o conteúdo, como `Missa das 10h - 06-12-2026 - Com cifra.pdf`. O do rascunho termina com `Rascunho`.
 
 Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
 
